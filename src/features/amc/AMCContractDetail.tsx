@@ -140,13 +140,6 @@ export default function AMCContractDetail() {
           </div>
         </div>
         <div className="flex gap-2">
-          <button onClick={handleDownloadPdf} className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
-            <Download size={20} />
-          </button>
-          <button onClick={handleShareRenewal} className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
-            <Share2 size={20} />
-          </button>
-          <AdminButton variant="outline">Edit Contract</AdminButton>
         </div>
       </div>
 
@@ -205,9 +198,6 @@ export default function AMCContractDetail() {
                   {contract.paymentStatus}
                 </span>
               </div>
-              <AdminButton className="w-full bg-brand-gold text-brand-navy hover:bg-brand-gold/90" size="sm" onClick={handleDownloadPdf}>
-                View Contract PDF
-              </AdminButton>
             </div>
           </AdminCard>
         </div>
@@ -296,12 +286,9 @@ export default function AMCContractDetail() {
                       <td className="py-4">
                         <div className="flex items-center gap-2">
                           {!visit.assignedTechnicianId && (visit.status === 'pending' || visit.status === 'scheduled') ? (
-                            <AdminButton size="sm" variant="outline" onClick={() => handleAssign(visit)} disabled={isUpdatingVisit === visit.id}>Assign</AdminButton>
                           ) : null}
                           {visit.assignedTechnicianId && (visit.status === 'scheduled' || visit.status === 'rescheduled') ? (
                             <>
-                              <AdminButton size="sm" variant="outline" onClick={() => handleReschedule(visit)} disabled={isUpdatingVisit === visit.id}>Reschedule</AdminButton>
-                              <AdminButton size="sm" onClick={() => handleComplete(visit)} disabled={isUpdatingVisit === visit.id}>Complete</AdminButton>
                             </>
                           ) : visit.status === 'completed' ? (
                             <button className="p-2 text-brand-gold hover:bg-brand-gold/10 rounded-lg transition-all">
@@ -332,8 +319,6 @@ export default function AMCContractDetail() {
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-3">
-                <AdminButton className="flex-1" onClick={() => navigate(`/amc/enroll?renew=${contract.id}`)}>Renew Contract</AdminButton>
-                <AdminButton variant="outline" className="flex-1" onClick={handleShareRenewal}>Send Renewal Quote</AdminButton>
               </div>
             </AdminCard>
           )}

@@ -111,12 +111,6 @@ export default function AMCRenewalManagement() {
             <button className="text-xs font-bold uppercase tracking-widest hover:underline">Export CSV</button>
           </div>
           <div className="flex gap-2">
-            <AdminButton size="sm" variant="outline" className="border-brand-gold/30 text-brand-gold hover:bg-brand-gold/10" onClick={handleBulkReminder}>
-              Send Bulk WhatsApp
-            </AdminButton>
-            <AdminButton size="sm" className="bg-brand-gold text-brand-navy hover:bg-brand-gold/90">
-              Assign Follow-up
-            </AdminButton>
           </div>
         </motion.div>
       )}
@@ -240,10 +234,6 @@ function RenewalCard({ contract, selected, onSelect, onRenew, onDisposition }: a
             <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
               <MessageSquare size={20} />
             </button>
-            <AdminButton variant="outline" onClick={() => onDisposition(contract.id, 'negotiating')}>Negotiating</AdminButton>
-            <AdminButton variant="outline" onClick={() => onDisposition(contract.id, 'declined')}>Declined</AdminButton>
-            <AdminButton variant="outline" onClick={() => onDisposition(contract.id, 'renewed')}>Renewed</AdminButton>
-            <AdminButton onClick={onRenew}>Renew Now</AdminButton>
           </div>
         </div>
     </AdminCard>

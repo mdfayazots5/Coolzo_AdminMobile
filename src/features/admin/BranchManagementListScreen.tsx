@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useRBAC } from "@/core/auth/RBACProvider"
 import * as React from "react"
 import { motion } from "motion/react"
 import { Search, Plus, Building2, MapPin, Users, Wrench, ChevronRight } from "lucide-react"
@@ -17,6 +18,7 @@ import { branchRepository, Branch } from "@/core/network/branch-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
 
 export default function BranchManagementListScreen() {
+  const { allows } = useRBAC()
   const navigate = useNavigate()
   const [branches, setBranches] = React.useState<Branch[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
@@ -53,9 +55,11 @@ export default function BranchManagementListScreen() {
           <h1 className="text-2xl font-bold text-brand-navy">Branch Management</h1>
           <p className="text-sm text-brand-muted">Manage service centers, manager assignment, and zone coverage.</p>
         </div>
-        <AdminButton onClick={() => navigate("/settings/branches/create")} iconLeft={<Plus size={18} />}>
-          Add New Branch
-        </AdminButton>
+        {allows("user.create") && (
+          <AdminButton onClick={() => navigate("/settings/branches/create")} iconLeft={<Plus size={18} />}>
+            Add New Branch
+          </AdminButton>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-[2fr,1fr]">

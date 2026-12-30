@@ -124,14 +124,14 @@ import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { SettingsHomeScreen } from "../screens/SettingsHomeScreen";
 
 const RoleGuard = ({ module, children }: { module: string; children: React.ReactNode }) => {
-  const { canView, isPermissionsReady } = useRBAC();
+  const { canView, canOpen, isPermissionsReady } = useRBAC();
   const location = useLocation();
 
   if (!isPermissionsReady) {
     return <SplashScreen />;
   }
 
-  if (!canView(module)) {
+  if (!canView(module) || !canOpen(location.pathname)) {
     logPermissionDeniedAttempt({ module, action: "view", route: location.pathname });
     return <Navigate to="/unauthorized" replace state={{ from: location.pathname, module }} />;
   }

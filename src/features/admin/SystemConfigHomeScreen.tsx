@@ -4,6 +4,7 @@
  */
 
 import * as React from "react"
+import { useRBAC } from "@/core/auth/RBACProvider"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
 import { SectionHeader } from "@/components/shared/Layout"
@@ -58,6 +59,7 @@ const formatRelativeConfigTimestamp = () => {
 
 export default function SystemConfigHomeScreen() {
   const navigate = useNavigate()
+  const { canOpen } = useRBAC()
   const [lastUpdated, setLastUpdated] = React.useState(formatRelativeConfigTimestamp)
 
   React.useEffect(() => {
@@ -166,7 +168,10 @@ export default function SystemConfigHomeScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-8">
-        {categories.map((category, categoryIndex) => (
+        {categories
+          .map((category) => ({ ...category, items: category.items.filter((item) => canOpen(item.path)) }))
+          .filter((category) => category.items.length > 0)
+          .map((category, categoryIndex) => (
           <div key={category.title} className="space-y-4">
             <SectionHeader title={category.title} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

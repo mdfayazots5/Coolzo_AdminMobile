@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useRBAC } from "@/core/auth/RBACProvider"
 import * as React from "react"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { AdminCard } from "@/components/shared/Cards"
@@ -58,6 +59,8 @@ const createInvoiceForm = (): InvoiceNumberingFormState => ({
 const NO_RECORDS: never[] = []
 
 export default function TaxConfigScreen() {
+  const { allows } = useRBAC()
+  const canManage = allows("configuration.manage")
   const { configurations, loadConfiguration, saveConfiguration } = useMasterData()
   const [taxForm, setTaxForm] = React.useState<TaxFormState>(createTaxForm())
   const [invoiceForm, setInvoiceForm] = React.useState<InvoiceNumberingFormState>(createInvoiceForm())
@@ -217,9 +220,11 @@ export default function TaxConfigScreen() {
               </label>
             </div>
             <div className="flex flex-wrap gap-3">
-              <AdminButton onClick={handleSaveTax} isLoading={isSaving} iconLeft={<Save size={18} />}>
-                Save Tax Rule
-              </AdminButton>
+              {canManage && (
+                <AdminButton onClick={handleSaveTax} isLoading={isSaving} iconLeft={<Save size={18} />}>
+                  Save Tax Rule
+                </AdminButton>
+              )}
               <AdminButton type="button" variant="secondary" onClick={() => resetTaxForm()}>
                 Clear
               </AdminButton>
@@ -275,9 +280,11 @@ export default function TaxConfigScreen() {
               <p className="text-xl font-mono font-bold text-brand-navy">{invoicePreview}</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <AdminButton onClick={handleSaveInvoiceNumbering} isLoading={isSaving} iconLeft={<Save size={18} />}>
-                Save Invoice Numbering
-              </AdminButton>
+              {canManage && (
+                <AdminButton onClick={handleSaveInvoiceNumbering} isLoading={isSaving} iconLeft={<Save size={18} />}>
+                  Save Invoice Numbering
+                </AdminButton>
+              )}
               <AdminButton type="button" variant="secondary" onClick={() => resetInvoiceForm()}>
                 Clear
               </AdminButton>

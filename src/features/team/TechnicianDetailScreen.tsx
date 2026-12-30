@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { TechnicianOnboardingPanel } from "./TechnicianOnboardingPanel"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { MapContainer, Marker, Popup, Polyline, TileLayer, useMap } from "react-leaflet"
@@ -694,6 +695,12 @@ export default function TechnicianDetailScreen() {
         </div>
 
         <div className="space-y-6 lg:col-span-3">
+          {technician.onboardingStatus !== "Active" && (
+            <TechnicianOnboardingPanel
+              technicianId={technician.id}
+              onChanged={() => setRefreshKey((current) => current + 1)}
+            />
+          )}
           <div className="flex overflow-x-auto border-b border-border no-scrollbar">
             {tabOptions.map((tab) => (
               <button

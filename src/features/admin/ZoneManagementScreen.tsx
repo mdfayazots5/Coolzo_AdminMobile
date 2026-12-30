@@ -11,6 +11,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { StatusBadge } from "@/components/shared/Badges"
 import { useMasterData } from "@/core/master-data/MasterDataProvider"
+import { useRBAC } from "@/core/auth/RBACProvider"
 import { asOptionalNumber, getMetadataBoolean, getMetadataString, getMetadataStringList, toSlugCode } from "./configuration-utils"
 import { MapPinned, Plus, Save, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -45,6 +46,8 @@ const createEmptyForm = (sortOrder = 1): ZoneFormState => ({
 })
 
 export default function ZoneManagementScreen() {
+  const { allows } = useRBAC()
+  const canManage = allows("lookup.manage")
   const { masterData, loadMasterData, saveMasterData, removeMasterData } = useMasterData()
   const [form, setForm] = React.useState<ZoneFormState>(createEmptyForm())
   const [isLoading, setIsLoading] = React.useState(true)
@@ -172,9 +175,11 @@ export default function ZoneManagementScreen() {
             Manage serviceable zones, PIN code mapping, branch ownership, and availability flags.
           </p>
         </div>
-        <AdminButton variant="secondary" onClick={() => resetForm()} iconLeft={<Plus size={18} />}>
-          New Zone
-        </AdminButton>
+        {canManage && (
+          <AdminButton variant="secondary" onClick={() => resetForm()} iconLeft={<Plus size={18} />}>
+            New Zone
+          </AdminButton>
+        )}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[1.05fr_1.45fr] gap-6">
@@ -270,9 +275,11 @@ export default function ZoneManagementScreen() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <AdminButton onClick={handleSave} isLoading={isSaving} iconLeft={<Save size={18} />}>
-              {form.id ? "Update Zone" : "Create Zone"}
-            </AdminButton>
+            {canManage && (
+              <AdminButton onClick={handleSave} isLoading={isSaving} iconLeft={<Save size={18} />}>
+                {form.id ? "Update Zone" : "Create Zone"}
+              </AdminButton>
+            )}
             <AdminButton type="button" variant="secondary" onClick={() => resetForm()}>
               Clear Form
             </AdminButton>
@@ -319,18 +326,22 @@ export default function ZoneManagementScreen() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <AdminButton type="button" variant="secondary" size="sm" onClick={() => resetForm(zone)}>
-                        Edit
-                      </AdminButton>
-                      <AdminButton
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => void handleDelete(zone.id)}
-                        iconLeft={<Trash2 size={14} />}
-                      >
-                        Delete
-                      </AdminButton>
+                      {canManage && (
+                        <AdminButton type="button" variant="secondary" size="sm" onClick={() => resetForm(zone)}>
+                          Edit
+                        </AdminButton>
+                      )}
+                      {canManage && (
+                        <AdminButton
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => void handleDelete(zone.id)}
+                          iconLeft={<Trash2 size={14} />}
+                        >
+                          Delete
+                        </AdminButton>
+                      )}
                     </div>
                   </div>
                 </AdminCard>

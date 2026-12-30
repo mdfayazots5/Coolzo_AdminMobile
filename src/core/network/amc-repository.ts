@@ -341,7 +341,7 @@ export class LiveAMCRepository implements AMCRepository {
   }
 
   async getVisits(filters: any) {
-    const response = await apiClient.get<AMCVisit[]>('/api/amc/contracts', { params: filters });
+    const response = await apiClient.get<AMCVisit[]>('/api/amc/visits', { params: filters });
     return response.data;
   }
 

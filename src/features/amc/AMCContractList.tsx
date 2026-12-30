@@ -61,9 +61,6 @@ export default function AMCContractList() {
           <h1 className="text-2xl font-bold text-brand-navy">AMC Contracts</h1>
           <p className="text-sm text-brand-muted">Manage recurring maintenance service contracts</p>
         </div>
-        <AdminButton onClick={() => navigate('/amc/enroll')} icon={<Plus size={18} />}>
-          Enroll Customer
-        </AdminButton>
       </div>
 
       <div className="flex flex-col md:flex-row gap-4">

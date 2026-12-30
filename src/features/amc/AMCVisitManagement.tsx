@@ -230,12 +230,9 @@ function VisitCard({
         <div className="flex items-center justify-between lg:justify-end gap-6">
           <div className="flex gap-2">
             {(visit.status === 'pending' || visit.status === 'scheduled') && !visit.assignedTechnicianId && (
-              <AdminButton size="sm" onClick={onAssign} disabled={isUpdating}>Assign Tech</AdminButton>
             )}
             {(visit.status === 'scheduled' || visit.status === 'rescheduled') && visit.assignedTechnicianId && (
               <>
-                <AdminButton size="sm" variant="outline" onClick={onReschedule} disabled={isUpdating}>Reschedule</AdminButton>
-                <AdminButton size="sm" onClick={onComplete} disabled={isUpdating}>Complete</AdminButton>
               </>
             )}
             {visit.status === 'completed' && (

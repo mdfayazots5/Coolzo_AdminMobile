@@ -10,6 +10,7 @@ import { authRepository } from "../network/auth-repository"
 import { ViewAsRoleSession, buildPermissionSet, mapBackendRole } from "./auth-session"
 import { LocalStorage, StorageKey } from "../storage/local-storage"
 import { logPermissionDeniedAttempt } from "./permission-audit"
+import { permissionForRoute } from "./server-permissions"
 
 interface RBACContextType {
   engine: RBACEngine;
@@ -22,6 +23,8 @@ interface RBACContextType {
   startViewAsRole: (roleId: string) => Promise<void>;
   exitViewAsRole: () => Promise<void>;
   can: (module: string, action: PermissionAction) => boolean;
+  allows: (permission: string) => boolean;
+  canOpen: (path: string) => boolean;
   canView: (module: string) => boolean;
   canCreate: (module: string) => boolean;
   canEdit: (module: string) => boolean;
@@ -121,7 +124,17 @@ export function RBACProvider({ children }: { children: React.ReactNode }) {
     return new RBACEngine(effectiveRole, permissionSet);
   }, [effectiveRole, permissionSet]);
 
+  const grantedPermissions = viewAsRole ? viewAsRole.rawPermissions : user?.permissions || [];
+  const allows = (permission: string) =>
+    effectiveRole === UserRole.SUPER_ADMIN || grantedPermissions.includes(permission);
+  const canOpen = (path: string) => {
+    const needed = permissionForRoute(path);
+    return !needed || allows(needed);
+  };
+
   const value = {
+    allows,
+    canOpen,
     engine,
     dataScope,
     effectiveRole,

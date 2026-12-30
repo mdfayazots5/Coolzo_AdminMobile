@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { InvoiceWarrantyPanel } from "./InvoiceWarrantyPanel"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -306,6 +307,8 @@ export default function InvoiceDetailScreen() {
               <ActionButton label="Mark as Bad Debt" onClick={handleMarkBadDebt} tone="danger" />
             </div>
           </AdminCard>
+
+          <InvoiceWarrantyPanel invoiceId={invoice.id} />
         </div>
 
         <div className="space-y-6 xl:col-span-2">

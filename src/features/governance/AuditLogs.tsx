@@ -6,24 +6,19 @@
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader } from "@/components/shared/Layout"
-import { governanceRepository, AuditLog, DataAccessLog } from "@/core/network/governance-repository"
+import { governanceRepository, AuditLog } from "@/core/network/governance-repository"
 import { 
   Search, 
-  Download, 
   User, 
   Clock, 
   Database, 
   ChevronDown, 
   ChevronUp,
-  Eye
 } from "lucide-react"
-import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
-import { toast } from "sonner"
 
 export default function AuditLogs() {
   const [logs, setLogs] = React.useState<AuditLog[]>([])
-  const [dataAccessLogs, setDataAccessLogs] = React.useState<DataAccessLog[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [expandedLog, setExpandedLog] = React.useState<string | null>(null)
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -32,12 +27,8 @@ export default function AuditLogs() {
   React.useEffect(() => {
     const fetchLogs = async () => {
       try {
-        const [auditData, accessData] = await Promise.all([
-          governanceRepository.getAuditLogs({}),
-          governanceRepository.getDataAccessLogs(),
-        ])
+        const auditData = await governanceRepository.getAuditLogs({})
         setLogs(auditData);
-        setDataAccessLogs(accessData);
       } catch (error) {
         console.error(error);
       } finally {
@@ -57,13 +48,6 @@ export default function AuditLogs() {
     )
   );
 
-  const filteredDataAccessLogs = dataAccessLogs.filter((log) =>
-    log.userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    log.entityId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    log.piiField.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    log.entityType.toLowerCase().includes(searchQuery.toLowerCase())
-  )
-
   if (isLoading) return <InlineLoader className="h-screen" />;
 
   return (
@@ -72,18 +56,6 @@ export default function AuditLogs() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">System Audit Logs</h1>
           <p className="text-sm text-brand-muted">Append-only record of all administrative actions</p>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton 
-            variant="outline" 
-            icon={<Download size={18} />}
-            onClick={() => {
-              toast.success("Preparing CSV Export...");
-              setTimeout(() => toast.success("Audit Log CSV ready for download"), 2000);
-            }}
-          >
-            Export for Compliance
-          </AdminButton>
         </div>
       </div>
 
@@ -192,48 +164,6 @@ export default function AuditLogs() {
                     </tr>
                   )}
                 </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </AdminCard>
-
-      <AdminCard className="p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-brand-navy">Sensitive Data Access</h2>
-            <p className="text-xs text-brand-muted">Read-only visibility into PII access audit events.</p>
-          </div>
-          <div className="size-12 rounded-2xl bg-brand-navy/5 flex items-center justify-center text-brand-navy">
-            <Eye size={20} />
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border bg-brand-navy/[0.02] text-left">
-                <th className="p-4 text-[10px] font-bold uppercase tracking-widest text-brand-muted">Timestamp</th>
-                <th className="p-4 text-[10px] font-bold uppercase tracking-widest text-brand-muted">User</th>
-                <th className="p-4 text-[10px] font-bold uppercase tracking-widest text-brand-muted">Entity</th>
-                <th className="p-4 text-[10px] font-bold uppercase tracking-widest text-brand-muted">PII Field</th>
-                <th className="p-4 text-[10px] font-bold uppercase tracking-widest text-brand-muted text-right">IP Address</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filteredDataAccessLogs.map((log) => (
-                <tr key={log.id}>
-                  <td className="p-4 text-xs text-brand-navy">{new Date(log.timestamp).toLocaleString()}</td>
-                  <td className="p-4">
-                    <p className="text-xs font-semibold text-brand-navy">{log.userName}</p>
-                    <p className="text-[10px] uppercase tracking-widest text-brand-muted">{log.userRole}</p>
-                  </td>
-                  <td className="p-4">
-                    <p className="text-xs font-semibold text-brand-navy">{log.entityType}</p>
-                    <p className="text-[10px] uppercase tracking-widest text-brand-muted">{log.entityId}</p>
-                  </td>
-                  <td className="p-4 text-xs text-brand-navy">{log.piiField}</td>
-                  <td className="p-4 text-right text-[10px] font-mono text-brand-muted">{log.ipAddress}</td>
-                </tr>
               ))}
             </tbody>
           </table>

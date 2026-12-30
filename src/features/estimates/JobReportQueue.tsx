@@ -62,7 +62,6 @@ export default function JobReportQueue() {
           <p className="text-sm text-brand-muted">Review and approve technician service reports</p>
         </div>
         <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<BarChart3 size={18} />} onClick={() => navigate('/job-reports/dashboard')}>Quality Dashboard</AdminButton>
         </div>
       </div>
 

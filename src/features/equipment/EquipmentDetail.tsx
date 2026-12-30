@@ -132,9 +132,6 @@ export default function EquipmentDetail() {
               </div>
             </div>
             {!eq.isUnderAMC && (
-              <AdminButton className="w-full mt-4" size="sm" onClick={() => navigate('/amc/enroll')}>
-                Enroll in AMC
-              </AdminButton>
             )}
           </AdminCard>
         </div>

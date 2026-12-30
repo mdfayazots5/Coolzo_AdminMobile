@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useRBAC } from "@/core/auth/RBACProvider"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { ArrowLeft, Building2, Edit2, MapPin, Search, Users, Wrench, Map as MapIcon } from "lucide-react"
@@ -17,6 +18,7 @@ import { StatusBadge } from "@/components/shared/Badges"
 import { getApiErrorMessage } from "@/core/network/api-error"
 
 export default function BranchDetailScreen() {
+  const { allows } = useRBAC()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [branch, setBranch] = React.useState<Branch | null>(null)
@@ -86,14 +88,16 @@ export default function BranchDetailScreen() {
           <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" />
           <span className="text-xs font-bold uppercase tracking-wider">All Branches</span>
         </button>
-        <AdminButton
-          variant="secondary"
-          size="sm"
-          onClick={() => navigate(`/settings/branches/${branch.id}/edit`)}
-          iconLeft={<Edit2 size={16} />}
-        >
-          Edit Configuration
-        </AdminButton>
+        {allows("user.update") && (
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate(`/settings/branches/${branch.id}/edit`)}
+            iconLeft={<Edit2 size={16} />}
+          >
+            Edit Configuration
+          </AdminButton>
+        )}
       </div>
 
       <div className="flex flex-col gap-8 lg:flex-row">
