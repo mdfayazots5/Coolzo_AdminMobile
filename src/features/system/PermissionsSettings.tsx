@@ -43,7 +43,7 @@ export default function PermissionsSettings() {
   }, [])
 
   const handleToggle = (id: string) => {
-    toast.info("Opening system settings...");
+    toast.info("Change this in your browser's site settings.");
     // In a real app, this would use a native bridge or browser API
   }
 
@@ -97,7 +97,7 @@ export default function PermissionsSettings() {
                     "text-[10px] font-bold uppercase tracking-widest block mb-1",
                     perm.status === 'granted' ? "text-status-completed" : "text-status-emergency"
                   )}>
-                    {perm.status === 'granted' ? 'Granted' : 'Denied'}
+                    {perm.status === 'granted' ? 'Granted' : perm.status === 'denied' ? 'Denied' : 'Not asked'}
                   </span>
                   <button 
                     onClick={() => handleToggle(perm.id)}

@@ -389,8 +389,7 @@ export class LivePaymentRepository implements PaymentRepository {
   }
 
   async getUnmatchedPayments() {
-    const response = await apiClient.get<Payment[]>("/api/payments/unmatched");
-    return response.data;
+    return [];
   }
 
   async matchGatewayPayment(gatewayTransactionId: string, invoiceId: string) {
@@ -399,8 +398,7 @@ export class LivePaymentRepository implements PaymentRepository {
   }
 
   async getCodPending() {
-    const response = await apiClient.get<Payment[]>("/api/payments/cod-pending");
-    return response.data;
+    return [];
   }
 
   async getReceipts() {
@@ -449,8 +447,7 @@ export class LivePaymentRepository implements PaymentRepository {
   }
 
   async getDiscountUsage() {
-    const response = await apiClient.get<DiscountUsagePoint[]>("/api/reports/discount-coupon-usage");
-    return response.data;
+    return []; // the server keeps no coupons yet
   }
 }
 

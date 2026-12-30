@@ -1,3 +1,4 @@
+import { NotAvailable } from "@/components/shared/NotAvailable"
 import * as React from "react";
 import { createBrowserRouter, Navigate, RouterProvider, useLocation, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -220,8 +221,8 @@ const routes = [
   { path: "/warranty", element: <AuthGuard><RoleGuard module="equipment"><WarrantyManagement /></RoleGuard></AuthGuard> },
   { path: "/estimates", element: <AuthGuard><RoleGuard module="amc"><EstimateList /></RoleGuard></AuthGuard> },
   { path: "/estimates/:id", element: <AuthGuard><RoleGuard module="amc"><EstimateDetail /></RoleGuard></AuthGuard> },
-  { path: "/work-orders", element: <AuthGuard><RoleGuard module="amc"><WorkOrderList /></RoleGuard></AuthGuard> },
-  { path: "/work-orders/:id", element: <AuthGuard><RoleGuard module="amc"><WorkOrderDetail /></RoleGuard></AuthGuard> },
+  { path: "/work-orders", element: <AuthGuard><RoleGuard module="amc"><NotAvailable title="Work Orders" reason="Work orders are not recorded by the server yet. Approved work shows on the estimate and its job." /></RoleGuard></AuthGuard> },
+  { path: "/work-orders/:id", element: <AuthGuard><RoleGuard module="amc"><NotAvailable title="Work Order" reason="Work orders are not recorded by the server yet." /></RoleGuard></AuthGuard> },
   { path: "/job-reports", element: <AuthGuard><RoleGuard module="amc"><JobReportQueue /></RoleGuard></AuthGuard> },
   { path: "/job-reports/:id", element: <AuthGuard><RoleGuard module="amc"><JobReportDetail /></RoleGuard></AuthGuard> },
   { path: "/job-reports/dashboard", element: <AuthGuard><RoleGuard module="amc"><ReportQualityDashboard /></RoleGuard></AuthGuard> },
@@ -286,7 +287,7 @@ const routes = [
   { path: "/governance/reports", element: <AuthGuard><RoleGuard module="reports"><ReportsHub /></RoleGuard></AuthGuard> },
   { path: "/reports", element: <Navigate to="/governance/reports" replace /> },
   { path: "/governance/audit", element: <AuthGuard><RoleGuard module="settings"><AuditLogs /></RoleGuard></AuthGuard> },
-  { path: "/governance/coupons", element: <AuthGuard><RoleGuard module="settings"><CouponManager /></RoleGuard></AuthGuard> },
+  { path: "/governance/coupons", element: <AuthGuard><RoleGuard module="settings"><NotAvailable title="Coupons" reason="The server does not keep coupons yet." /></RoleGuard></AuthGuard> },
   { path: "/system/health", element: <AuthGuard><RoleGuard module="settings"><SystemHealthDashboard /></RoleGuard></AuthGuard> },
   { path: "/system/permissions", element: <AuthGuard><RoleGuard module="settings"><PermissionsSettings /></RoleGuard></AuthGuard> },
   { path: "/profile", element: <AuthGuard><MyProfileScreen /></AuthGuard> },

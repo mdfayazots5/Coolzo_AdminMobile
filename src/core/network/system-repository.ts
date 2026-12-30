@@ -8,14 +8,12 @@ import { apiClient } from './api-client';
 import { LocalStorage, StorageKey } from '../storage/local-storage';
 
 export interface SystemHealth {
-  status: 'healthy' | 'degraded' | 'down';
-  uptime: string;
-  version: string;
-  minSupportedVersion: string;
-  lastSync: string;
-  activeUsers: number;
-  apiLatency: number;
-  errorRate: number;
+  status: string;
+  openAlertCount: number;
+  pendingOfflineSyncCount: number;
+  pendingWebhookRetryCount: number;
+  enabledFeatureFlagCount: number;
+  criticalTriggerCodes: string[];
 }
 
 export interface DevicePermission {
@@ -101,16 +99,7 @@ const writeQueue = (queue: OfflineSubmission[]) => {
 
 export class MockSystemRepository implements SystemRepository {
   async getSystemHealth(): Promise<SystemHealth> {
-    return {
-      status: 'healthy',
-      uptime: '99.98%',
-      version: '1.2.0',
-      minSupportedVersion: '1.0.0',
-      lastSync: new Date().toISOString(),
-      activeUsers: 142,
-      apiLatency: 124, // ms
-      errorRate: 0.02 // %
-    };
+    return { status: 'healthy', openAlertCount: 0, pendingOfflineSyncCount: 0, pendingWebhookRetryCount: 0, enabledFeatureFlagCount: 0, criticalTriggerCodes: [] };
   }
 
   async getPermissions(): Promise<DevicePermission[]> {
@@ -162,13 +151,26 @@ export class MockSystemRepository implements SystemRepository {
 
 export class LiveSystemRepository implements SystemRepository {
   async getSystemHealth(): Promise<SystemHealth> {
-    const response = await apiClient.get<SystemHealth>('/system/health');
+    const response = await apiClient.get<SystemHealth>('/api/system-health');
     return response.data;
   }
 
   async getPermissions(): Promise<DevicePermission[]> {
-    const response = await apiClient.get<DevicePermission[]>('/system/permissions');
-    return response.data;
+    // these are permissions of this browser, so the browser is asked, not the server
+    const list = [
+      { id: 'loc', key: 'geolocation', name: 'Location', description: 'Used for technician check-in and the live map.' },
+      { id: 'cam', key: 'camera', name: 'Camera', description: 'Used for job photos.' },
+      { id: 'notif', key: 'notifications', name: 'Notifications', description: 'Used to alert you about new work.' },
+    ];
+    return Promise.all(list.map(async ({ key, ...item }): Promise<DevicePermission> => {
+      let status: DevicePermission['status'] = 'prompt';
+      try {
+        status = (await navigator.permissions.query({ name: key as PermissionName })).state;
+      } catch {
+        // this browser does not report this permission
+      }
+      return { ...item, status, isRequired: false };
+    }));
   }
 
   async getOfflineQueue(): Promise<OfflineSubmission[]> {

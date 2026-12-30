@@ -30,7 +30,7 @@ export default function TaxReport() {
   React.useEffect(() => {
     const fetchTax = async () => {
       try {
-        const data = await paymentRepository.getTaxSummary('April 2024');
+        const data = await paymentRepository.getTaxSummary('all');
         setTaxData(data);
       } catch (error) {
         console.error(error);
@@ -52,7 +52,7 @@ export default function TaxReport() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">Tax Liability Report</h1>
-            <p className="text-sm text-brand-muted">GST output tax summary for April 2024</p>
+            <p className="text-sm text-brand-muted">GST on all invoices to date</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -62,8 +62,8 @@ export default function TaxReport() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <TaxMetricCard label="Total Output GST" value={`₹${taxData.totalGst.toLocaleString()}`} color="navy" />
-        <TaxMetricCard label="GST on Labor (18%)" value={`₹${taxData.laborGst.toLocaleString()}`} color="gold" />
-        <TaxMetricCard label="GST on Parts (18%)" value={`₹${taxData.partsGst.toLocaleString()}`} color="muted" />
+        <TaxMetricCard label="GST on services and labour" value={`₹${taxData.laborGst.toLocaleString()}`} color="gold" />
+        <TaxMetricCard label="GST on parts" value={`₹${taxData.partsGst.toLocaleString()}`} color="muted" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

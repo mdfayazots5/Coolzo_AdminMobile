@@ -78,12 +78,6 @@ export default function JobReportDetail() {
           <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
             <Download size={20} />
           </button>
-          {report.status === 'pending_review' && (
-            <>
-              <AdminButton variant="outline" onClick={() => handleReview('flagged')}>Flag for Review</AdminButton>
-              <AdminButton onClick={() => handleReview('approved')}>Approve Report</AdminButton>
-            </>
-          )}
         </div>
       </div>
 
@@ -104,30 +98,8 @@ export default function JobReportDetail() {
                 </div>
               </div>
             </div>
-            <div className="space-y-3">
-              <QualityMetric label="Checklist Completion" value={`${report.qualityBreakdown?.checklistCompletion || 0}/40`} pass={(report.qualityBreakdown?.checklistCompletion || 0) >= 30} />
-              <QualityMetric label="Photo Documentation" value={`${report.qualityBreakdown?.photoCoverage || 0}/30`} pass={(report.qualityBreakdown?.photoCoverage || 0) >= 20} />
-              <QualityMetric label="Customer Signature" value={`${report.qualityBreakdown?.customerSignature || 0}/20`} pass={(report.qualityBreakdown?.customerSignature || 0) === 20} />
-              <QualityMetric label="Observation Depth" value={`${report.qualityBreakdown?.observationDepth || 0}/10`} pass={(report.qualityBreakdown?.observationDepth || 0) === 10} />
-            </div>
           </AdminCard>
 
-          <AdminCard className="p-6">
-            <SectionHeader title="Review Notes" icon={<MessageSquare size={18} />} />
-            {report.status === 'pending_review' ? (
-              <textarea 
-                className="w-full h-32 p-4 bg-brand-navy/5 border-none rounded-2xl text-sm focus:ring-2 focus:ring-brand-gold outline-none transition-all resize-none"
-                placeholder="Add internal notes or feedback for the technician..."
-                value={reviewNotes}
-                onChange={(e) => setReviewNotes(e.target.value)}
-              />
-            ) : (
-              <div className="p-4 bg-brand-navy/5 rounded-2xl">
-                <p className="text-xs text-brand-muted font-bold uppercase tracking-widest mb-1">Reviewed By {report.reviewedBy}</p>
-                <p className="text-sm text-brand-navy">{report.reviewNotes || 'No notes provided.'}</p>
-              </div>
-            )}
-          </AdminCard>
 
           <AdminCard className="p-6">
             <SectionHeader title="Parts Used" icon={<Wrench size={18} />} />

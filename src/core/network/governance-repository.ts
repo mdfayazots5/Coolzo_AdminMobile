@@ -477,8 +477,7 @@ export class LiveGovernanceRepository implements GovernanceRepository {
   }
 
   async getScheduledReports() {
-    const response = await apiClient.get<ScheduledReport[]>("/api/reports/scheduled");
-    return response.data;
+    return []; // the server cannot schedule reports yet
   }
 
   async createScheduledReport(payload: Omit<ScheduledReport, "id">) {
