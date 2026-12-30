@@ -285,12 +285,7 @@ export default function AMCContractDetail() {
                       </td>
                       <td className="py-4">
                         <div className="flex items-center gap-2">
-                          {!visit.assignedTechnicianId && (visit.status === 'pending' || visit.status === 'scheduled') ? (
-                          ) : null}
-                          {visit.assignedTechnicianId && (visit.status === 'scheduled' || visit.status === 'rescheduled') ? (
-                            <>
-                            </>
-                          ) : visit.status === 'completed' ? (
+                          {visit.status === 'completed' ? (
                             <button className="p-2 text-brand-gold hover:bg-brand-gold/10 rounded-lg transition-all">
                               <FileText size={16} />
                             </button>

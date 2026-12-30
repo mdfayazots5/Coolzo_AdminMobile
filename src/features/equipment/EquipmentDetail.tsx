@@ -131,8 +131,6 @@ export default function EquipmentDetail() {
                 <span className="text-brand-navy font-bold">{eq.warrantyExpiry || 'Expired'}</span>
               </div>
             </div>
-            {!eq.isUnderAMC && (
-            )}
           </AdminCard>
         </div>
 

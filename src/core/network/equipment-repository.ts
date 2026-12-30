@@ -181,8 +181,27 @@ export class LiveEquipmentRepository implements EquipmentRepository {
   }
 
   async getWarrantyRecords(filters: any) {
-    const response = await apiClient.get<WarrantyRecord[]>('/api/warranty/records', { params: filters });
-    return response.data;
+    const response = await apiClient.get<Array<{
+      invoiceId: number;
+      invoiceNumber: string;
+      serviceName: string;
+      customerName: string;
+      coverageStartDateUtc: string;
+      coverageEndDateUtc: string;
+    }>>('/api/warranty/records', { params: filters });
+
+    // Cover belongs to an invoice, so the invoice stands where a part record would.
+    return response.data.map((item): WarrantyRecord => ({
+      id: String(item.invoiceId),
+      equipmentId: String(item.invoiceId),
+      equipmentDisplayId: item.invoiceNumber,
+      customerName: item.customerName,
+      partName: item.serviceName,
+      replacementDate: item.coverageStartDateUtc.slice(0, 10),
+      expiryDate: item.coverageEndDateUtc.slice(0, 10),
+      technicianName: item.customerName,
+      srId: '',
+    }));
   }
 }
 

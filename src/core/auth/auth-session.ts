@@ -244,6 +244,8 @@ const mapPermissionName = (permissionName: string): PermissionTarget[] => {
     case "stock":
     case "jobConsumption":
       return [{ module: "inventory", actions: [...viewAction, ...createAction, ...editAction] }];
+    case "customer":
+      return [{ module: "customers", actions: ["view", ...(verb === "manage" ? ["create", "edit"] : [])] as PermissionAction[] }];
     case "support":
       return [{ module: "support", actions: ["view", "create", ...(verb === "manage" ? ["edit", "approve"] : [])] as PermissionAction[] }];
     default:

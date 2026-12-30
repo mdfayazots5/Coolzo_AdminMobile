@@ -9,9 +9,9 @@ const ROUTE_PERMISSIONS: Array<[RegExp, string]> = [
   [/^\/settings\/branches\/create$/, "user.create"],
   [/^\/settings\/branches\/[^/]+\/edit$/, "user.update"],
   [/^\/settings\/branches(\/|$)/, "user.read"],
-  [/^\/customers\/create$/, "user.create"],
-  [/^\/customers\/[^/]+\/edit$/, "user.update"],
-  [/^\/customers(\/|$)/, "user.read"],
+  [/^\/customers\/create$/, "customer.manage"],
+  [/^\/customers\/[^/]+\/edit$/, "customer.manage"],
+  [/^\/customers(\/|$)/, "customer.read"],
 ];
 
 export const permissionForRoute = (path: string): string | null =>

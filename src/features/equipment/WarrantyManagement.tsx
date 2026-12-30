@@ -62,12 +62,12 @@ export default function WarrantyManagement() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-brand-navy">Warranty Management</h1>
-        <p className="text-sm text-brand-muted">Track parts replacement warranties and equipment coverage</p>
+        <p className="text-sm text-brand-muted">Warranty cover on invoiced services</p>
       </div>
 
       {isUnavailable && (
       <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">
-        The server does not provide a warranty list yet, so there are no records or totals to show.
+        The warranty list could not be loaded.
       </div>
       )}
 
@@ -100,7 +100,7 @@ export default function WarrantyManagement() {
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
           <input 
             type="text" 
-            placeholder="Search by Equipment ID or Part..."
+            placeholder="Search by invoice, service or customer..."
             className="w-full pl-12 pr-4 py-3 bg-white border border-border rounded-2xl text-sm focus:ring-2 focus:ring-brand-gold outline-none transition-all"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
@@ -118,11 +118,11 @@ export default function WarrantyManagement() {
           <table className="w-full">
             <thead>
               <tr className="text-left border-b border-border bg-brand-navy/[0.02]">
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Equipment ID</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Part Replaced</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Replacement Date</th>
+                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Invoice</th>
+                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Service</th>
+                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Cover Start</th>
                 <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Warranty Expiry</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Technician</th>
+                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Customer</th>
                 <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Actions</th>
               </tr>
             </thead>
@@ -130,7 +130,7 @@ export default function WarrantyManagement() {
               {filteredWarranties.map(w => (
                 <tr key={w.id} className="hover:bg-brand-navy/[0.01] transition-colors group">
                   <td className="p-6">
-                    <button onClick={() => navigate(`/equipment/${w.equipmentId}`)} className="text-sm font-bold text-brand-navy hover:text-brand-gold transition-colors">
+                    <button onClick={() => navigate(`/billing/invoices/${w.id}`)} className="text-sm font-bold text-brand-navy hover:text-brand-gold transition-colors">
                       {w.equipmentDisplayId}
                     </button>
                   </td>
@@ -158,7 +158,7 @@ export default function WarrantyManagement() {
                     </div>
                   </td>
                   <td className="p-6">
-                    <button onClick={() => navigate(`/jobs/${w.srId}`)} className="p-2 text-brand-muted hover:text-brand-gold transition-colors">
+                    <button onClick={() => navigate(`/billing/invoices/${w.id}`)} className="p-2 text-brand-muted hover:text-brand-gold transition-colors">
                       <ChevronRight size={20} />
                     </button>
                   </td>
