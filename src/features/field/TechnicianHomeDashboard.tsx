@@ -182,7 +182,7 @@ export default function TechnicianHomeDashboard() {
               {isCheckedIn ? "Field shift is active." : "Check in before you head to the first job."}
             </h2>
             <p className="max-w-xl text-sm text-white/70">
-              Attendance is linked to the Phase 10 field workflow API. Once checked in, today&apos;s jobs,
+              Attendance is linked to the Phase 10 field workflow API. Once checked in, your jobs,
               arrival GPS, report capture, payment collection, and completion flow are ready from the same module.
             </p>
           </div>
@@ -216,7 +216,7 @@ export default function TechnicianHomeDashboard() {
       </AdminCard>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <KpiCard label="Assigned Today" value={jobs.length} icon={<ClipboardList size={18} />} />
+        <KpiCard label="Assigned Jobs" value={jobs.length} icon={<ClipboardList size={18} />} />
         <KpiCard label="Ready to Visit" value={openJobs.length} icon={<Navigation size={18} />} />
         <KpiCard label="Submitted" value={completedCount} icon={<ShieldCheck size={18} />} />
       </div>
@@ -263,7 +263,7 @@ export default function TechnicianHomeDashboard() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-bold text-brand-navy">Today&apos;s jobs</h3>
+            <h3 className="text-lg font-bold text-brand-navy">Open jobs</h3>
             <p className="text-sm text-brand-muted">Sorted by scheduled slot from the new field workflow endpoint.</p>
           </div>
           <AdminButton variant="secondary" onClick={() => navigate("/field/jobs")}>

@@ -201,14 +201,20 @@ export default function JobWorkflowContainer() {
       paidAmount: job.invoice?.balanceAmount || current.paidAmount || 0,
       expectedInvoiceAmount: job.invoice?.grandTotalAmount,
     }));
-    setReportDraft({
-      equipmentCondition: job.latestReport?.equipmentCondition || "",
-      issuesIdentified: job.latestReport?.issuesIdentified.join(", ") || "",
-      actionTaken: job.latestReport?.actionTaken || "",
-      recommendation: job.latestReport?.recommendation || "",
-      observations: job.latestReport?.observations || "",
-    });
   }, [job]);
+
+  // Reload the report form only when the saved report changes, so that saving a photo or a
+  // signature does not wipe what the technician has typed and not yet submitted.
+  const savedReport = JSON.stringify([job?.id, job?.latestReport ?? null]);
+  React.useEffect(() => {
+    setReportDraft({
+      equipmentCondition: job?.latestReport?.equipmentCondition || "",
+      issuesIdentified: job?.latestReport?.issuesIdentified.join(", ") || "",
+      actionTaken: job?.latestReport?.actionTaken || "",
+      recommendation: job?.latestReport?.recommendation || "",
+      observations: job?.latestReport?.observations || "",
+    });
+  }, [savedReport]);
 
   const applyJobUpdate = async (updater: () => Promise<FieldJobDetail | null>) => {
     setBusyAction("job");
@@ -705,6 +711,9 @@ export default function JobWorkflowContainer() {
           description="Save service-type checklist responses through `/progress` before the report and completion steps."
         />
         <div className="mt-5 space-y-4">
+          {job.checklist.length === 0 && (
+            <p className="text-sm text-brand-muted">This service has no checklist. Press Save Progress to continue.</p>
+          )}
           {job.checklist.map((item) => (
             <div key={item.id} className="rounded-[24px] border border-border p-4">
               <div className="flex flex-col gap-4 md:flex-row md:items-start">

@@ -319,15 +319,49 @@ export class MockEstimateRepository implements EstimateRepository {
 import { apiClient } from "./api-client";
 import { isDemoMode } from "../config/api-config";
 
+const toEstimate = (q: any): Estimate => {
+  const status: EstimateStatus = q.currentStatus === 'PendingCustomerApproval' ? 'pending' : q.currentStatus === 'Rejected' ? 'rejected' : 'approved';
+
+  return {
+    id: String(q.quotationId),
+    estimateNumber: q.quotationNumber,
+    srId: String(q.serviceRequestId),
+    srNumber: q.serviceRequestNumber,
+    customerId: String(q.customerId ?? ''),
+    customerName: q.customerName,
+    technicianId: '',
+    technicianName: '',
+    status,
+    lineItems: (q.lines ?? []).map((line: any) => ({
+      id: String(line.quotationLineId),
+      description: line.lineDescription,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      total: line.lineAmount,
+      type: line.lineType === 'Part' ? 'part' : 'labor',
+    })),
+    subtotal: q.subTotalAmount ?? q.grandTotalAmount,
+    tax: q.taxAmount ?? 0,
+    total: q.grandTotalAmount,
+    createdAt: q.quotationDateUtc,
+    respondedAt: q.approvedDateUtc ?? q.rejectedDateUtc ?? undefined,
+    channel: 'App',
+    notes: q.customerDecisionRemarks,
+    customerResponse: status === 'pending' ? 'pending' : status === 'rejected' ? 'reject' : 'approve',
+    approvalHistory: [],
+  };
+};
+
 export class LiveEstimateRepository implements EstimateRepository {
-  async getEstimates(filters: any) {
-    const response = await apiClient.get<Estimate[]>('/api/estimates', { params: filters });
-    return response.data;
+  // The server calls these quotations and has no /api/estimates address.
+  async getEstimates(_filters: any) {
+    const response = await apiClient.get<any[]>('/api/quotations', { params: { pageSize: 100 } });
+    return response.data.map(toEstimate);
   }
 
   async getEstimateById(id: string) {
-    const response = await apiClient.get<Estimate>(`/api/estimates/${id}`);
-    return response.data;
+    const response = await apiClient.get<any>(`/api/quotations/${id}`);
+    return toEstimate(response.data);
   }
 
   async createEstimate(estimate: Partial<Estimate>) {

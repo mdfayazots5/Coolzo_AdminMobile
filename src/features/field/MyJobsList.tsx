@@ -93,7 +93,7 @@ export default function MyJobsList() {
 
       <div className="grid gap-4 md:grid-cols-[auto_1fr_auto]">
         <div className="inline-flex rounded-2xl bg-brand-navy/5 p-1">
-          <TabButton active={tab === "today"} label="Today" onClick={() => setTab("today")} />
+          <TabButton active={tab === "today"} label="Open" onClick={() => setTab("today")} />
           <TabButton active={tab === "history"} label="History" onClick={() => setTab("history")} />
         </div>
         <label className="relative block">

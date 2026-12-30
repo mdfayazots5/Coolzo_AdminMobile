@@ -1,7 +1,9 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarCheck, Filter, Search } from "lucide-react";
+import { toast } from "sonner";
 import { bookingService } from "../services/booking-service";
+import { bookingInboxRepository, type WaitingBooking } from "../../src/core/network/booking-inbox-repository";
 import type { BookingRecord } from "../domain/models/admin";
 import { formatDate } from "../utils/format";
 
@@ -13,6 +15,37 @@ export function BookingListScreen() {
   const [status, setStatus] = React.useState("all");
   const [query, setQuery] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(true);
+  const [waiting, setWaiting] = React.useState<WaitingBooking[]>([]);
+  const [creatingId, setCreatingId] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+
+    bookingInboxRepository
+      .listWaiting()
+      .then((items) => {
+        if (active) {
+          setWaiting(items);
+        }
+      })
+      .catch(() => toast.error("Could not load new bookings"));
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const createServiceRequest = async (bookingId: number) => {
+    setCreatingId(bookingId);
+    try {
+      const serviceRequestId = await bookingInboxRepository.createServiceRequest(bookingId);
+      navigate(`/service-requests/${serviceRequestId}`);
+    } catch {
+      toast.error("Could not create the service request");
+    } finally {
+      setCreatingId(null);
+    }
+  };
 
   React.useEffect(() => {
     let active = true;
@@ -89,6 +122,33 @@ export function BookingListScreen() {
           </select>
         </label>
       </div>
+
+      {waiting.length > 0 ? (
+        <section className="space-y-3 rounded-3xl border border-brand-gold bg-brand-surface p-5">
+          <h2 className="text-lg font-bold text-brand-navy">New bookings waiting for a service request ({waiting.length})</h2>
+          {waiting.map((booking) => (
+            <div key={booking.bookingId} className="flex flex-col gap-3 rounded-2xl bg-brand-white p-4 md:flex-row md:items-center md:justify-between">
+              <div className="text-sm text-brand-muted">
+                <p className="font-bold text-brand-navy">
+                  {booking.customerName} · {booking.mobileNumber}
+                </p>
+                <p>
+                  {booking.bookingReference} · {booking.serviceName} · {formatDate(booking.slotDate)} | {booking.slotLabel} · {booking.sourceChannel}
+                </p>
+                <p>{booking.addressSummary}</p>
+              </div>
+              <button
+                type="button"
+                disabled={creatingId !== null}
+                onClick={() => void createServiceRequest(booking.bookingId)}
+                className="shrink-0 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold uppercase tracking-[0.2em] text-white disabled:opacity-50"
+              >
+                {creatingId === booking.bookingId ? "Creating..." : "Create service request"}
+              </button>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((booking) => (
