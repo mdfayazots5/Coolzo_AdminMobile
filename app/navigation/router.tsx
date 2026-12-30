@@ -309,6 +309,15 @@ const router = createBrowserRouter(
   })),
 );
 
+// Browser tab title names the section, so several open admin tabs can be told apart.
+const setPageTitle = (pathname: string) => {
+  const section = pathname.split("/").filter((part) => part && !/\d/.test(part)).slice(0, 2)
+    .join(" ").replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  document.title = section ? `Coolzo Admin — ${section}` : "Coolzo Admin";
+};
+setPageTitle(window.location.pathname);
+router.subscribe((state) => setPageTitle(state.location.pathname));
+
 export default function AppRouter() {
   const initialize = useAuthStore((state) => state.initialize);
   const status = useAuthStore((state) => state.status);
