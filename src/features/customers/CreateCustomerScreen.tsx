@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { getApiErrorMessage } from "@/core/network/api-error"
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { motion } from "motion/react"
@@ -38,11 +39,9 @@ export default function CreateCustomerScreen() {
     phone: '',
     email: '',
     type: 'residential',
-    source: 'Call',
     address: '',
-    city: 'Mumbai',
-    pinCode: '',
-    zoneId: 'z1'
+    city: '',
+    pinCode: ''
   })
 
   React.useEffect(() => {
@@ -56,11 +55,9 @@ export default function CreateCustomerScreen() {
               phone: data.phone,
               email: data.email,
               type: data.type,
-              source: 'Existing', // Source usually immutable or fetched from elsewhere
               address: data.addresses[0]?.addressLine || '',
-              city: data.addresses[0]?.city || 'Mumbai',
-              pinCode: data.addresses[0]?.pinCode || '',
-              zoneId: data.addresses[0]?.zoneId || 'z1'
+              city: data.addresses[0]?.city || '',
+              pinCode: data.addresses[0]?.pinCode || ''
             })
           }
         } catch (error) {
@@ -100,7 +97,7 @@ export default function CreateCustomerScreen() {
             addressLine: formData.address,
             city: formData.city,
             pinCode: formData.pinCode,
-            zoneId: formData.zoneId,
+            zoneId: '',
             isDefault: true
           }]
         });
@@ -108,7 +105,7 @@ export default function CreateCustomerScreen() {
         navigate(`/customers/${newCust.id}`);
       }
     } catch (error) {
-      toast.error(isEditMode ? "Failed to update customer" : "Failed to register customer");
+      toast.error(getApiErrorMessage(error, isEditMode ? "Failed to update customer" : "Failed to register customer"));
     } finally {
       setIsLoading(false);
     }
@@ -139,18 +136,25 @@ export default function CreateCustomerScreen() {
             <AdminTextField 
               label="Full Name" 
               required
+              maxLength={128}
               value={formData.name}
               onChange={(e) => setFormData({...formData, name: e.target.value})}
             />
             <AdminTextField 
               label="Mobile Number" 
               required
-              placeholder="+91 XXXXX XXXXX"
+              placeholder="10-digit mobile number"
+              inputMode="tel"
+              pattern="\+?[0-9]{10,13}"
+              title="10 to 13 digits, without spaces"
+              maxLength={14}
               value={formData.phone}
               onChange={(e) => setFormData({...formData, phone: e.target.value})}
             />
             <AdminTextField 
               label="Email Address" 
+              type="email"
+              maxLength={128}
               value={formData.email}
               onChange={(e) => setFormData({...formData, email: e.target.value})}
             />
@@ -183,6 +187,7 @@ export default function CreateCustomerScreen() {
         </AdminCard>
 
         {/* Initial Address */}
+        {!isEditMode && (
         <AdminCard className="p-6">
           <SectionHeader title="Primary Service Address" icon={<MapPin size={18} />} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
@@ -190,51 +195,31 @@ export default function CreateCustomerScreen() {
               <AdminTextField 
                 label="Full Address" 
                 required
+                maxLength={256}
                 value={formData.address}
                 onChange={(e) => setFormData({...formData, address: e.target.value})}
               />
             </div>
             <AdminTextField 
+              label="City" 
+              required
+              maxLength={128}
+              value={formData.city}
+              onChange={(e) => setFormData({...formData, city: e.target.value})}
+            />
+            <AdminTextField 
               label="PIN Code" 
               required
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              title="6 digits"
+              maxLength={6}
               value={formData.pinCode}
               onChange={(e) => setFormData({...formData, pinCode: e.target.value})}
             />
-            <div>
-              <label className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1 block">Zone</label>
-              <select 
-                className="w-full p-3 bg-brand-navy/5 border border-brand-navy/10 rounded-xl text-sm focus:border-brand-gold outline-none"
-                value={formData.zoneId}
-                onChange={(e) => setFormData({...formData, zoneId: e.target.value})}
-              >
-                <option value="z1">Hyderabad Central</option>
-                <option value="z2">Bandra West</option>
-                <option value="z3">Andheri East</option>
-              </select>
-            </div>
           </div>
         </AdminCard>
-
-        {/* Source & Preferences */}
-        <AdminCard className="p-6">
-          <SectionHeader title="Source & Preferences" icon={<Plus size={18} />} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-            <div>
-              <label className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1 block">Acquisition Source</label>
-              <select 
-                className="w-full p-3 bg-brand-navy/5 border border-brand-navy/10 rounded-xl text-sm focus:border-brand-gold outline-none"
-                value={formData.source}
-                onChange={(e) => setFormData({...formData, source: e.target.value})}
-              >
-                <option>Call</option>
-                <option>Website</option>
-                <option>Walk-in</option>
-                <option>Referral</option>
-                <option>Marketing Campaign</option>
-              </select>
-            </div>
-          </div>
-        </AdminCard>
+        )}
 
         <div className="flex items-center justify-end gap-4">
           <AdminButton variant="outline" onClick={() => navigate(-1)} type="button">
@@ -245,7 +230,7 @@ export default function CreateCustomerScreen() {
             isLoading={isLoading}
             iconLeft={<Save size={18} />}
           >
-            Register Customer
+            {isEditMode ? 'Save Changes' : 'Register Customer'}
           </AdminButton>
         </div>
       </form>

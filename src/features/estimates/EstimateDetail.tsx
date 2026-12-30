@@ -150,7 +150,7 @@ export default function EstimateDetail() {
                 <span className="text-sm font-bold">₹{estimate.subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-xs opacity-60">Tax (GST 18%)</span>
+                <span className="text-xs opacity-60">Tax</span>
                 <span className="text-sm font-bold">₹{estimate.tax.toLocaleString()}</span>
               </div>
               <div className="h-px bg-brand-gold/20" />

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { getApiErrorMessage } from "@/core/network/api-error"
 import * as React from "react";
 import { toast } from "sonner";
 import { Copy, FileText, Image as ImageIcon, Palette, Plus, RefreshCw, Rocket, Save, Upload } from "lucide-react";
@@ -210,8 +211,8 @@ export default function CmsDeliveryManager() {
       });
       setBlocks((current) => current.map((b) => (b.cmsBlockId === updated.cmsBlockId ? updated : b)));
       toast.success(`Saved "${block.blockKey}". Publish to push it live.`);
-    } catch {
-      toast.error("Failed to save block.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to save block."));
     } finally {
       setSavingBlockId(null);
     }
@@ -242,8 +243,8 @@ export default function CmsDeliveryManager() {
       setNewBlock(EMPTY_BLOCK);
       setIsCustomKey(false);
       toast.success(`Created "${created.blockKey}". Publish to push it live.`);
-    } catch {
-      toast.error("Failed to create block (key may already exist).");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to create block."));
     } finally {
       setIsCreatingBlock(false);
     }
@@ -321,6 +322,7 @@ export default function CmsDeliveryManager() {
   };
 
   const handlePublish = async () => {
+    if (!window.confirm("Publish all saved content and theme changes to the live website now?")) return;
     setIsPublishing(true);
     try {
       const result = await cmsDeliveryRepository.publish();
@@ -339,6 +341,7 @@ export default function CmsDeliveryManager() {
       toast.error("Enter a valid version number.");
       return;
     }
+    if (!window.confirm(`Replace what the live website shows with version ${version}?`)) return;
     try {
       const result = await cmsDeliveryRepository.rollback(version);
       setManifest(result);
@@ -706,6 +709,7 @@ export default function CmsDeliveryManager() {
                         onChange={(e) => setBlockField(block.cmsBlockId, "isPublished", e.target.checked)}
                       />
                       Published
+                      <span className="text-[11px]">(untick, save and publish to take it off the website)</span>
                     </label>
                     <AdminButton
                       variant="outline"

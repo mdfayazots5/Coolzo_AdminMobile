@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { getApiErrorMessage } from "@/core/network/api-error"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -72,9 +73,13 @@ export default function TicketDetailScreen() {
   }
 
   const handleStatusChange = async (status: TicketStatus) => {
-    const updated = await supportRepository.updateTicketStatus(ticket.id, status)
-    setTicket(updated)
-    toast.success(`Status updated to ${status}`)
+    try {
+      const updated = await supportRepository.updateTicketStatus(ticket.id, status)
+      setTicket(updated)
+      toast.success(`Status updated to ${status}`)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "The status could not be changed."))
+    }
   }
 
   return (

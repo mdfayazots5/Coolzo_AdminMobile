@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { getApiErrorMessage } from "@/core/network/api-error"
 import * as React from "react"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminCard } from "@/components/shared/Cards"
@@ -138,7 +139,7 @@ export default function ZoneManagementScreen() {
       resetForm()
     } catch (error) {
       console.error(error)
-      toast.error("Failed to save zone")
+      toast.error(getApiErrorMessage(error, "Failed to save zone"))
     } finally {
       setIsSaving(false)
     }

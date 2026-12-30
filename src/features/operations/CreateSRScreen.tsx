@@ -36,6 +36,7 @@ import {
   SRPriority,
 } from "@/core/network/service-request-repository";
 import { technicianRepository, Technician } from "@/core/network/technician-repository";
+import { customerRepository } from "@/core/network/customer-repository";
 
 interface CreateSRFormState {
   customerName: string;
@@ -135,6 +136,21 @@ export default function CreateSRScreen() {
         setTechnicians(technicianData);
 
         if (!id) {
+          // opened from a customer page: carry the customer over
+          const customerId = new URLSearchParams(window.location.search).get("customerId");
+          const customer = customerId ? await customerRepository.getCustomerById(customerId) : null;
+          if (customer && isMounted) {
+            const address = customer.addresses.find((item) => item.isDefault) ?? customer.addresses[0];
+            setFormData((current) => ({
+              ...current,
+              customerName: customer.name,
+              phone: customer.phone,
+              email: customer.email,
+              addressLine1: address?.addressLine ?? "",
+              cityName: address?.city ?? "",
+              pincode: address?.pinCode ?? "",
+            }));
+          }
           return;
         }
 

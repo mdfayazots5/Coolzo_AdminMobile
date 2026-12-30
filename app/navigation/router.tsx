@@ -95,7 +95,6 @@ import SupportTicketCreateScreen from "../../src/features/support/SupportTicketC
 import FeedbackList from "../../src/features/support/FeedbackList";
 import FeedbackDetail from "../../src/features/support/FeedbackDetail";
 import NotificationTemplates from "../../src/features/governance/NotificationTemplates";
-import CMSManager from "../../src/features/governance/CMSManager";
 import CmsDeliveryManager from "../../src/features/governance/CmsDeliveryManager";
 import ReportsHub from "../../src/features/governance/ReportsHub";
 import AuditLogs from "../../src/features/governance/AuditLogs";
@@ -280,10 +279,10 @@ const routes = [
   { path: "/settings/branches/:id", element: <AuthGuard><RoleGuard module="settings"><BranchDetailScreen /></RoleGuard></AuthGuard> },
   { path: "/settings/branches/:id/edit", element: <AuthGuard><RoleGuard module="settings"><CreateBranchScreen /></RoleGuard></AuthGuard> },
   { path: "/settings/branches/create", element: <AuthGuard><RoleGuard module="settings"><CreateBranchScreen /></RoleGuard></AuthGuard> },
-  { path: "/governance/cms", element: <AuthGuard><RoleGuard module="settings"><CMSManager /></RoleGuard></AuthGuard> },
+  { path: "/governance/cms", element: <Navigate to="/governance/cms-delivery" replace /> },
   { path: "/governance/cms-delivery", element: <AuthGuard><RoleGuard module="settings"><CmsDeliveryManager /></RoleGuard></AuthGuard> },
   { path: "/marketing", element: <Navigate to="/marketing/dashboard" replace /> },
-  { path: "/marketing/dashboard", element: <AuthGuard><RoleGuard module="settings"><CMSManager /></RoleGuard></AuthGuard> },
+  { path: "/marketing/dashboard", element: <Navigate to="/governance/cms-delivery" replace /> },
   { path: "/governance/reports", element: <AuthGuard><RoleGuard module="reports"><ReportsHub /></RoleGuard></AuthGuard> },
   { path: "/reports", element: <Navigate to="/governance/reports" replace /> },
   { path: "/governance/audit", element: <AuthGuard><RoleGuard module="settings"><AuditLogs /></RoleGuard></AuthGuard> },

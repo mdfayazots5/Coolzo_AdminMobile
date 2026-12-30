@@ -13,7 +13,6 @@ import { AdminDropdown } from "@/components/shared/Pickers"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { branchRepository, Branch, CreateBranchInput, UpdateBranchInput } from "@/core/network/branch-repository"
 import { userRepository } from "@/core/network/user-repository"
-import { UserRole } from "@/store/auth-store"
 import { getApiErrorMessage } from "@/core/network/api-error"
 
 type BranchFormState = {
@@ -52,13 +51,12 @@ export default function CreateBranchScreen() {
 
       try {
         const users = await userRepository.getUsers({ pageNumber: 1, pageSize: 200, sortBy: "name", sortOrder: "asc" })
+        // by role name: the mapped role falls back to Admin for roles it does not know, customers included
         const managerOptions = users
-          .filter((user) =>
-            user.role === UserRole.OPS_MANAGER ||
-            user.role === UserRole.ADMIN ||
-            user.role === UserRole.SUPER_ADMIN
-          )
-          .map((manager) => ({ label: manager.name, value: manager.id }))
+          .filter((user) => user.status === "active" && user.roles.some((role) =>
+            ["superadministrator", "administrator", "superadmin", "admin", "operationsmanager"].includes(role.replace(/[^a-z]/gi, "").toLowerCase())
+          ))
+          .map((manager) => ({ label: `${manager.name} (${manager.email})`, value: manager.id }))
 
         setManagers(managerOptions)
 
@@ -185,6 +183,7 @@ export default function CreateBranchScreen() {
             onChange={(event) => updateField("name", event.target.value)}
             prefixIcon={<Building2 size={18} />}
             error={errors.name}
+            maxLength={100}
             required
           />
 
@@ -192,6 +191,7 @@ export default function CreateBranchScreen() {
             <AdminTextField
               label="City / Region"
               placeholder="e.g. Hyderabad"
+              maxLength={64}
               value={formData.city}
               onChange={(event) => updateField("city", event.target.value)}
               prefixIcon={<Globe size={18} />}
@@ -213,6 +213,7 @@ export default function CreateBranchScreen() {
           <AdminTextField
             label="Full Operational Address"
             placeholder="Plot No, Street, Landmark, PIN..."
+            maxLength={250}
             value={formData.address}
             onChange={(event) => updateField("address", event.target.value)}
             prefixIcon={<MapPin size={18} />}
@@ -225,7 +226,8 @@ export default function CreateBranchScreen() {
             placeholder="500034, 500081, Jubilee Hills"
             value={formData.zones}
             onChange={(event) => updateField("zones", event.target.value)}
-            helperText="Separate each zone or pin code with a comma."
+            helperText="Zone names or 6-digit PIN codes, separated by commas. Up to 100 characters."
+            maxLength={100}
             error={errors.zones}
             required
           />

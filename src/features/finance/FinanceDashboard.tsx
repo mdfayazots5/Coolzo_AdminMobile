@@ -7,10 +7,7 @@ import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   BarChart3,
-  Calendar,
   CreditCard,
   Download,
   FileText,
@@ -84,22 +81,19 @@ export default function FinanceDashboard() {
           <AdminButton variant="outline" icon={<Download size={18} />} onClick={() => navigate("/finance/reports/financial-summary")}>
             Financial Summary
           </AdminButton>
-          <AdminButton icon={<Calendar size={18} />} onClick={() => toast.info("Monthly dashboard focus active")}>
-            April 2026
-          </AdminButton>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Revenue Today" value={`₹${kpis.revenueToday.toLocaleString()}`} trend="+15%" positive icon={<TrendingUp size={20} />} tone="navy" />
-        <KpiCard label="Collection Rate" value={`${kpis.collectionRate}%`} trend="+2.4%" positive icon={<CreditCard size={20} />} tone="gold" />
-        <KpiCard label="Outstanding AR" value={`₹${kpis.outstandingReceivables.toLocaleString()}`} trend="-5%" positive icon={<FileText size={20} />} tone="red" />
-        <KpiCard label="Avg Days to Collect" value={`${kpis.avgDaysToCollect} days`} trend="+1 day" positive={false} icon={<BarChart3 size={20} />} tone="muted" />
+        <KpiCard label="Revenue Today" value={`₹${kpis.revenueToday.toLocaleString()}`} icon={<TrendingUp size={20} />} tone="navy" />
+        <KpiCard label="Collection Rate" value={`${kpis.collectionRate}%`} icon={<CreditCard size={20} />} tone="gold" />
+        <KpiCard label="Outstanding AR" value={`₹${kpis.outstandingReceivables.toLocaleString()}`} icon={<FileText size={20} />} tone="red" />
+        <KpiCard label="Avg Days to Collect" value={`${kpis.avgDaysToCollect} days`} icon={<BarChart3 size={20} />} tone="muted" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <AdminCard className="p-8 xl:col-span-2">
-          <SectionHeader title="Revenue vs Target" icon={<BarChart3 size={18} />} />
+          <SectionHeader title="Monthly Revenue" icon={<BarChart3 size={18} />} />
           <div className="mt-8 h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revenueTrend}>
@@ -108,7 +102,6 @@ export default function FinanceDashboard() {
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: "#64748B", fontSize: 10, fontWeight: 600 }} tickFormatter={(value) => `₹${value / 1000}k`} />
                 <Tooltip />
                 <Bar dataKey="amount" fill="#0A192F" radius={[6, 6, 0, 0]} barSize={28} />
-                <Bar dataKey="target" fill="#C9A84C" radius={[6, 6, 0, 0]} barSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -179,15 +172,11 @@ export default function FinanceDashboard() {
 function KpiCard({
   label,
   value,
-  trend,
-  positive,
   icon,
   tone,
 }: {
   label: string
   value: string
-  trend: string
-  positive: boolean
   icon: React.ReactNode
   tone: "navy" | "gold" | "red" | "muted"
 }) {
@@ -202,10 +191,6 @@ function KpiCard({
     <AdminCard className={cn("overflow-hidden p-6", tones[tone])}>
       <div className="mb-4 flex items-start justify-between">
         <div className={cn("rounded-xl p-2", tone === "muted" ? "bg-brand-navy/5 text-brand-navy" : "bg-white/10 text-current")}>{icon}</div>
-        <div className={cn("flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold", positive ? "bg-status-completed/20 text-status-completed" : "bg-status-emergency/20 text-status-emergency")}>
-          {positive ? <ArrowUpRight size={10} /> : <ArrowDownRight size={10} />}
-          {trend}
-        </div>
       </div>
       <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">{label}</p>
       <p className="mt-1 text-2xl font-bold">{value}</p>

@@ -80,6 +80,12 @@ export default function SupportDashboard() {
           <p className="text-sm text-brand-muted">Ticket operations, service quality, and review-response monitoring</p>
         </div>
         <div className="flex gap-2">
+          <AdminButton onClick={() => navigate("/support/new")}>
+            New Ticket
+          </AdminButton>
+          <AdminButton variant="outline" onClick={() => navigate("/support/tickets")}>
+            All Tickets
+          </AdminButton>
           <AdminButton variant="outline" onClick={() => navigate("/support/feedback")}>
             Feedback Queue
           </AdminButton>

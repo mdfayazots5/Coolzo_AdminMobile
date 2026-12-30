@@ -121,7 +121,7 @@ export default function BusinessHoursScreen() {
       advanceBookingWindowDays: String(getMetadataNumber(record.metadata, "advanceBookingWindowDays", 14)),
       isActive: record.isActive,
     })
-  }, [slotRules])
+  }, [])
 
   React.useEffect(() => {
     const loadConfigurationData = async () => {

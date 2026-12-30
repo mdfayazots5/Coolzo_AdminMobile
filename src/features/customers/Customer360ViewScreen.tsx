@@ -317,13 +317,6 @@ export default function Customer360ViewScreen() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <SectionHeader title="Registered AC Units" className="mb-0" />
-                    <AdminButton 
-                      size="sm" 
-                      iconLeft={<Plus size={16} />}
-                      onClick={() => toast.info("Opening Add Equipment form...")}
-                    >
-                      Add New Unit
-                    </AdminButton>
                   </div>
                   <div className="grid grid-cols-1 gap-4">
                     {customer.equipment.map(eq => (
@@ -357,13 +350,6 @@ export default function Customer360ViewScreen() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <SectionHeader title="Service Addresses" className="mb-0" />
-                    <AdminButton 
-                      size="sm" 
-                      iconLeft={<Plus size={16} />}
-                      onClick={() => toast.info("Opening Add Address form...")}
-                    >
-                      Add Address
-                    </AdminButton>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {customer.addresses.map(addr => (
@@ -379,14 +365,9 @@ export default function Customer360ViewScreen() {
                             <h4 className="font-bold text-brand-navy">{addr.label}</h4>
                             <p className="text-xs text-brand-muted leading-relaxed mt-1">{addr.addressLine}</p>
                             <p className="text-[10px] font-bold text-brand-gold uppercase tracking-widest mt-2">
-                              {addr.city} • {addr.pinCode} • Zone: {addr.zoneId}
+                              {addr.city} • {addr.pinCode}{addr.zoneId && addr.zoneId !== "unassigned" ? ` • Zone: ${addr.zoneId}` : ""}
                             </p>
                           </div>
-                        </div>
-                        <div className="flex items-center justify-end gap-2 mt-4 pt-4 border-t border-border opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button className="text-[10px] font-bold text-brand-navy uppercase tracking-widest hover:text-brand-gold">Edit</button>
-                          <span className="text-border">|</span>
-                          <button className="text-[10px] font-bold text-status-emergency uppercase tracking-widest hover:opacity-80">Archive</button>
                         </div>
                       </AdminCard>
                     ))}
@@ -398,7 +379,6 @@ export default function Customer360ViewScreen() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <SectionHeader title="Invoices & Payments" className="mb-0" />
-                    <AdminButton variant="outline" size="sm">Statement of Account</AdminButton>
                   </div>
                   <AdminCard className="p-0 overflow-hidden">
                     <table className="w-full text-left border-collapse">

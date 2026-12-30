@@ -14,8 +14,6 @@ import {
   ClipboardList, 
   Truck, 
   TrendingUp, 
-  ArrowUpRight, 
-  ArrowDownRight,
   Plus,
   RefreshCw,
   FileText
@@ -168,40 +166,8 @@ export default function InventoryDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Fastest Moving Parts */}
-        <AdminCard className="lg:col-span-2 p-8">
-          <SectionHeader title="Fastest Moving Parts (Monthly)" icon={<TrendingUp size={18} />} />
-          <div className="space-y-4 mt-6">
-            {[
-              { name: 'Capacitor 45mfd', usage: 142, trend: '+12%', up: true },
-              { name: 'Refrigerant R410A', usage: 85, trend: '+5%', up: true },
-              { name: 'Fan Motor 1.5T', usage: 42, trend: '-2%', up: false },
-              { name: 'Copper Pipe 1/4"', usage: 320, trend: '+18%', up: true },
-            ].map((part, i) => (
-              <div key={i} className="flex items-center justify-between p-4 bg-brand-navy/5 rounded-2xl">
-                <div className="flex items-center gap-4">
-                  <div className="size-10 bg-white rounded-xl flex items-center justify-center text-brand-navy shadow-sm font-bold text-xs">
-                    #{i+1}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-brand-navy">{part.name}</p>
-                    <p className="text-[10px] text-brand-muted uppercase tracking-widest">{part.usage} units consumed</p>
-                  </div>
-                </div>
-                <div className={cn(
-                  "flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold",
-                  part.up ? "bg-status-completed/10 text-status-completed" : "bg-status-emergency/10 text-status-emergency"
-                )}>
-                  {part.up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                  {part.trend}
-                </div>
-              </div>
-            ))}
-          </div>
-        </AdminCard>
-
         {/* Low Stock Alerts */}
-        <AdminCard className="lg:col-span-1 p-8">
+        <AdminCard className="lg:col-span-3 p-8">
           <div className="flex items-center justify-between mb-6">
             <SectionHeader title="Low Stock Alerts" icon={<AlertTriangle size={18} />} />
             <button className="text-xs font-bold text-brand-gold uppercase tracking-widest hover:underline" onClick={() => navigate('/inventory/catalog?status=low_stock')}>View All</button>

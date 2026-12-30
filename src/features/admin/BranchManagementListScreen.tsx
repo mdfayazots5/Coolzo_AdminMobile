@@ -114,7 +114,7 @@ export default function BranchManagementListScreen() {
                 </div>
 
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-bold text-brand-navy">{branch.name}</h3>
+                  <h3 className="min-w-0 break-words text-lg font-bold text-brand-navy">{branch.name}</h3>
                   <StatusBadge status={branch.isActive ? "completed" : "closed"}>
                     {branch.isActive ? "active" : "inactive"}
                   </StatusBadge>

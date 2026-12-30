@@ -54,6 +54,9 @@ const createInvoiceForm = (): InvoiceNumberingFormState => ({
   isActive: true,
 })
 
+// one shared empty list: a new [] on every render restarts the effects that depend on it
+const NO_RECORDS: never[] = []
+
 export default function TaxConfigScreen() {
   const { configurations, loadConfiguration, saveConfiguration } = useMasterData()
   const [taxForm, setTaxForm] = React.useState<TaxFormState>(createTaxForm())
@@ -61,8 +64,8 @@ export default function TaxConfigScreen() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
 
-  const taxRecords = configurations["tax"] || []
-  const invoiceRecords = configurations["invoice-numbering"] || []
+  const taxRecords = configurations["tax"] ?? NO_RECORDS
+  const invoiceRecords = configurations["invoice-numbering"] ?? NO_RECORDS
 
   const resetTaxForm = React.useCallback((record?: (typeof taxRecords)[number]) => {
     if (!record) {

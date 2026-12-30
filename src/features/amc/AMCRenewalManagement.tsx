@@ -29,6 +29,7 @@ export default function AMCRenewalManagement() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [selectedIds, setSelectedIds] = React.useState<string[]>([])
   const [searchTerm, setSearchTerm] = React.useState("")
+  const [isUnavailable, setIsUnavailable] = React.useState(false)
 
   React.useEffect(() => {
     const fetchQueue = async () => {
@@ -37,6 +38,7 @@ export default function AMCRenewalManagement() {
         setQueue(data);
       } catch (error) {
         console.error(error);
+        setIsUnavailable(true);
       } finally {
         setIsLoading(false);
       }
@@ -88,17 +90,13 @@ export default function AMCRenewalManagement() {
           <h1 className="text-2xl font-bold text-brand-navy">AMC Renewal Management</h1>
           <p className="text-sm text-brand-muted">Proactively manage contracts expiring in the next 30-90 days</p>
         </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<TrendingUp size={18} />}>Conversion Stats</AdminButton>
-        </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <KPIBlock label="Expiring (30 Days)" value="12" icon={<AlertCircle size={20} />} color="orange" />
-        <KPIBlock label="Renewal Rate" value="85%" icon={<RefreshCw size={20} />} color="green" />
-        <KPIBlock label="Follow-ups Pending" value="8" icon={<MessageSquare size={20} />} color="navy" />
+      {isUnavailable && (
+      <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">
+        The renewal queue is not available: the server does not provide it yet.
       </div>
+      )}
 
       {/* Bulk Actions Bar */}
       {selectedIds.length > 0 && (

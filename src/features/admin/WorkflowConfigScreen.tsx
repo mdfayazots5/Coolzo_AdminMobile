@@ -106,6 +106,9 @@ const createEscalationForm = (): EscalationRuleFormState => ({
   isActive: true,
 })
 
+// one shared empty list: a new [] on every render restarts the effects that depend on it
+const NO_RECORDS: never[] = []
+
 export default function WorkflowConfigScreen() {
   const {
     masterData,
@@ -137,12 +140,12 @@ export default function WorkflowConfigScreen() {
     [masterData]
   )
   const slaTargets = React.useMemo(
-    () => [...(configurations["sla-targets"] || [])].sort((left, right) => left.key.localeCompare(right.key)),
+    () => [...(configurations["sla-targets"] ?? NO_RECORDS)].sort((left, right) => left.key.localeCompare(right.key)),
     [configurations]
   )
   const escalationRules = React.useMemo(
     () =>
-      [...(configurations["auto-escalation-rules"] || [])].sort((left, right) =>
+      [...(configurations["auto-escalation-rules"] ?? NO_RECORDS)].sort((left, right) =>
         left.key.localeCompare(right.key)
       ),
     [configurations]

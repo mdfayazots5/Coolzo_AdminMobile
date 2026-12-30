@@ -25,6 +25,7 @@ export default function WarrantyManagement() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [filter, setFilter] = React.useState<'active' | 'expiring' | 'expired'>('active')
   const [searchTerm, setSearchTerm] = React.useState("")
+  const [isUnavailable, setIsUnavailable] = React.useState(false)
 
   React.useEffect(() => {
     const fetchWarranties = async () => {
@@ -33,6 +34,7 @@ export default function WarrantyManagement() {
         setWarranties(data);
       } catch (error) {
         console.error(error);
+        setIsUnavailable(true);
       } finally {
         setIsLoading(false);
       }
@@ -63,26 +65,32 @@ export default function WarrantyManagement() {
         <p className="text-sm text-brand-muted">Track parts replacement warranties and equipment coverage</p>
       </div>
 
+      {isUnavailable && (
+      <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">
+        The server does not provide a warranty list yet, so there are no records or totals to show.
+      </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 bg-brand-navy text-brand-gold rounded-[32px] flex flex-col justify-between">
           <ShieldCheck size={32} className="mb-4 opacity-50" />
           <div>
-            <p className="text-3xl font-bold">42</p>
+            <p className="text-3xl font-bold">{isUnavailable ? '—' : normalized.filter((item) => item.status === 'active').length}</p>
             <p className="text-xs font-bold uppercase tracking-widest opacity-60">Active Warranties</p>
           </div>
         </div>
         <div className="p-6 bg-status-pending text-white rounded-[32px] flex flex-col justify-between">
           <Clock size={32} className="mb-4 opacity-50" />
           <div>
-            <p className="text-3xl font-bold">8</p>
+            <p className="text-3xl font-bold">{isUnavailable ? '—' : normalized.filter((item) => item.status === 'expiring').length}</p>
             <p className="text-xs font-bold uppercase tracking-widest opacity-60">Expiring Soon</p>
           </div>
         </div>
         <div className="p-6 bg-white border border-border rounded-[32px] flex flex-col justify-between">
           <AlertTriangle size={32} className="mb-4 text-status-emergency opacity-50" />
           <div>
-            <p className="text-3xl font-bold text-brand-navy">15</p>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-muted">Expired Recently</p>
+            <p className="text-3xl font-bold text-brand-navy">{isUnavailable ? '—' : normalized.filter((item) => item.status === 'expired').length}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-muted">Expired</p>
           </div>
         </div>
       </div>

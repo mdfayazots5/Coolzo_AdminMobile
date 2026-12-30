@@ -74,6 +74,9 @@ const createWarrantyForm = (): WarrantyFormState => ({
   isActive: true,
 })
 
+// one shared empty list: a new [] on every render restarts the effects that depend on it
+const NO_RECORDS: never[] = []
+
 export default function PricingConfigScreen() {
   const {
     masterData,
@@ -99,10 +102,10 @@ export default function PricingConfigScreen() {
     () => [...(masterData["zones"] || [])].sort((left, right) => left.sortOrder - right.sortOrder),
     [masterData]
   )
-  const pricingRecords = configurations["pricing-matrix"] || []
-  const amcPlans = configurations["amc-plans"] || []
-  const paymentTerms = configurations["payment-terms"] || []
-  const warrantyPeriods = configurations["warranty-periods"] || []
+  const pricingRecords = configurations["pricing-matrix"] ?? NO_RECORDS
+  const amcPlans = configurations["amc-plans"] ?? NO_RECORDS
+  const paymentTerms = configurations["payment-terms"] ?? NO_RECORDS
+  const warrantyPeriods = configurations["warranty-periods"] ?? NO_RECORDS
 
   const rowDefinitions = React.useMemo(() => {
     if (serviceTypes.length > 0) {
@@ -171,7 +174,7 @@ export default function PricingConfigScreen() {
       reminderSchedule: getMetadataStringList(record.metadata, "reminderSchedule").join(", "),
       isActive: record.isActive,
     })
-  }, [paymentTerms])
+  }, [])
 
   const resetAmcPlanForm = React.useCallback((record?: (typeof amcPlans)[number]) => {
     if (!record) {
@@ -190,13 +193,13 @@ export default function PricingConfigScreen() {
       featureMatrix: getMetadataStringList(record.metadata, "featureMatrix").join(", "),
       isActive: record.isActive,
     })
-  }, [amcPlans])
+  }, [])
 
   const resetWarrantyForm = React.useCallback((record?: (typeof warrantyPeriods)[number]) => {
     if (!record) {
       setWarrantyForm((current) => ({
         ...createWarrantyForm(),
-        serviceTypeCode: current.serviceTypeCode || serviceTypes[0]?.code || "",
+        serviceTypeCode: current.serviceTypeCode,
       }))
       return
     }
@@ -208,7 +211,7 @@ export default function PricingConfigScreen() {
       durationMonths: String(getMetadataNumber(record.metadata, "durationMonths", 0)),
       isActive: record.isActive,
     })
-  }, [serviceTypes, warrantyPeriods])
+  }, [])
 
   React.useEffect(() => {
     const loadPricingData = async () => {

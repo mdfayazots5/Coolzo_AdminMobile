@@ -46,7 +46,8 @@ export default function ReportsHub() {
       try {
         const [reportData, scheduleData] = await Promise.all([
           governanceRepository.getReportDefinitions(),
-          governanceRepository.getScheduledReports(),
+          // the server has no schedule list yet; that must not hide the reports themselves
+          governanceRepository.getScheduledReports().catch(() => []),
         ])
         setDefinitions(reportData)
         setSelectedReport(reportData[0] ?? null)
