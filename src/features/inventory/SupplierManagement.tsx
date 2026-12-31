@@ -100,13 +100,13 @@ export default function SupplierManagement() {
           <SectionHeader title="Add Supplier" icon={<Plus size={18} />} />
           <p className="mt-2 text-xs text-brand-muted">Name and contact person are required. Lead time is the days from order to delivery; payment terms are when you pay, for example 30 days.</p>
           <div className="mt-6 space-y-4">
-            <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Supplier name" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
-            <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Contact person" value={draft.contactPerson} onChange={(event) => setDraft((current) => ({ ...current, contactPerson: event.target.value }))} />
+            <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Supplier name" maxLength={128} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
+            <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Contact person" maxLength={128} value={draft.contactPerson} onChange={(event) => setDraft((current) => ({ ...current, contactPerson: event.target.value }))} />
             <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Phone" value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} />
             <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Email" value={draft.email} onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))} />
             <div className="grid grid-cols-2 gap-4">
               <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Lead time days" type="number" value={draft.leadTimeDays} onChange={(event) => setDraft((current) => ({ ...current, leadTimeDays: Number(event.target.value) || 0 }))} />
-              <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Payment terms" value={draft.paymentTerms} onChange={(event) => setDraft((current) => ({ ...current, paymentTerms: event.target.value }))} />
+              <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Payment terms" maxLength={128} value={draft.paymentTerms} onChange={(event) => setDraft((current) => ({ ...current, paymentTerms: event.target.value }))} />
             </div>
             <AdminButton className="w-full" onClick={handleCreate} disabled={isSubmitting}>
               {isSubmitting ? "Saving..." : "Save Supplier"}

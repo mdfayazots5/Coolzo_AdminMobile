@@ -486,8 +486,8 @@ export default function PricingConfigScreen() {
         <AdminCard className="p-6 space-y-5">
           <SectionHeader title="AMC Plan Definitions" icon={<ShieldCheck size={18} />} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Plan Key" value={amcPlanForm.key} onChange={(event) => setAmcPlanForm((current) => ({ ...current, key: event.target.value }))} />
-            <AdminTextField label="Plan Name" value={amcPlanForm.planName} onChange={(event) => setAmcPlanForm((current) => ({ ...current, planName: event.target.value }))} />
+            <AdminTextField label="Plan Key" helperText="Short unique name used to find this rule" value={amcPlanForm.key} onChange={(event) => setAmcPlanForm((current) => ({ ...current, key: event.target.value }))} />
+            <AdminTextField label="Plan Name" maxLength={64} value={amcPlanForm.planName} onChange={(event) => setAmcPlanForm((current) => ({ ...current, planName: event.target.value }))} />
             <AdminTextField label="Visits Per Year" type="number" value={amcPlanForm.visitsPerYear} onChange={(event) => setAmcPlanForm((current) => ({ ...current, visitsPerYear: event.target.value }))} />
             <AdminTextField label="Frequency" value={amcPlanForm.frequency} onChange={(event) => setAmcPlanForm((current) => ({ ...current, frequency: event.target.value }))} />
             <AdminTextField label="Plan Price" type="number" value={amcPlanForm.price} onChange={(event) => setAmcPlanForm((current) => ({ ...current, price: event.target.value }))} />
@@ -541,10 +541,10 @@ export default function PricingConfigScreen() {
           <AdminCard className="p-6 space-y-5">
             <SectionHeader title="Payment Terms" icon={<CreditCard size={18} />} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Terms Key" value={paymentTermsForm.key} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, key: event.target.value }))} />
+              <AdminTextField label="Terms Key" helperText="Short unique name used to find this rule" value={paymentTermsForm.key} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, key: event.target.value }))} />
               <AdminTextField label="Label" value={paymentTermsForm.label} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, label: event.target.value }))} />
-              <AdminTextField label="Due Days" type="number" value={paymentTermsForm.dueDays} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, dueDays: event.target.value }))} />
-              <AdminTextField label="Late Fee Percent" type="number" value={paymentTermsForm.lateFeePercent} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, lateFeePercent: event.target.value }))} />
+              <AdminTextField label="Due Days" helperText="Days after the invoice date before payment is due" type="number" value={paymentTermsForm.dueDays} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, dueDays: event.target.value }))} />
+              <AdminTextField label="Late Fee Percent" helperText="Percentage added when payment is late" type="number" value={paymentTermsForm.lateFeePercent} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, lateFeePercent: event.target.value }))} />
               <div className="md:col-span-2">
                 <AdminTextField label="Reminder Schedule" value={paymentTermsForm.reminderSchedule} helperText="Comma separated reminders" onChange={(event) => setPaymentTermsForm((current) => ({ ...current, reminderSchedule: event.target.value }))} />
               </div>
@@ -593,7 +593,7 @@ export default function PricingConfigScreen() {
           <AdminCard className="p-6 space-y-5">
             <SectionHeader title="Warranty Periods" icon={<History size={18} />} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Record Key" value={warrantyForm.key} onChange={(event) => setWarrantyForm((current) => ({ ...current, key: event.target.value }))} />
+              <AdminTextField label="Record Key" helperText="Short unique name used to find this rule" value={warrantyForm.key} onChange={(event) => setWarrantyForm((current) => ({ ...current, key: event.target.value }))} />
               <div className="space-y-1.5">
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Service Type</label>
                 <select

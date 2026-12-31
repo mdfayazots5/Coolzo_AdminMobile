@@ -146,13 +146,13 @@ export default function PartEditorScreen() {
           <SectionHeader title="Part Information" icon={<Package size={18} />} />
 
           <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
-            <TextField label="Part Code" value={form.partCode} onChange={(value) => updateField("partCode", value)} />
-            <TextField label="Part Name" value={form.name} onChange={(value) => updateField("name", value)} />
-            <TextField label="Category" value={form.category} onChange={(value) => updateField("category", value)} />
-            <NumberField label="Unit Cost" value={form.unitCost} onChange={(value) => updateField("unitCost", value)} />
-            <NumberField label="Selling Price" value={form.sellingPrice} onChange={(value) => updateField("sellingPrice", value)} />
+            <TextField label="Part Code" maxLength={64} helperText="Unique code for this part, for example CAP-45" value={form.partCode} onChange={(value) => updateField("partCode", value)} />
+            <TextField label="Part Name" maxLength={128} value={form.name} onChange={(value) => updateField("name", value)} />
+            <TextField label="Category" maxLength={32} value={form.category} onChange={(value) => updateField("category", value)} />
+            <NumberField label="Unit Cost" helperText="What one unit costs you, in rupees" value={form.unitCost} onChange={(value) => updateField("unitCost", value)} />
+            <NumberField label="Selling Price" helperText="What the customer pays for one unit, in rupees" value={form.sellingPrice} onChange={(value) => updateField("sellingPrice", value)} />
             <NumberField
-              label="Min Reorder Level"
+              label="Min Reorder Level" helperText="Reorder when stock falls to this quantity"
               value={form.minReorderLevel}
               onChange={(value) => updateField("minReorderLevel", value)}
             />
@@ -199,21 +199,25 @@ export default function PartEditorScreen() {
   )
 }
 
-function TextField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+function TextField({ label, maxLength,
+  helperText, value, onChange }: { label: string; maxLength?: number; helperText?: string; value: string; onChange: (value: string) => void }) {
   return (
     <div>
       <label className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">{label}</label>
       <input
         type="text"
         value={value}
+        maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
       />
+      {helperText && <p className="ml-4 mt-1 text-xs text-brand-muted">{helperText}</p>}
     </div>
   )
 }
 
-function NumberField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+function NumberField({ label,
+  helperText, value, onChange }: { label: string; helperText?: string; value: string; onChange: (value: string) => void }) {
   return (
     <div>
       <label className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">{label}</label>
@@ -225,6 +229,7 @@ function NumberField({ label, value, onChange }: { label: string; value: string;
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
       />
+      {helperText && <p className="ml-4 mt-1 text-xs text-brand-muted">{helperText}</p>}
     </div>
   )
 }

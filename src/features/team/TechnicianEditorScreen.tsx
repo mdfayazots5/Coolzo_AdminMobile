@@ -275,6 +275,7 @@ export default function TechnicianEditorScreen() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <AdminTextField
               label="Technician Name"
+              maxLength={128}
               value={form.name}
               onChange={(event) => updateField("name", event.target.value)}
               error={errors.name}
@@ -295,7 +296,7 @@ export default function TechnicianEditorScreen() {
               error={errors.email}
             />
             <AdminTextField
-              label="Max Daily Assignments"
+              label="Max Daily Assignments" helperText="The most jobs to give this technician in a day"
               type="number"
               min={1}
               max={16}
@@ -395,7 +396,7 @@ export default function TechnicianEditorScreen() {
             </div>
 
             <AdminTextField
-              label="Skill Code"
+              label="Skill Code" helperText="Short unique code, capital letters and no spaces"
               value={newSkillCode}
               onChange={(event) => setNewSkillCode(event.target.value)}
               placeholder="Optional short code"

@@ -379,11 +379,11 @@ export class LiveEstimateRepository implements EstimateRepository {
 
   async updateEstimateStatus(id: string, status: 'approved' | 'rejected', reason?: string) {
     const endpoint = status === 'approved' ? 'approve' : 'reject';
-    await apiClient.patch(`/api/estimates/${id}/${endpoint}`, { reason });
+    await apiClient.post(`/api/quotations/${id}/${endpoint}`, { remarks: reason });
   }
 
   async overrideApproveEstimate(id: string, reason?: string) {
-    await apiClient.patch(`/api/estimates/${id}/override-approve`, { reason });
+    await apiClient.post(`/api/quotations/${id}/approve`, { remarks: reason });
   }
 
   async getEstimateExpiryQueue() {

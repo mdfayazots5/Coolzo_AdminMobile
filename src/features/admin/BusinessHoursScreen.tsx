@@ -307,7 +307,7 @@ export default function BusinessHoursScreen() {
             <SectionHeader title="Slot Availability Rules" icon={<CalendarClock size={18} />} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <AdminTextField
-                label="Rule Key"
+                label="Rule Key" helperText="Short unique name used to find this rule"
                 value={slotForm.key}
                 onChange={(event) => setSlotForm((current) => ({ ...current, key: event.target.value }))}
               />
@@ -335,7 +335,7 @@ export default function BusinessHoursScreen() {
                 onChange={(event) => setSlotForm((current) => ({ ...current, maxConcurrentPerTech: event.target.value }))}
               />
               <AdminTextField
-                label="Advance Booking Window (Days)"
+                label="Advance Booking Window (Days)" helperText="How many days ahead a customer can book"
                 type="number"
                 value={slotForm.advanceBookingWindowDays}
                 onChange={(event) => setSlotForm((current) => ({ ...current, advanceBookingWindowDays: event.target.value }))}

@@ -119,6 +119,7 @@ function CMSCard({ item, onSave }: { key?: React.Key; item: CMSContent; onSave: 
           className="w-full rounded-2xl bg-brand-navy/5 px-4 py-3 text-sm font-bold text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"
         />
         <textarea
+          maxLength={100000}
           value={payload}
           onChange={(event) => setPayload(event.target.value)}
           className="min-h-[220px] w-full rounded-3xl bg-brand-navy/5 p-4 text-xs font-mono text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"

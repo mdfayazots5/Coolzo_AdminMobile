@@ -99,7 +99,7 @@ export default function SupportTicketCreateScreen() {
             <SelectField label="Priority" value={priorityId ?? ""} options={priorities} onChange={(value) => setPriorityId(Number(value))} />
           </div>
 
-          <Field label="Subject" value={subject} onChange={setSubject} placeholder="Short customer-facing issue summary" />
+          <Field label="Subject" value={subject} onChange={setSubject} placeholder="Short customer-facing issue summary" maxLength={128} />
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Description</label>
@@ -107,6 +107,7 @@ export default function SupportTicketCreateScreen() {
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Full issue details"
+              maxLength={1024}
               className="min-h-[180px] w-full rounded-[8px] border border-input bg-brand-surface px-3 py-2 text-sm outline-none focus-visible:border-brand-navy focus-visible:ring-1 focus-visible:ring-brand-navy"
             />
           </div>
@@ -125,7 +126,7 @@ export default function SupportTicketCreateScreen() {
   )
 }
 
-function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string }) {
+function Field({ label, value, onChange, placeholder, maxLength }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; maxLength?: number }) {
   return (
     <div className="space-y-1.5">
       <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">{label}</label>
@@ -133,6 +134,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         className="flex h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 py-2 text-sm outline-none focus-visible:border-brand-navy focus-visible:ring-1 focus-visible:ring-brand-navy"
       />
     </div>

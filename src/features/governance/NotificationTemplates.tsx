@@ -130,6 +130,7 @@ export default function NotificationTemplates() {
                 <div>
                   <label className="mb-2 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Template Body</label>
                   <textarea
+                    maxLength={4000}
                     value={editBody}
                     onChange={(event) => setEditBody(event.target.value)}
                     className="h-64 w-full rounded-[32px] bg-brand-navy/5 p-6 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"

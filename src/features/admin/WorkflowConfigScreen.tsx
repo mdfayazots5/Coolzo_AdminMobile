@@ -467,7 +467,7 @@ export default function WorkflowConfigScreen() {
         <AdminCard className="p-6 space-y-5">
           <SectionHeader title="Job Status Workflow" icon={<GitBranchPlus size={18} />} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Code" value={jobStatusForm.code} onChange={(event) => setJobStatusForm((current) => ({ ...current, code: event.target.value }))} />
+            <AdminTextField label="Code" helperText="Short unique code, capital letters and no spaces" value={jobStatusForm.code} onChange={(event) => setJobStatusForm((current) => ({ ...current, code: event.target.value }))} />
             <AdminTextField label="Label" value={jobStatusForm.label} onChange={(event) => setJobStatusForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={jobStatusForm.description} onChange={(event) => setJobStatusForm((current) => ({ ...current, description: event.target.value }))} />
             <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={jobStatusForm.sortOrder} onChange={(event) => setJobStatusForm((current) => ({ ...current, sortOrder: event.target.value }))} />
@@ -529,7 +529,7 @@ export default function WorkflowConfigScreen() {
         <AdminCard className="p-6 space-y-5">
           <SectionHeader title="Urgency Levels" icon={<Siren size={18} />} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Code" value={urgencyForm.code} onChange={(event) => setUrgencyForm((current) => ({ ...current, code: event.target.value }))} />
+            <AdminTextField label="Code" helperText="Short unique code, capital letters and no spaces" value={urgencyForm.code} onChange={(event) => setUrgencyForm((current) => ({ ...current, code: event.target.value }))} />
             <AdminTextField label="Label" value={urgencyForm.label} onChange={(event) => setUrgencyForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={urgencyForm.description} onChange={(event) => setUrgencyForm((current) => ({ ...current, description: event.target.value }))} />
             <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={urgencyForm.sortOrder} onChange={(event) => setUrgencyForm((current) => ({ ...current, sortOrder: event.target.value }))} />
@@ -586,7 +586,7 @@ export default function WorkflowConfigScreen() {
         <AdminCard className="p-6 space-y-5">
           <SectionHeader title="Technician Skill Tags" icon={<Wrench size={18} />} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Code" value={skillForm.code} onChange={(event) => setSkillForm((current) => ({ ...current, code: event.target.value }))} />
+            <AdminTextField label="Code" helperText="Short unique code, capital letters and no spaces" value={skillForm.code} onChange={(event) => setSkillForm((current) => ({ ...current, code: event.target.value }))} />
             <AdminTextField label="Label" value={skillForm.label} onChange={(event) => setSkillForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={skillForm.description} onChange={(event) => setSkillForm((current) => ({ ...current, description: event.target.value }))} />
             <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={skillForm.sortOrder} onChange={(event) => setSkillForm((current) => ({ ...current, sortOrder: event.target.value }))} />
@@ -650,8 +650,8 @@ export default function WorkflowConfigScreen() {
               <AdminTextField label="SLA Key" helperText="Short unique name for this time target" value={slaForm.key} onChange={(event) => setSlaForm((current) => ({ ...current, key: event.target.value }))} />
               <AdminTextField label="Label" value={slaForm.label} onChange={(event) => setSlaForm((current) => ({ ...current, label: event.target.value }))} />
               <AdminTextField label="Assignment SLA (Hours)" helperText="Hours allowed to assign a technician" type="number" value={slaForm.assignmentHours} onChange={(event) => setSlaForm((current) => ({ ...current, assignmentHours: event.target.value }))} />
-              <AdminTextField label="Arrival SLA (Hours)" type="number" value={slaForm.arrivalHours} onChange={(event) => setSlaForm((current) => ({ ...current, arrivalHours: event.target.value }))} />
-              <AdminTextField label="Completion SLA (Hours)" type="number" value={slaForm.completionHours} onChange={(event) => setSlaForm((current) => ({ ...current, completionHours: event.target.value }))} />
+              <AdminTextField label="Arrival SLA (Hours)" helperText="Hours allowed to reach the customer" type="number" value={slaForm.arrivalHours} onChange={(event) => setSlaForm((current) => ({ ...current, arrivalHours: event.target.value }))} />
+              <AdminTextField label="Completion SLA (Hours)" helperText="Hours allowed to finish the work" type="number" value={slaForm.completionHours} onChange={(event) => setSlaForm((current) => ({ ...current, completionHours: event.target.value }))} />
             </div>
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
               <input type="checkbox" checked={slaForm.isActive} onChange={(event) => setSlaForm((current) => ({ ...current, isActive: event.target.checked }))} />
@@ -697,7 +697,7 @@ export default function WorkflowConfigScreen() {
           <AdminCard className="p-6 space-y-5">
             <SectionHeader title="Auto-Escalation Rules" icon={<AlertTriangle size={18} />} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Rule Key" value={escalationForm.key} onChange={(event) => setEscalationForm((current) => ({ ...current, key: event.target.value }))} />
+              <AdminTextField label="Rule Key" helperText="Short unique name used to find this rule" value={escalationForm.key} onChange={(event) => setEscalationForm((current) => ({ ...current, key: event.target.value }))} />
               <AdminTextField label="Rule Name" value={escalationForm.ruleName} onChange={(event) => setEscalationForm((current) => ({ ...current, ruleName: event.target.value }))} />
               <AdminTextField label="Trigger Event" value={escalationForm.triggerEvent} onChange={(event) => setEscalationForm((current) => ({ ...current, triggerEvent: event.target.value }))} />
               <AdminTextField label="Threshold Minutes" type="number" value={escalationForm.thresholdMinutes} onChange={(event) => setEscalationForm((current) => ({ ...current, thresholdMinutes: event.target.value }))} />

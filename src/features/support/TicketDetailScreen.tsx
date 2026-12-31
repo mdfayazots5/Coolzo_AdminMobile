@@ -210,6 +210,7 @@ export default function TicketDetailScreen() {
               </div>
               <div className="flex items-end gap-4">
                 <textarea
+                  maxLength={1024}
                   value={replyText}
                   onChange={(event) => setReplyText(event.target.value)}
                   placeholder={isInternal ? "Add internal note..." : "Reply to customer..."}

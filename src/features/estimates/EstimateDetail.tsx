@@ -15,7 +15,6 @@ import {
   XCircle, 
   ArrowRight,
   Download,
-  Share2,
   MessageSquare,
   AlertCircle,
   ShieldCheck,
@@ -60,30 +59,6 @@ export default function EstimateDetail() {
     }
   }
 
-  const handleOverrideApproval = async () => {
-    if (!estimate) return;
-    try {
-      await estimateRepository.overrideApproveEstimate(estimate.id, reviewReason || "Admin override");
-      toast.success("Estimate approved by override");
-      const updated = await estimateRepository.getEstimateById(estimate.id);
-      setEstimate(updated);
-    } catch {
-      toast.error("Failed to override approval");
-    }
-  };
-
-  const handleResend = async () => {
-    if (!estimate) return;
-    try {
-      await estimateRepository.resendEstimate(estimate.id);
-      toast.success("Estimate resent to customer");
-      const updated = await estimateRepository.getEstimateById(estimate.id);
-      setEstimate(updated);
-    } catch {
-      toast.error("Failed to resend estimate");
-    }
-  };
-
   if (isLoading) return <InlineLoader className="h-screen" />;
   if (!estimate) return <div className="p-8 text-center">Estimate not found</div>;
 
@@ -103,18 +78,11 @@ export default function EstimateDetail() {
           <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
             <Download size={20} />
           </button>
-          <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all" onClick={handleResend}>
-            <Share2 size={20} />
-          </button>
-          <AdminButton variant="outline" icon={<Send size={16} />} onClick={handleResend}>Resend</AdminButton>
           {estimate.status === 'pending' && (
             <AdminButton variant="outline" onClick={() => handleStatusUpdate('rejected')}>Reject</AdminButton>
           )}
           {estimate.status === 'pending' && (
-            <AdminButton onClick={() => handleStatusUpdate('approved')}>Approve & Create WO</AdminButton>
-          )}
-          {estimate.status !== 'approved' && (
-            <AdminButton variant="outline" onClick={handleOverrideApproval}>Override Approve</AdminButton>
+            <AdminButton onClick={() => handleStatusUpdate('approved')}>Approve for Customer</AdminButton>
           )}
         </div>
       </div>

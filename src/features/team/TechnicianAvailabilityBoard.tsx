@@ -363,7 +363,7 @@ export default function TechnicianAvailabilityBoard() {
       >
         <form onSubmit={handleHelperSubmit} className="space-y-4">
           <AdminTextField
-            label="Helper Code"
+            label="Helper Code" helperText="Unique code for this helper"
             value={helperForm.code}
             onChange={(event) => setHelperForm((current) => ({ ...current, code: event.target.value }))}
             required

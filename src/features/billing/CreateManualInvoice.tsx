@@ -133,7 +133,7 @@ export default function CreateManualInvoice() {
           <AdminCard className="p-6">
             <SectionHeader title="Customer Details" icon={<User size={18} />} />
             <div className="mt-6 space-y-4">
-              <Field label="Customer ID" value={customerId} onChange={setCustomerId} placeholder="CUST-10001" />
+              <Field label="Customer ID" helperText="The customer's number in the system" value={customerId} onChange={setCustomerId} placeholder="CUST-10001" />
               <Field label="Customer Name" value={customerName} onChange={setCustomerName} placeholder="Customer full name" />
               <div>
                 <label className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Customer Type</label>
@@ -194,7 +194,7 @@ export default function CreateManualInvoice() {
               {items.map((item) => (
                 <div key={item.id} className="grid grid-cols-1 gap-4 rounded-3xl bg-brand-navy/5 p-5 lg:grid-cols-[1fr_130px_100px_130px_48px]">
                   <Field label="Description" value={item.description} onChange={(value) => updateItem(item.id, "description", value)} placeholder="Service or part description" compact />
-                  <Field label="HSN / SAC" value={item.hsnSacCode ?? ""} onChange={(value) => updateItem(item.id, "hsnSacCode", value)} placeholder="9987" compact />
+                  <Field label="HSN / SAC" helperText="Tax classification code for the item" value={item.hsnSacCode ?? ""} onChange={(value) => updateItem(item.id, "hsnSacCode", value)} placeholder="9987" compact />
                   <NumericField label="Qty" value={item.quantity} onChange={(value) => updateItem(item.id, "quantity", value)} compact />
                   <NumericField label="Unit Price" value={item.unitPrice} onChange={(value) => updateItem(item.id, "unitPrice", value)} compact />
                   <div className="flex items-end justify-end">
@@ -247,12 +247,13 @@ export default function CreateManualInvoice() {
 
 function Field({
   label,
+  helperText,
   value,
   onChange,
   placeholder,
   compact = false,
 }: {
-  label: string
+  label: string; helperText?: string
   value: string
   onChange: (value: string) => void
   placeholder?: string
@@ -271,6 +272,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-2xl bg-white px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
       />
+      {helperText && <p className="ml-4 mt-1 text-xs text-brand-muted">{helperText}</p>}
     </div>
   )
 }

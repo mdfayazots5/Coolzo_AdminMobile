@@ -207,7 +207,7 @@ export default function TaxConfigScreen() {
               <AdminTextField label="Category" value={taxForm.category} onChange={(event) => setTaxForm((current) => ({ ...current, category: event.target.value }))} />
               <AdminTextField label="Tax Rate (%)" helperText="Percentage added to the price" type="number" value={taxForm.rate} onChange={(event) => setTaxForm((current) => ({ ...current, rate: event.target.value }))} />
               <AdminTextField label={`${taxForm.codeLabel || "Code"} Value`} value={taxForm.code} onChange={(event) => setTaxForm((current) => ({ ...current, code: event.target.value }))} />
-              <AdminTextField label="Code Label" value={taxForm.codeLabel} onChange={(event) => setTaxForm((current) => ({ ...current, codeLabel: event.target.value }))} />
+              <AdminTextField label="Code Label" helperText="Name of the tax code shown with the rate" value={taxForm.codeLabel} onChange={(event) => setTaxForm((current) => ({ ...current, codeLabel: event.target.value }))} />
             </div>
             <div className="flex flex-wrap items-center gap-6">
               <label className="inline-flex items-center gap-2 text-sm text-brand-navy">

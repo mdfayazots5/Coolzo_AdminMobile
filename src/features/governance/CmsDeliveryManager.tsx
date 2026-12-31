@@ -646,6 +646,7 @@ export default function CmsDeliveryManager() {
               <textarea
                 id="new-block-content"
                 aria-label="Content"
+                maxLength={100000}
                 value={newBlock.content}
                 onChange={(e) => setNewBlock({ ...newBlock, content: e.target.value })}
                 placeholder={KNOWN_BLOCK_KEYS[newBlock.blockKey]?.placeholder ?? "e.g. +91 70759 49956"}
@@ -702,6 +703,7 @@ export default function CmsDeliveryManager() {
                   />
                   <textarea
                     aria-label={`Content for ${block.blockKey}`}
+                    maxLength={100000}
                     value={block.content}
                     onChange={(e) => setBlockField(block.cmsBlockId, "content", e.target.value)}
                     rows={3}
