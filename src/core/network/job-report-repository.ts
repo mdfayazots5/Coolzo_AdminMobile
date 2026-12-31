@@ -177,16 +177,27 @@ export class MockJobReportRepository implements JobReportRepository {
 
 import { apiClient } from "./api-client";
 import { isDemoMode } from "../config/api-config";
+import { EnvConfig } from "../config/env";
+
+// The API sends media addresses relative to itself, and the admin app is served elsewhere.
+const fromApi = (url: string) =>
+  url && url.startsWith('/') ? `${EnvConfig.API_BASE_URL}${url}` : url;
+
+const withMediaUrls = (report: JobReport): JobReport => ({
+  ...report,
+  photos: report.photos.map((photo) => ({ ...photo, url: fromApi(photo.url) })),
+  customerSignature: fromApi(report.customerSignature),
+});
 
 export class LiveJobReportRepository implements JobReportRepository {
   async getJobReports(filters: any) {
     const response = await apiClient.get<JobReport[]>('/api/job-reports', { params: filters });
-    return response.data;
+    return response.data.map(withMediaUrls);
   }
 
   async getJobReportById(id: string) {
     const response = await apiClient.get<JobReport>(`/api/job-reports/${id}`);
-    return response.data;
+    return withMediaUrls(response.data);
   }
 
   async reviewJobReport(id: string, status: 'approved' | 'flagged', notes: string) {

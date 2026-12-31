@@ -280,7 +280,7 @@ export default function UserDetailScreen() {
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Branch Scope</p>
                   <p className="text-sm font-bold text-brand-navy">
-                    {branch?.name || `Branch ${user.branchId}`}
+                    {branch?.name || "Not assigned"}
                   </p>
                   {branch?.city && (
                     <p className="text-xs text-brand-muted">{branch.city}</p>

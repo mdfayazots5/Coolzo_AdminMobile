@@ -55,7 +55,7 @@ const roleBadgeVariants = cva(
         INVENTORY_MANAGER: "bg-orange-500 text-white",
         BILLING_EXECUTIVE: "bg-purple-500 text-white",
         FINANCE_MANAGER: "bg-purple-700 text-white",
-        MARKETING_MANAGER: "bg-coral-500 text-white",
+        MARKETING_MANAGER: "bg-rose-600 text-white",
         CUSTOM: "bg-brand-navy/10 text-brand-navy",
       },
     },

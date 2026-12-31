@@ -108,12 +108,6 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
             <span className="font-bold text-brand-navy tracking-tight">COOLZO</span>
           </div>
           <div className="h-6 w-px bg-border mx-2 hidden md:block lg:hidden" />
-          <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Branch</span>
-            <span className="text-xs font-bold text-brand-navy">
-              Hyderabad Central
-            </span>
-          </div>
         </div>
 
         <div className="flex items-center gap-2 md:gap-4">

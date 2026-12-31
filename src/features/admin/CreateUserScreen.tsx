@@ -79,8 +79,10 @@ export default function CreateUserScreen() {
               technicianCount: 0,
               srCount: 0,
             }]
+        // Only active branches can be chosen.
+        const openBranches = effectiveBranchData.filter((branch) => branch.isActive)
         setRoles(roleData)
-        setBranches(effectiveBranchData)
+        setBranches(openBranches)
 
         if (isEditMode && id) {
           const user = await userRepository.getUserById(id)
@@ -91,6 +93,12 @@ export default function CreateUserScreen() {
             return
           }
 
+          // A switched-off branch stays listed for the user who already has it.
+          const ownBranch = effectiveBranchData.find((branch) => branch.id === user.branchId)
+          if (ownBranch && !ownBranch.isActive) {
+            setBranches([ownBranch, ...openBranches])
+          }
+
           setFormData({
             fullName: user.name,
             userName: user.userName,
@@ -98,7 +106,8 @@ export default function CreateUserScreen() {
             password: "",
             isActive: user.status === "active",
             roleIds: user.roleIds,
-            branchId: user.branchId || effectiveBranchData[0]?.id || "",
+            // A branch that does not exist is left blank, so that one has to be chosen.
+            branchId: ownBranch?.id ?? "",
           })
           return
         }
@@ -109,13 +118,13 @@ export default function CreateUserScreen() {
             setFormData((current) => ({
               ...current,
               roleIds: [technicianRole.id],
-              branchId: current.branchId || effectiveBranchData[0]?.id || "",
+              branchId: current.branchId || openBranches[0]?.id || "",
             }))
           }
         } else {
           setFormData((current) => ({
             ...current,
-            branchId: current.branchId || effectiveBranchData[0]?.id || "",
+            branchId: current.branchId || openBranches[0]?.id || "",
           }))
         }
       } catch (error) {

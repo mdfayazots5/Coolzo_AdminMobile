@@ -43,7 +43,7 @@ export const SETTINGS_SHORTCUTS: SettingsShortcut[] = [
     description: "Manage users, permissions, roles, and branches.",
     path: "/settings/users",
     module: "settings",
-    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
+    roles: [UserRole.SUPER_ADMIN],
   },
 ];
 

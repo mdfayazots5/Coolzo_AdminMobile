@@ -246,7 +246,7 @@ export default function UserManagementListScreen() {
               {
                 header: "Branch",
                 accessorKey: "branchId",
-                cell: (user) => branchNameById.get(user.branchId) || `Branch ${user.branchId}`,
+                cell: (user) => branchNameById.get(user.branchId) || "Not assigned",
               },
               {
                 header: "Status",

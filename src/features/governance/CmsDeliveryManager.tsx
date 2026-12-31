@@ -111,6 +111,13 @@ const KNOWN_BLOCK_KEYS: Record<string, { label: string; defaultTitle: string; pl
   "home.stat.zones": { label: "Home · stat · zones (figure + caption)", defaultTitle: "20+", placeholder: "Caption, e.g. Zones Covered" },
   "home.stat.technicians": { label: "Home · stat · technicians (figure + caption)", defaultTitle: "500+", placeholder: "Caption, e.g. Certified Technicians" },
   "home.stat.response": { label: "Home · stat · response (figure + caption)", defaultTitle: "4 hr", placeholder: "Caption, e.g. Emergency Response" },
+  // About page — a leader's photo is the image slot about.leader1 … on the Images tab.
+  ...Object.fromEntries(
+    [1, 2, 3, 4].flatMap((n) => [
+      [`about.leader.${n}`, { label: `About · leader ${n} (name + role)`, defaultTitle: "Full name", placeholder: "Role, e.g. Founder & CEO" }],
+      [`about.credential.${n}`, { label: `About · credential ${n} (name + description)`, defaultTitle: "Credential name", placeholder: "One line on what it covers" }],
+    ]),
+  ),
 };
 
 const CUSTOM_KEY_OPTION = "__custom__";

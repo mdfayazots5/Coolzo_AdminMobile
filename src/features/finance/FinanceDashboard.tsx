@@ -86,9 +86,9 @@ export default function FinanceDashboard() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Revenue Today" value={`₹${kpis.revenueToday.toLocaleString()}`} icon={<TrendingUp size={20} />} tone="navy" />
-        <KpiCard label="Collection Rate" value={`${kpis.collectionRate}%`} icon={<CreditCard size={20} />} tone="gold" />
+        <KpiCard label="Revenue This Month" value={`₹${kpis.revenueThisMonth.toLocaleString()}`} icon={<BarChart3 size={20} />} tone="muted" />
+        <KpiCard label="Collection Rate, 30 Days" value={`${kpis.collectionRate}%`} icon={<CreditCard size={20} />} tone="gold" />
         <KpiCard label="Outstanding AR" value={`₹${kpis.outstandingReceivables.toLocaleString()}`} icon={<FileText size={20} />} tone="red" />
-        <KpiCard label="Avg Days to Collect" value={`${kpis.avgDaysToCollect} days`} icon={<BarChart3 size={20} />} tone="muted" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">

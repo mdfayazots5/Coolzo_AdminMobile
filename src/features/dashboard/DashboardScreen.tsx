@@ -100,7 +100,7 @@ export default function DashboardScreen() {
         <KPICard 
           label="Total Revenue" 
           value={compactCurrencyFormatter.format(stats.totalRevenue)}
-          hint={`${wholeNumberFormatter.format(stats.revenueSummary.invoiceCount)} invoices`}
+          hint="All time"
           icon={<DollarSign size={20} />}
           colorClass="bg-brand-gold/10 text-brand-gold"
         />
@@ -218,7 +218,7 @@ export default function DashboardScreen() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Revenue Summary */}
         <AdminCard className="p-6">
-          <SectionHeader title="Revenue Summary" icon={<Wallet size={18} />} />
+          <SectionHeader title="Revenue, Last 30 Days" icon={<Wallet size={18} />} />
           <div className="mt-4 space-y-3">
             <SummaryRow label="Gross Revenue" value={currencyFormatter.format(stats.revenueSummary.totalRevenue)} />
             <SummaryRow label="Collected Revenue" value={currencyFormatter.format(stats.revenueSummary.paidRevenue)} />

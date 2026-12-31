@@ -259,7 +259,7 @@ export default function InvoiceDetailScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <AdminCard className="p-6">
             <SectionHeader title="Payment Status" icon={<CreditCard size={18} />} />
             <div className="mt-6 flex flex-col items-center">
@@ -271,7 +271,7 @@ export default function InvoiceDetailScreen() {
                     ? "bg-status-emergency/10 text-status-emergency"
                     : "bg-brand-navy/5 text-brand-navy",
               )}>
-                <span className="text-2xl font-bold">₹{Math.ceil(invoice.balanceDue / 1000)}k</span>
+                <span className="text-2xl font-bold">₹{invoice.balanceDue.toLocaleString()}</span>
                 <span className="text-[10px] font-bold uppercase tracking-widest">Balance</span>
               </div>
               <div className="mt-4">
@@ -311,7 +311,7 @@ export default function InvoiceDetailScreen() {
           <InvoiceWarrantyPanel invoiceId={invoice.id} />
         </div>
 
-        <div className="space-y-6 xl:col-span-2">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           <AdminCard className="p-8">
             <SectionHeader title="Line Items" icon={<FileText size={18} />} />
             <div className="mt-6 overflow-x-auto">
