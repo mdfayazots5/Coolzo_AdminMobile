@@ -203,9 +203,9 @@ export default function TaxConfigScreen() {
           <AdminCard className="p-6 space-y-5">
             <SectionHeader title="Tax Rules" icon={<FileText size={18} />} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Tax Key" value={taxForm.key} onChange={(event) => setTaxForm((current) => ({ ...current, key: event.target.value }))} />
+              <AdminTextField label="Tax Key" helperText="Short unique name, for example GST18" value={taxForm.key} onChange={(event) => setTaxForm((current) => ({ ...current, key: event.target.value }))} />
               <AdminTextField label="Category" value={taxForm.category} onChange={(event) => setTaxForm((current) => ({ ...current, category: event.target.value }))} />
-              <AdminTextField label="Tax Rate (%)" type="number" value={taxForm.rate} onChange={(event) => setTaxForm((current) => ({ ...current, rate: event.target.value }))} />
+              <AdminTextField label="Tax Rate (%)" helperText="Percentage added to the price" type="number" value={taxForm.rate} onChange={(event) => setTaxForm((current) => ({ ...current, rate: event.target.value }))} />
               <AdminTextField label={`${taxForm.codeLabel || "Code"} Value`} value={taxForm.code} onChange={(event) => setTaxForm((current) => ({ ...current, code: event.target.value }))} />
               <AdminTextField label="Code Label" value={taxForm.codeLabel} onChange={(event) => setTaxForm((current) => ({ ...current, codeLabel: event.target.value }))} />
             </div>
@@ -265,11 +265,11 @@ export default function TaxConfigScreen() {
           <AdminCard className="p-6 space-y-5">
             <SectionHeader title="Invoice Numbering" icon={<Receipt size={18} />} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Record Key" value={invoiceForm.key} onChange={(event) => setInvoiceForm((current) => ({ ...current, key: event.target.value }))} />
+              <AdminTextField label="Record Key" helperText="Short unique name for this numbering rule" value={invoiceForm.key} onChange={(event) => setInvoiceForm((current) => ({ ...current, key: event.target.value }))} />
               <AdminTextField label="Prefix" value={invoiceForm.prefix} onChange={(event) => setInvoiceForm((current) => ({ ...current, prefix: event.target.value }))} />
-              <AdminTextField label="Fiscal Year Format" value={invoiceForm.fiscalYearFormat} onChange={(event) => setInvoiceForm((current) => ({ ...current, fiscalYearFormat: event.target.value }))} />
-              <AdminTextField label="Next Number" type="number" value={invoiceForm.nextNumber} onChange={(event) => setInvoiceForm((current) => ({ ...current, nextNumber: event.target.value }))} />
-              <AdminTextField label="Reset Policy" value={invoiceForm.resetPolicy} onChange={(event) => setInvoiceForm((current) => ({ ...current, resetPolicy: event.target.value }))} />
+              <AdminTextField label="Fiscal Year Format" helperText="How the year appears in the number, for example yyyy" value={invoiceForm.fiscalYearFormat} onChange={(event) => setInvoiceForm((current) => ({ ...current, fiscalYearFormat: event.target.value }))} />
+              <AdminTextField label="Next Number" helperText="The number the next document gets" type="number" value={invoiceForm.nextNumber} onChange={(event) => setInvoiceForm((current) => ({ ...current, nextNumber: event.target.value }))} />
+              <AdminTextField label="Reset Policy" helperText="When numbering starts again, for example Yearly" value={invoiceForm.resetPolicy} onChange={(event) => setInvoiceForm((current) => ({ ...current, resetPolicy: event.target.value }))} />
             </div>
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
               <input type="checkbox" checked={invoiceForm.isActive} onChange={(event) => setInvoiceForm((current) => ({ ...current, isActive: event.target.checked }))} />

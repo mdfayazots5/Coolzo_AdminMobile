@@ -101,6 +101,7 @@ export default function MyJobsList() {
           <input
             className="w-full rounded-2xl border border-border bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-brand-gold/40"
             placeholder="Search SR number, customer, service"
+            aria-label="Search SR number, customer, service"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />

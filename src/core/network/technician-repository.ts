@@ -157,6 +157,7 @@ export interface HelperUpdateInput {
 export interface TechnicianRepository {
   getTechnicians(filters?: TechnicianFilters): Promise<Technician[]>;
   getTechnicianById(id: string): Promise<Technician | null>;
+  getMyProfile(): Promise<Technician | null>;
   createTechnician(input: CreateTechnicianInput): Promise<Technician>;
   updateTechnician(id: string, input: UpdateTechnicianInput): Promise<Technician>;
   updateSkills(id: string, skills: TechnicianSkillInput[]): Promise<TechnicianSkill[]>;
@@ -598,6 +599,10 @@ class MockTechnicianRepository implements TechnicianRepository {
     return data;
   }
 
+  async getMyProfile() {
+    return (await this.getTechnicians())[0] ?? null;
+  }
+
   async getTechnicianById(id: string) {
     return this.technicians.find((item) => item.id === id) || null;
   }
@@ -747,6 +752,11 @@ class LiveTechnicianRepository implements TechnicianRepository {
     });
 
     return response.data.map((item) => buildBaseTechnician(item));
+  }
+
+  async getMyProfile() {
+    const response = await apiClient.get<BackendTechnicianDetail>('/api/technicians/me');
+    return buildBaseTechnician(response.data);
   }
 
   async getTechnicianById(id: string) {

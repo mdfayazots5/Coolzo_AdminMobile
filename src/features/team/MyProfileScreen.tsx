@@ -36,8 +36,9 @@ export default function MyProfileScreen() {
     const fetchProfile = async () => {
       if (!user?.id) return;
       try {
-        if (user.role === UserRole.TECHNICIAN || user.role === UserRole.HELPER) {
-          const data = await technicianRepository.getTechnicianById(user.id);
+        // a helper has no technician record
+        if (user.role === UserRole.TECHNICIAN) {
+          const data = await technicianRepository.getMyProfile();
           setTechData(data);
         }
       } catch (error) {
@@ -152,7 +153,7 @@ export default function MyProfileScreen() {
             </div>
             <div>
               <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Branch Location</p>
-              <p className="text-sm font-bold text-brand-navy">{techData?.branch || 'Mumbai HQ'}</p>
+              <p className="text-sm font-bold text-brand-navy">{techData?.branch || 'Not assigned'}</p>
             </div>
           </div>
           {isFieldStaff && (

@@ -41,20 +41,6 @@ export default function PurchaseOrderCreateScreen() {
         setParts(catalogParts)
         setSuppliers(supplierDirectory)
 
-        if (supplierDirectory.length > 0) {
-          setSupplierId(supplierDirectory[0].id)
-        }
-
-        if (catalogParts.length > 0) {
-          setItems([
-            {
-              id: createDraftLineId(),
-              partId: catalogParts[0].id,
-              orderedQty: Number(catalogParts[0].reorderQuantity || 1),
-              unitPrice: Number(catalogParts[0].unitCost || 0),
-            },
-          ])
-        }
       } catch (error) {
         toast.error("Unable to load purchase order form data")
       } finally {
@@ -193,6 +179,7 @@ export default function PurchaseOrderCreateScreen() {
                 onChange={(event) => setSupplierId(event.target.value)}
                 className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
               >
+                <option value="">Select a supplier</option>
                 {suppliers.map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
                 ))}

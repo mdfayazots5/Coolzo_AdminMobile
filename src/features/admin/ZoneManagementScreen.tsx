@@ -188,7 +188,7 @@ export default function ZoneManagementScreen() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <AdminTextField
-              label="Zone Code"
+              label="Zone Code" helperText="Short unique code, for example ZN-ABIDS"
               value={form.code}
               onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))}
             />
@@ -215,7 +215,7 @@ export default function ZoneManagementScreen() {
               onChange={(event) => setForm((current) => ({ ...current, city: event.target.value }))}
             />
             <AdminTextField
-              label="Default Branch Id"
+              label="Default Branch Id" helperText="Number of the branch that serves this zone"
               value={form.defaultBranchId}
               onChange={(event) => setForm((current) => ({ ...current, defaultBranchId: event.target.value }))}
             />
@@ -225,7 +225,7 @@ export default function ZoneManagementScreen() {
               onChange={(event) => setForm((current) => ({ ...current, timezone: event.target.value }))}
             />
             <AdminTextField
-              label="Sort Order"
+              label="Sort Order" helperText="Lower numbers are listed first"
               type="number"
               value={form.sortOrder}
               onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))}

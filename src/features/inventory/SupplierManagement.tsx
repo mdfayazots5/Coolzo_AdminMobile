@@ -42,7 +42,8 @@ export default function SupplierManagement() {
   }, []);
 
   const handleCreate = async () => {
-    if (!draft.name || !draft.contactPerson) {
+    if (!draft.name.trim() || !draft.contactPerson.trim()) {
+      toast.error("Enter the supplier name and contact person");
       return;
     }
 
@@ -52,8 +53,8 @@ export default function SupplierManagement() {
       setSuppliers((current) => [...current, nextSupplier]);
       setDraft(emptySupplier);
       toast.success("Supplier added");
-    } catch {
-      toast.error("Failed to add supplier");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || error?.message || "Failed to add supplier");
     } finally {
       setIsSubmitting(false);
     }
@@ -97,6 +98,7 @@ export default function SupplierManagement() {
 
         <AdminCard className="p-8">
           <SectionHeader title="Add Supplier" icon={<Plus size={18} />} />
+          <p className="mt-2 text-xs text-brand-muted">Name and contact person are required. Lead time is the days from order to delivery; payment terms are when you pay, for example 30 days.</p>
           <div className="mt-6 space-y-4">
             <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Supplier name" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
             <input className="w-full rounded-2xl border border-border bg-brand-navy/5 px-4 py-3 text-sm outline-none focus:border-brand-gold" placeholder="Contact person" value={draft.contactPerson} onChange={(event) => setDraft((current) => ({ ...current, contactPerson: event.target.value }))} />

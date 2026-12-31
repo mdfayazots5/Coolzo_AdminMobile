@@ -211,11 +211,15 @@ export default function ReportsHub() {
             </div>
             <div className="space-y-3">
               {reports.map((report) => (
-                <button
+                <div
                   key={report.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelectedReport(report)}
-                  className="block w-full text-left"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") setSelectedReport(report)
+                  }}
+                  className="block w-full cursor-pointer text-left"
                 >
                   <AdminCard
                     className={cn(
@@ -256,7 +260,7 @@ export default function ReportsHub() {
                       </div>
                     </div>
                   </AdminCard>
-                </button>
+                </div>
               ))}
             </div>
           </div>

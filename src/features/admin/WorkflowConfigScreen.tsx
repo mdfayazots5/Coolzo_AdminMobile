@@ -470,8 +470,8 @@ export default function WorkflowConfigScreen() {
             <AdminTextField label="Code" value={jobStatusForm.code} onChange={(event) => setJobStatusForm((current) => ({ ...current, code: event.target.value }))} />
             <AdminTextField label="Label" value={jobStatusForm.label} onChange={(event) => setJobStatusForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={jobStatusForm.description} onChange={(event) => setJobStatusForm((current) => ({ ...current, description: event.target.value }))} />
-            <AdminTextField label="Sort Order" type="number" value={jobStatusForm.sortOrder} onChange={(event) => setJobStatusForm((current) => ({ ...current, sortOrder: event.target.value }))} />
-            <AdminTextField label="Color Hex" value={jobStatusForm.colorHex} onChange={(event) => setJobStatusForm((current) => ({ ...current, colorHex: event.target.value }))} />
+            <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={jobStatusForm.sortOrder} onChange={(event) => setJobStatusForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+            <AdminTextField label="Color Hex" helperText="Six-digit colour, for example #1B2A4A" value={jobStatusForm.colorHex} onChange={(event) => setJobStatusForm((current) => ({ ...current, colorHex: event.target.value }))} />
             <AdminTextField label="Allowed Next Statuses" value={jobStatusForm.nextStatuses} helperText="Comma separated status codes" onChange={(event) => setJobStatusForm((current) => ({ ...current, nextStatuses: event.target.value }))} />
           </div>
           <div className="flex flex-wrap items-center gap-6">
@@ -532,9 +532,9 @@ export default function WorkflowConfigScreen() {
             <AdminTextField label="Code" value={urgencyForm.code} onChange={(event) => setUrgencyForm((current) => ({ ...current, code: event.target.value }))} />
             <AdminTextField label="Label" value={urgencyForm.label} onChange={(event) => setUrgencyForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={urgencyForm.description} onChange={(event) => setUrgencyForm((current) => ({ ...current, description: event.target.value }))} />
-            <AdminTextField label="Sort Order" type="number" value={urgencyForm.sortOrder} onChange={(event) => setUrgencyForm((current) => ({ ...current, sortOrder: event.target.value }))} />
-            <AdminTextField label="Surcharge Percent" type="number" value={urgencyForm.surchargePercent} onChange={(event) => setUrgencyForm((current) => ({ ...current, surchargePercent: event.target.value }))} />
-            <AdminTextField label="Escalation Policy Key" value={urgencyForm.escalationPolicyKey} onChange={(event) => setUrgencyForm((current) => ({ ...current, escalationPolicyKey: event.target.value }))} />
+            <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={urgencyForm.sortOrder} onChange={(event) => setUrgencyForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+            <AdminTextField label="Surcharge Percent" helperText="Extra charge as a percentage" type="number" value={urgencyForm.surchargePercent} onChange={(event) => setUrgencyForm((current) => ({ ...current, surchargePercent: event.target.value }))} />
+            <AdminTextField label="Escalation Policy Key" helperText="Which escalation rule applies" value={urgencyForm.escalationPolicyKey} onChange={(event) => setUrgencyForm((current) => ({ ...current, escalationPolicyKey: event.target.value }))} />
           </div>
           <div className="flex flex-wrap items-center gap-6">
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
@@ -589,7 +589,7 @@ export default function WorkflowConfigScreen() {
             <AdminTextField label="Code" value={skillForm.code} onChange={(event) => setSkillForm((current) => ({ ...current, code: event.target.value }))} />
             <AdminTextField label="Label" value={skillForm.label} onChange={(event) => setSkillForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={skillForm.description} onChange={(event) => setSkillForm((current) => ({ ...current, description: event.target.value }))} />
-            <AdminTextField label="Sort Order" type="number" value={skillForm.sortOrder} onChange={(event) => setSkillForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+            <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={skillForm.sortOrder} onChange={(event) => setSkillForm((current) => ({ ...current, sortOrder: event.target.value }))} />
           </div>
           <div className="flex flex-wrap items-center gap-6">
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
@@ -647,9 +647,9 @@ export default function WorkflowConfigScreen() {
           <AdminCard className="p-6 space-y-5">
             <SectionHeader title="SLA Targets" icon={<ShieldCheck size={18} />} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="SLA Key" value={slaForm.key} onChange={(event) => setSlaForm((current) => ({ ...current, key: event.target.value }))} />
+              <AdminTextField label="SLA Key" helperText="Short unique name for this time target" value={slaForm.key} onChange={(event) => setSlaForm((current) => ({ ...current, key: event.target.value }))} />
               <AdminTextField label="Label" value={slaForm.label} onChange={(event) => setSlaForm((current) => ({ ...current, label: event.target.value }))} />
-              <AdminTextField label="Assignment SLA (Hours)" type="number" value={slaForm.assignmentHours} onChange={(event) => setSlaForm((current) => ({ ...current, assignmentHours: event.target.value }))} />
+              <AdminTextField label="Assignment SLA (Hours)" helperText="Hours allowed to assign a technician" type="number" value={slaForm.assignmentHours} onChange={(event) => setSlaForm((current) => ({ ...current, assignmentHours: event.target.value }))} />
               <AdminTextField label="Arrival SLA (Hours)" type="number" value={slaForm.arrivalHours} onChange={(event) => setSlaForm((current) => ({ ...current, arrivalHours: event.target.value }))} />
               <AdminTextField label="Completion SLA (Hours)" type="number" value={slaForm.completionHours} onChange={(event) => setSlaForm((current) => ({ ...current, completionHours: event.target.value }))} />
             </div>

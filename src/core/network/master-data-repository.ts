@@ -211,6 +211,9 @@ const mapConfigurationRecord = (slug: ConfigurationGroupSlug, record: BackendSys
   metadata: parseJsonValue(record.configurationValue),
 })
 
+// The API reads times as HH:mm:ss; the time fields give HH:mm.
+const withSeconds = (time?: string | null) => (time ? (time.length === 5 ? `${time}:00` : time) : null)
+
 const mapBusinessHourRecord = (record: BackendBusinessHourRecord): BusinessHourRecord => ({
   id: String(record.businessHourConfigurationId),
   dayOfWeekNumber: record.dayOfWeekNumber,
@@ -574,8 +577,8 @@ class LiveMasterDataRepository implements MasterDataRepository {
     const response = await apiClient.put<BackendBusinessHourRecord[]>("/api/config/business-hours", {
       businessHours: records.map((record) => ({
         dayOfWeekNumber: record.dayOfWeekNumber,
-        startTimeLocal: record.startTimeLocal || null,
-        endTimeLocal: record.endTimeLocal || null,
+        startTimeLocal: withSeconds(record.startTimeLocal),
+        endTimeLocal: withSeconds(record.endTimeLocal),
         isClosed: record.isClosed,
       })),
     })
