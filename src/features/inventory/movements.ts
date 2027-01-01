@@ -10,9 +10,12 @@ const LABELS: Record<string, string> = { IN: "Stock received", OUT: "Stock issue
 
 export const movementLabel = (type: string) => LABELS[type] ?? type
 
-// The server sends adjustments without their direction, so no sign is shown for them.
-export const movementQuantity = (move: StockMovement) =>
-  move.type === "IN" || move.type === "RET" ? `+${move.quantity}` : move.type === "OUT" ? `-${move.quantity}` : String(move.quantity)
+// An adjustment that took stock away arrives already negative; signedQuantity marks the ones that added.
+export const movementQuantity = (move: StockMovement & { signedQuantity?: number }) => {
+  if (move.type === "OUT") return `-${move.quantity}`
+  const added = move.type === "IN" || move.type === "RET" || (move.type === "ADJ" && (move.signedQuantity ?? 0) > 0)
+  return added ? `+${move.quantity}` : String(move.quantity)
+}
 
 /** A purchase order or job number. Adjustment and transaction codes are internal, so they are left out. */
 export const movementReference = (move: StockMovement) => (/^(ADJ|TXN)-/i.test(move.referenceId) ? "" : move.referenceId)

@@ -22,6 +22,66 @@ import { technicianRepository, Technician } from "@/core/network/technician-repo
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { InlineLoader } from "@/components/shared/Layout"
+import { toast } from "sonner"
+
+const noPassword = { current: "", next: "", repeat: "" }
+
+function ChangePassword({ onChanged }: { onChanged: () => void }) {
+  const [form, setForm] = React.useState(noPassword)
+  const [error, setError] = React.useState("")
+  const [isSaving, setIsSaving] = React.useState(false)
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (form.next.length < 8 || !/[A-Za-z]/.test(form.next) || !/[0-9]/.test(form.next)) {
+      setError("The new password needs at least 8 characters, with a letter and a number.")
+      return
+    }
+    if (form.next !== form.repeat) {
+      setError("The two new passwords do not match.")
+      return
+    }
+
+    setError("")
+    setIsSaving(true)
+    try {
+      await authRepository.changePassword(form.current, form.next)
+      toast.success("Password changed. Sign in with the new one.")
+      onChanged()
+    } catch (failure: any) {
+      const data = failure?.response?.data
+      setError(data?.errors?.[0]?.message || data?.message || "The password could not be changed.")
+      setIsSaving(false)
+    }
+  }
+
+  const field = (label: string, key: keyof typeof noPassword, autoComplete: string) => (
+    <label className="block space-y-1">
+      <span className="text-xs font-semibold text-brand-muted">{label}</span>
+      <input
+        type="password"
+        required
+        autoComplete={autoComplete}
+        value={form[key]}
+        onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
+        className="h-11 w-full rounded-[8px] border border-border bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-brand-gold"
+      />
+    </label>
+  )
+
+  return (
+    <details className="rounded-xl border border-border p-4">
+      <summary className="cursor-pointer text-sm font-bold text-brand-navy">Change password</summary>
+      <form onSubmit={save} className="mt-3 space-y-3">
+        {field("Current password", "current", "current-password")}
+        {field("New password", "next", "new-password")}
+        {field("New password again", "repeat", "new-password")}
+        {error && <p className="text-sm text-status-emergency" role="alert">{error}</p>}
+        <AdminButton type="submit" className="w-full" disabled={isSaving}>{isSaving ? "Saving..." : "Save new password"}</AdminButton>
+      </form>
+    </details>
+  )
+}
 
 export default function MyProfileScreen() {
   const { user, logout } = useAuthStore()
@@ -111,6 +171,9 @@ export default function MyProfileScreen() {
 
         <div className={cn("space-y-4", isFieldStaff && "pt-6 border-t border-border")}>
           <h4 className="text-xs font-bold text-brand-navy uppercase tracking-widest">Account Settings</h4>
+          {isFieldStaff
+            ? <p className="text-sm text-brand-muted">To change your PIN, ask your manager to reset it.</p>
+            : <ChangePassword onChanged={logout} />}
           <button 
             onClick={logout}
             className="w-full flex items-center justify-between p-4 bg-status-emergency/5 rounded-xl hover:bg-status-emergency/10 transition-colors group"

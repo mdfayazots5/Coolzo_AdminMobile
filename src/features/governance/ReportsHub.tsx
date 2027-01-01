@@ -34,6 +34,23 @@ const columnName = (key: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+// A leading =, +, - or @ would be run as a formula by a spreadsheet.
+const csvCell = (value: unknown) => {
+  const text = String(value ?? "")
+  return `"${(/^[=+\-@]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`
+}
+
+const downloadCsv = (name: string, rows: Array<Record<string, unknown>>) => {
+  const keys = Object.keys(rows[0])
+  const lines = [keys.map((key) => csvCell(columnName(key))), ...rows.map((row) => keys.map((key) => csvCell(row[key])))]
+  const url = URL.createObjectURL(new Blob(["\ufeff" + lines.map((line) => line.join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = `${name}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export default function ReportsHub() {
   const [definitions, setDefinitions] = React.useState<ReportDefinition[]>([])
   const [selectedId, setSelectedId] = React.useState("")
@@ -41,6 +58,7 @@ export default function ReportsHub() {
   const [message, setMessage] = React.useState("")
   const [isLoading, setIsLoading] = React.useState(true)
   const [isRunning, setIsRunning] = React.useState(false)
+  const [jobDate, setJobDate] = React.useState("")
   const [searchQuery, setSearchQuery] = React.useState("")
 
   React.useEffect(() => {
@@ -57,7 +75,7 @@ export default function ReportsHub() {
     setMessage("")
     setIsRunning(true)
     try {
-      setResult(await governanceRepository.runReport(report.reportType))
+      setResult(await governanceRepository.runReport(report.reportType, reportParams(report)))
     } catch (error) {
       console.error(error)
       setMessage("This report could not be opened. It may not be available yet.")
@@ -66,17 +84,24 @@ export default function ReportsHub() {
     }
   }
 
+  const reportParams = (report: ReportDefinition) => (report.id === "daily-job-sheet" && jobDate ? { date: jobDate } : undefined)
+
+  // The file is made in the browser from the same rows the screen shows.
   const exportReport = async (report: ReportDefinition) => {
     setSelectedId(report.id)
     setResult(null)
     setMessage("")
     try {
-      const { downloadUrl } = await governanceRepository.exportReport(report.reportType)
-      toast.success("Export ready")
-      window.open(downloadUrl, "_blank", "noopener")
+      const { rows } = await governanceRepository.runReport(report.reportType, reportParams(report))
+      if (rows.length === 0) {
+        setMessage("Nothing to export for this report.")
+        return
+      }
+      downloadCsv(report.id, rows)
+      toast.success("File downloaded")
     } catch (error) {
       console.error(error)
-      setMessage("This report could not be exported. It may not be available yet.")
+      setMessage("This report could not be exported. Try again.")
     }
   }
 
@@ -158,6 +183,17 @@ export default function ReportsHub() {
                     <h3 className="font-bold text-brand-navy">{report.name}</h3>
                     <p className="text-sm text-brand-muted">{DESCRIPTIONS[report.id] ?? report.description}</p>
                   </div>
+                  {report.id === "daily-job-sheet" && (
+                    <label className="block text-xs font-semibold text-brand-muted">
+                      Day (today if left empty)
+                      <input
+                        type="date"
+                        value={jobDate}
+                        onChange={(event) => setJobDate(event.target.value)}
+                        className="mt-1 block h-11 rounded-[8px] border border-border bg-white px-3 text-sm text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"
+                      />
+                    </label>
+                  )}
                   <div className="flex gap-2">
                     <AdminButton size="lg" className="px-5" icon={<Play size={16} />} onClick={() => void run(report)}>Run</AdminButton>
                     <AdminButton size="lg" className="px-5" variant="outline" icon={<Download size={16} />} onClick={() => void exportReport(report)}>Export</AdminButton>

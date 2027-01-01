@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { amcRepository, AMCContract, AMCDashboardStats } from "@/core/network/amc-repository"
 import { useNavigate } from "react-router-dom"
@@ -57,7 +58,7 @@ export default function AMCDashboard() {
   if (!stats) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-brand-navy">AMC Performance Dashboard</h1>
+        <PageHeader title="AMC Performance Dashboard" />
       <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">
         AMC figures are not available yet.
       </div>
@@ -67,13 +68,13 @@ export default function AMCDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">AMC Performance Dashboard</h1>
-          <p className="text-sm text-brand-muted">Contracts, renewals and visits</p>
-        </div>
-        <AdminButton onClick={() => navigate('/amc/enroll')}>Enrol customer</AdminButton>
-      </div>
+      <PageHeader
+        title="AMC Performance Dashboard"
+        subtitle="Contracts, renewals and visits"
+        actions={
+          <AdminButton onClick={() => navigate('/amc/enroll')}>Enrol customer</AdminButton>
+        }
+      />
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -142,12 +143,11 @@ export default function AMCDashboard() {
                   </div>
                   <div>
                     <p className="text-sm font-bold text-brand-navy">{c.customerName}</p>
-                    <p className="text-[10px] text-brand-muted uppercase tracking-widest">{c.planType} Plan • {c.equipmentIds.length} Units</p>
+                    <p className="text-[10px] text-brand-muted uppercase tracking-widest">{c.planType} Plan</p>
                   </div>
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-brand-navy">{money(c.fee)}</p>
-                  <p className="text-[10px] text-status-completed font-bold uppercase tracking-widest">{c.paymentStatus}</p>
                 </div>
               </div>
             ))}

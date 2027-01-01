@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { equipmentRepository, Equipment } from "@/core/network/equipment-repository"
 import { 
@@ -15,7 +16,6 @@ import {
   Calendar, 
   ShieldCheck, 
   ShieldAlert,
-  ChevronLeft,
   History,
   Info,
   ArrowRight,
@@ -25,6 +25,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn, formatDate } from "@/lib/utils"
 import { unitName } from "./EquipmentRegisterList"
+import { EquipmentFormDialog } from "./EquipmentFormDialog"
 import { useParams, useNavigate } from "react-router-dom"
 
 export default function EquipmentDetail() {
@@ -32,6 +33,8 @@ export default function EquipmentDetail() {
   const navigate = useNavigate();
   const [eq, setEq] = React.useState<Equipment | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
+  const [isEditing, setIsEditing] = React.useState(false)
+  const [version, setVersion] = React.useState(0)
 
   React.useEffect(() => {
     const fetchEq = async () => {
@@ -46,28 +49,35 @@ export default function EquipmentDetail() {
       }
     }
     fetchEq();
-  }, [id])
+  }, [id, version])
 
   if (isLoading) return <InlineLoader className="h-screen" />;
   if (!eq) return <div className="p-8 text-center">Equipment not found</div>;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">{eq.equipmentId}</h1>
-            <p className="text-sm text-brand-muted">{[unitName(eq), eq.locationLabel].filter(Boolean).join(" · ")}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <AdminButton variant="outline" icon={<Edit2 size={18} />}>Edit Details</AdminButton>
-          <AdminButton icon={<Plus size={18} />}>Book Service</AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={eq.equipmentId}
+        subtitle={[unitName(eq), eq.locationLabel].filter(Boolean).join(" · ")}
+        actions={
+          <>
+            <AdminButton variant="outline" icon={<Edit2 size={18} />} onClick={() => setIsEditing(true)}>Edit Details</AdminButton>
+            <AdminButton icon={<Plus size={18} />} onClick={() => navigate(`/service-requests/create?customerId=${eq.customerId}`)}>Book Service</AdminButton>
+          </>
+        }
+      />
+
+      {isEditing && (
+        <EquipmentFormDialog
+          unit={eq}
+          onClose={() => setIsEditing(false)}
+          onSaved={() => {
+            setIsEditing(false)
+            setVersion((current) => current + 1)
+          }}
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Unit Identity */}

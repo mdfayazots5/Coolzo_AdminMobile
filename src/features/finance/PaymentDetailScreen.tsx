@@ -7,7 +7,6 @@ import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 import {
-  ChevronLeft,
   CreditCard,
   Download,
   FileText,
@@ -15,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { Payment, paymentRepository } from "@/core/network/payment-repository"
@@ -57,31 +57,16 @@ export default function PaymentDetailScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Payment for {payment.invoiceNumber}</h1>
-            <p className="text-sm text-brand-muted">{payment.customerName}</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={<>Payment for {payment.invoiceNumber}</>}
+        subtitle={payment.customerName}
+        actions={
           <AdminButton variant="outline" icon={<Download size={18} />} onClick={() => navigate("/finance/receipts")}>
             View Receipts
           </AdminButton>
-          {payment.status === "pending_verification" && payment.method === "cod" && (
-            <AdminButton icon={<ShieldCheck size={18} />} onClick={async () => {
-              const updated = await paymentRepository.verifyCodCollection(payment.id, "billing-admin")
-              setPayment(updated)
-              toast.success("Cash collection checked")
-            }}>
-              Check cash
-            </AdminButton>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <AdminCard className="p-6">

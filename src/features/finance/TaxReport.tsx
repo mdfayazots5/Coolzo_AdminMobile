@@ -5,8 +5,9 @@
 
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
-import { ChevronLeft, Download, Table as TableIcon } from "lucide-react"
+import { Download, Table as TableIcon } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { paymentRepository, TaxSummary } from "@/core/network/payment-repository"
@@ -48,20 +49,16 @@ export default function TaxReport() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <button aria-label="Back" onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Tax Liability Report</h1>
-            <p className="text-sm text-brand-muted">GST on all invoices to date</p>
-          </div>
-        </div>
-        <AdminButton variant="outline" icon={<Download size={18} />} disabled={!taxData} onClick={exportSummary}>
-          Export summary
-        </AdminButton>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title="Tax Liability Report"
+        subtitle="GST on all invoices to date"
+        actions={
+          <AdminButton variant="outline" icon={<Download size={18} />} disabled={!taxData} onClick={exportSummary}>
+            Export summary
+          </AdminButton>
+        }
+      />
 
       {!taxData ? (
         <AdminCard className="p-6">

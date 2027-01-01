@@ -7,6 +7,7 @@ import * as React from "react"
 import { toast } from "sonner"
 import { Download, Search } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { apiClient } from "@/core/network/api-client"
@@ -80,10 +81,10 @@ export default function ReceiptManagementScreen() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Receipts</h1>
-        <p className="text-sm text-brand-muted">Newest first</p>
-      </div>
+      <PageHeader
+        title="Receipts"
+        subtitle="Newest first"
+      />
 
       <div className="relative">
         <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />

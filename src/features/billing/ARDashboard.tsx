@@ -17,6 +17,7 @@ import {
   User,
 } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AccountsReceivableDashboard, invoiceRepository } from "@/core/network/invoice-repository"
@@ -83,10 +84,10 @@ export default function ARDashboard() {
   if (!dashboard) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Accounts Receivable</h1>
-          <p className="text-sm text-brand-muted">Money customers still owe, by how late it is</p>
-        </div>
+        <PageHeader
+          title="Accounts Receivable"
+          subtitle="Money customers still owe, by how late it is"
+        />
 
         <AdminCard className="p-8 space-y-4 border-destructive/20 bg-destructive/5">
           <div>
@@ -104,17 +105,15 @@ export default function ARDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Accounts Receivable</h1>
-          <p className="text-sm text-brand-muted">Money customers still owe, by how late it is</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        title="Accounts Receivable"
+        subtitle="Money customers still owe, by how late it is"
+        actions={
           <AdminButton variant="outline" icon={<Download size={18} />} onClick={handleExportAgingReport}>
             Export Aging Report
           </AdminButton>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
         <AdminCard className="p-8 bg-brand-navy text-brand-gold lg:col-span-1">

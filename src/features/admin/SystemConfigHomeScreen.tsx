@@ -7,6 +7,7 @@ import * as React from "react"
 import { useRBAC } from "@/core/auth/RBACProvider"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader } from "@/components/shared/Layout"
 import { Clock, CreditCard, FileText, History, Image as ImageIcon, MapPin, Settings, ShieldCheck, Users, Wrench } from "lucide-react"
 import { useNavigate } from "react-router-dom"
@@ -154,18 +155,18 @@ export default function SystemConfigHomeScreen() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">System Configuration</h1>
-          <p className="text-sm text-brand-muted">Manage core business rules, master data, and operational defaults.</p>
-        </div>
-        <div className="flex items-center gap-2 bg-brand-gold/10 px-4 py-2 rounded-full border border-brand-gold/20">
-          <History size={16} className="text-brand-gold" />
-          <span className="text-[10px] font-bold text-brand-navy uppercase tracking-widest">
-            Config Sync: {lastUpdated}
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="System Configuration"
+        subtitle="Manage core business rules, master data, and operational defaults."
+        actions={
+          <div className="flex items-center gap-2 bg-brand-gold/10 px-4 py-2 rounded-full border border-brand-gold/20">
+            <History size={16} className="text-brand-gold" />
+            <span className="text-[10px] font-bold text-brand-navy uppercase tracking-widest">
+              Config Sync: {lastUpdated}
+            </span>
+          </div>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-8">
         {categories

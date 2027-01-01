@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom"
 import { AlertCircle, ChevronRight, Search, Star } from "lucide-react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader } from "@/components/shared/Layout"
 import { Feedback, supportRepository } from "@/core/network/support-repository"
@@ -59,12 +60,10 @@ export default function FeedbackList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Customer Feedback</h1>
-          <p className="text-sm text-brand-muted">Customer reviews and replies</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Customer Feedback"
+        subtitle="Customer reviews and replies"
+      />
 
       <div className="space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end">

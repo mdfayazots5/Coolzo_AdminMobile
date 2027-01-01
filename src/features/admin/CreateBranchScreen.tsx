@@ -6,7 +6,7 @@
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { Building2, Globe, MapPin, Save } from "lucide-react"
-import { BackLink } from "./BackLink"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { toast } from "sonner"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -155,20 +155,11 @@ export default function CreateBranchScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <BackLink
-        label={isEditMode ? "Branch details" : "Branches"}
-        onClick={() => navigate(isEditMode && id ? `/settings/branches/${id}` : "/settings/branches")}
+      <PageHeader
+        onBack={() => navigate(isEditMode && id ? `/settings/branches/${id}` : "/settings/branches")}
+        title={isEditMode ? "Edit Branch" : "New Branch"}
+        subtitle="Address, manager and the areas this branch serves."
       />
-
-      <div className="mb-8 flex items-center gap-4">
-        <div className="flex size-12 items-center justify-center rounded-lg bg-brand-gold text-brand-navy shadow-lg shadow-brand-gold/20">
-          <Building2 size={24} />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit Branch" : "New Branch"}</h1>
-          <p className="text-sm text-brand-muted">Address, manager and the areas this branch serves.</p>
-        </div>
-      </div>
 
       <form onSubmit={handleSubmit}>
         <AdminCard className="space-y-6 p-8">

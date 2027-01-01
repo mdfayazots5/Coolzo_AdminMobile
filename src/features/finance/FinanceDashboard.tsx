@@ -26,6 +26,7 @@ import {
   YAxis,
 } from "recharts"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { FinancialKPIs, paymentRepository } from "@/core/network/payment-repository"
 import { cn } from "@/lib/utils"
@@ -71,12 +72,10 @@ export default function FinanceDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Finance Overview</h1>
-          <p className="text-sm text-brand-muted">Money invoiced, collected and still to collect</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Finance Overview"
+        subtitle="Money invoiced, collected and still to collect"
+      />
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Revenue Today" value={money(kpis.revenueToday)} icon={<TrendingUp size={20} />} tone="navy" />

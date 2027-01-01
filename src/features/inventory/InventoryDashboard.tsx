@@ -6,6 +6,7 @@
 import * as React from "react"
 import { EmptyState, money } from "@/features/billing/shared"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository } from "@/core/network/inventory-repository"
 import { 
@@ -89,22 +90,22 @@ export default function InventoryDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Inventory Dashboard</h1>
-          <p className="text-sm text-brand-muted">Parts in stock, requests and orders</p>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton 
-            variant="outline" 
-            icon={errorMessage ? <RefreshCw size={18} /> : <History size={18} />}
-            onClick={() => (errorMessage ? void fetchStats() : navigate('/inventory/ledger'))}
-          >
-            {errorMessage ? "Retry" : "Stock Ledger"}
-          </AdminButton>
-          <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/inventory/catalog/create')}>Add New Part</AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        title="Inventory Dashboard"
+        subtitle="Parts in stock, requests and orders"
+        actions={
+          <>
+            <AdminButton 
+              variant="outline" 
+              icon={errorMessage ? <RefreshCw size={18} /> : <History size={18} />}
+              onClick={() => (errorMessage ? void fetchStats() : navigate('/inventory/ledger'))}
+            >
+              {errorMessage ? "Retry" : "Stock Ledger"}
+            </AdminButton>
+            <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/inventory/catalog/create')}>Add New Part</AdminButton>
+          </>
+        }
+      />
 
       {errorMessage ? (
         <AdminCard className="w-full p-5 sm:p-8">

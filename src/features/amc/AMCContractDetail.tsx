@@ -6,36 +6,26 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
-import { amcRepository, AMCContract, AMCVisit } from "@/core/network/amc-repository"
-import { equipmentRepository, Equipment } from "@/core/network/equipment-repository"
+import { amcRepository, AMCContract } from "@/core/network/amc-repository"
 import { 
   FileText, 
   Calendar, 
   User, 
-  ChevronLeft,
-  Wrench,
   CreditCard,
-  ChevronRight,
   AlertCircle,
-  Download,
-  Share2,
-  MoreVertical,
-  Plus
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn, formatDate } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
-import { toast } from "sonner"
 import { money } from "@/features/billing/shared"
 
 export default function AMCContractDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [contract, setContract] = React.useState<AMCContract | null>(null)
-  const [equipment, setEquipment] = React.useState<Equipment[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
-  const [isUpdatingVisit, setIsUpdatingVisit] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     const fetchData = async () => {
@@ -45,8 +35,6 @@ export default function AMCContractDetail() {
         if (c) {
           const visits = await amcRepository.getContractVisits(id);
           setContract({ ...c, visits });
-          const eq = await Promise.all(c.equipmentIds.map(eid => equipmentRepository.getEquipmentById(eid)));
-          setEquipment(eq.filter((e): e is Equipment => e !== null));
         }
       } catch (error) {
         console.error(error);
@@ -62,87 +50,13 @@ export default function AMCContractDetail() {
 
   const progress = (contract.completedVisits / contract.totalVisits) * 100;
 
-  const refreshContract = async () => {
-    if (!id) return;
-    const nextContract = await amcRepository.getContractById(id);
-    if (!nextContract) return;
-    const visits = await amcRepository.getContractVisits(id);
-    setContract({ ...nextContract, visits });
-  };
-
-  const handleAssign = async (visit: AMCVisit) => {
-    try {
-      setIsUpdatingVisit(visit.id);
-      await amcRepository.assignVisit(visit.id, 'unassigned-tech', 'Dispatch Pending');
-      await refreshContract();
-      toast.success("Visit assigned");
-    } catch {
-      toast.error("Failed to assign technician");
-    } finally {
-      setIsUpdatingVisit(null);
-    }
-  };
-
-  const handleReschedule = async (visit: AMCVisit) => {
-    try {
-      setIsUpdatingVisit(visit.id);
-      await amcRepository.rescheduleVisit(visit.id, visit.scheduledDate, 'Reschedule pending');
-      await refreshContract();
-      toast.success("Visit rescheduled");
-    } catch {
-      toast.error("Failed to reschedule visit");
-    } finally {
-      setIsUpdatingVisit(null);
-    }
-  };
-
-  const handleComplete = async (visit: AMCVisit) => {
-    try {
-      setIsUpdatingVisit(visit.id);
-      await amcRepository.completeVisit(visit.id, visit.linkedSRId);
-      await refreshContract();
-      toast.success("Visit marked complete");
-    } catch {
-      toast.error("Failed to complete visit");
-    } finally {
-      setIsUpdatingVisit(null);
-    }
-  };
-
-  const handleDownloadPdf = async () => {
-    try {
-      const pdfUrl = await amcRepository.getContractPdfUrl(contract.id);
-      window.open(pdfUrl, "_blank", "noopener,noreferrer");
-    } catch {
-      toast.error("Contract PDF is unavailable");
-    }
-  };
-
-  const handleShareRenewal = async () => {
-    try {
-      await amcRepository.bulkSendRenewalReminders([contract.id]);
-      toast.success("Renewal reminder queued");
-      await refreshContract();
-    } catch {
-      toast.error("Failed to send renewal reminder");
-    }
-  };
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div className="min-w-0 [overflow-wrap:anywhere]">
-            <h1 className="text-2xl font-bold text-brand-navy">{contract.contractNumber}</h1>
-            <p className="text-sm text-brand-muted">Contract Details & Visit Schedule</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={contract.contractNumber}
+        subtitle="Contract Details & Visit Schedule"
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Info & Equipment */}
@@ -169,37 +83,8 @@ export default function AMCContractDetail() {
           </AdminCard>
 
           <AdminCard className="p-6">
-            <SectionHeader title="Covered Equipment" icon={<Wrench size={18} />} />
-            <div className="space-y-3">
-              {equipment.map(eq => (
-                <div key={eq.id} className="p-3 bg-brand-navy/5 rounded-2xl flex items-center justify-between group cursor-pointer hover:bg-brand-navy/10 transition-all" onClick={() => navigate(`/equipment/${eq.id}`)}>
-                  <div>
-                    <p className="text-sm font-bold text-brand-navy">{eq.locationLabel}</p>
-                    <p className="text-[10px] text-brand-muted">{eq.brand} - {eq.model}</p>
-                  </div>
-                  <ChevronRight size={16} className="text-brand-muted group-hover:text-brand-gold" />
-                </div>
-              ))}
-              <button className="w-full py-3 border-2 border-dashed border-border rounded-2xl text-[10px] font-bold text-brand-muted uppercase tracking-widest hover:border-brand-gold hover:text-brand-gold transition-all flex items-center justify-center gap-2">
-                <Plus size={14} /> Add Equipment
-              </button>
-            </div>
-          </AdminCard>
-
-          <AdminCard className="p-6 bg-brand-navy text-brand-gold">
-            <SectionHeader title="Payment Summary" icon={<CreditCard size={18} />} />
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-xs opacity-60">Total Fee</span>
-                <span className="text-xl font-bold">{money(contract.fee)}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs opacity-60">Status</span>
-                <span className="px-2 py-0.5 bg-brand-gold/20 text-brand-gold text-[10px] font-bold rounded-full uppercase">
-                  {contract.paymentStatus}
-                </span>
-              </div>
-            </div>
+            <SectionHeader title="Contract Fee" icon={<CreditCard size={18} />} />
+            <p className="text-xl font-bold text-brand-navy">{money(contract.fee)}</p>
           </AdminCard>
         </div>
 
@@ -246,7 +131,6 @@ export default function AMCContractDetail() {
                     <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Date & Slot</th>
                     <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Technician</th>
                     <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Status</th>
-                    <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -284,18 +168,6 @@ export default function AMCContractDetail() {
                           {visit.status}
                         </span>
                       </td>
-                      <td className="py-4">
-                        <div className="flex items-center gap-2">
-                          {visit.status === 'completed' ? (
-                            <button className="p-2 text-brand-gold hover:bg-brand-gold/10 rounded-lg transition-all">
-                              <FileText size={16} />
-                            </button>
-                          ) : null}
-                          <button className="p-2 text-brand-muted hover:bg-brand-navy/5 rounded-lg">
-                            <MoreVertical size={16} />
-                          </button>
-                        </div>
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -311,11 +183,10 @@ export default function AMCContractDetail() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-brand-navy">Contract Expiring Soon</h3>
-                  <p className="text-sm text-brand-muted">This contract expires in 12 days. Start the renewal process now.</p>
+                  <p className="text-sm text-brand-muted">This contract ends on {formatDate(contract.endDate)}.</p>
                 </div>
               </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-              </div>
+              <AdminButton onClick={() => navigate(`/amc/enroll?renew=${contract.id}`)}>Renew contract</AdminButton>
             </AdminCard>
           )}
         </div>

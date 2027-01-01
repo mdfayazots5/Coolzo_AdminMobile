@@ -4,6 +4,7 @@
  */
 
 import ServiceCatalogManager from "./ServiceCatalogManager"
+import { PageHeader } from "@/components/shared/PageHeader"
 
 /**
  * Service Catalog admin screen (/settings/master/services).
@@ -20,12 +21,10 @@ import ServiceCatalogManager from "./ServiceCatalogManager"
 export default function ServiceCatalogScreen() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Service Catalog</h1>
-        <p className="text-sm text-brand-muted">
-          Manage service categories and the bookable services within each — including pricing and photos.
-        </p>
-      </div>
+      <PageHeader
+        title="Service Catalog"
+        subtitle="Manage service categories and the bookable services within each — including pricing and photos."
+      />
       <ServiceCatalogManager />
     </div>
   )

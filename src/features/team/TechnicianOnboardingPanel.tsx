@@ -16,6 +16,8 @@ export const REQUIRED_DOCUMENTS = [
   { type: "TechnicalCertificate", label: "Technical certificate" },
 ]
 const PASS_SCORE = 70
+const MAX_FILE_BYTES = 2 * 1024 * 1024
+const FILE_TYPES = ["application/pdf", "image/jpeg", "image/png"]
 
 interface OnboardingDocument {
   technicianDocumentId: number
@@ -31,7 +33,7 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
   const canManage = allows("user.update")
   const [documents, setDocuments] = React.useState<OnboardingDocument[]>([])
   const [numbers, setNumbers] = React.useState<Record<string, string>>({})
-  const [links, setLinks] = React.useState<Record<string, string>>({})
+  const [files, setFiles] = React.useState<Record<string, File | undefined>>({})
   const [assessmentCode, setAssessmentCode] = React.useState("")
   const [score, setScore] = React.useState("")
   const [trainingName, setTrainingName] = React.useState("")
@@ -66,6 +68,51 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
   }
 
   const base = `/api/technicians/${Number(technicianId)}/documents`
+
+  const upload = (documentId: number, file: File) => {
+    const form = new FormData()
+    form.append("file", file)
+    return apiClient.post(`${base}/${documentId}/file`, form, { headers: { "Content-Type": "multipart/form-data" } })
+  }
+
+  // Records the document, then attaches the chosen file to the record just made.
+  const record = async (type: string) => {
+    await apiClient.post(base, { documents: [{ documentType: type, documentNumber: numbers[type].trim(), documentUrl: null }] })
+    const file = files[type]
+    if (!file) return
+    const list = (await apiClient.get<OnboardingDocument[]>(base)).data
+    const added = list.filter((item) => item.documentType === type).sort((a, b) => b.technicianDocumentId - a.technicianDocumentId)[0]
+    try {
+      await upload(added.technicianDocumentId, file)
+    } catch (error) {
+      await load()
+      throw error
+    }
+  }
+
+  // The file needs the signed-in token, so it is fetched and then opened from memory.
+  const openFile = async (documentId: number, name: string) => {
+    try {
+      const response = await apiClient.get<Blob>(`${base}/${documentId}/file`, { responseType: "blob" })
+      const url = URL.createObjectURL(response.data)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = name
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "The file could not be opened"))
+    }
+  }
+
+  const chooseFile = (file: File | undefined, input: HTMLInputElement) => {
+    if (file && (file.size > MAX_FILE_BYTES || !FILE_TYPES.includes(file.type))) {
+      toast.error("Choose a PDF, JPG or PNG file of 2 MB or less")
+      input.value = ""
+      return undefined
+    }
+    return file
+  }
   // The latest entry of a type is the one that counts.
   const latest = (type: string) =>
     documents
@@ -90,9 +137,10 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
       </p>
 
       {REQUIRED_DOCUMENTS.map(({ type, label }) => {
-        const document = latest(type)
-        const status = document?.verificationStatus
-        const needsEntry = !document || status === "Rejected"
+        const current = latest(type)
+        const status = current?.verificationStatus
+        const needsEntry = !current || status === "Rejected"
+        const storedName = current?.storageUrl.startsWith("db:") ? current.storageUrl.slice(3) : ""
 
         return (
           <details key={type} open={type === currentType} className="rounded-xl border border-brand-navy/10 p-4 space-y-3">
@@ -103,17 +151,47 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
               </span>
             </summary>
 
-            {document && (
+            {current && (
               <p className="text-xs text-brand-muted break-all">
-                Number: {document.documentNumber || "not given"}
-                {/^https?:\/\//i.test(document.storageUrl) && (
+                Number: {current.documentNumber || "not given"}
+                {/^https?:\/\//i.test(current.storageUrl) && (
                   <>
                     {" · "}
-                    <a className="underline" href={document.storageUrl} target="_blank" rel="noreferrer">Open file</a>
+                    <a className="underline" href={current.storageUrl} target="_blank" rel="noreferrer">Open link</a>
                   </>
                 )}
-                {status === "Rejected" && document.verificationRemarks && ` · ${document.verificationRemarks}`}
+                {status === "Rejected" && current.verificationRemarks && ` · ${current.verificationRemarks}`}
               </p>
+            )}
+
+            {current && storedName && (
+              <button
+                type="button"
+                className="block text-xs font-bold text-brand-navy underline break-all"
+                onClick={() => void openFile(current.technicianDocumentId, storedName)}
+              >
+                Download {storedName}
+              </button>
+            )}
+            {current && !storedName && !current.storageUrl && <p className="text-xs text-brand-muted">No file attached.</p>}
+
+            {canManage && status === "Uploaded" && (
+              <label className="block text-xs text-brand-muted">
+                {storedName ? "Replace the file" : "Attach the file"} (PDF, JPG or PNG, up to 2 MB)
+                <input
+                  type="file"
+                  accept={FILE_TYPES.join(",")}
+                  disabled={Boolean(busy)}
+                  className="mt-1 block w-full text-xs"
+                  onChange={(event) => {
+                    const file = chooseFile(event.target.files?.[0], event.target)
+                    event.target.value = ""
+                    if (file) {
+                      void run(type, () => upload(current.technicianDocumentId, file), `${label} file uploaded`)
+                    }
+                  }}
+                />
+              </label>
             )}
 
             {canManage && needsEntry && (
@@ -123,28 +201,25 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
                   required
                   maxLength={128}
                   value={numbers[type] || ""}
-                  onChange={(event) => setNumbers((current) => ({ ...current, [type]: event.target.value }))}
+                  onChange={(event) => setNumbers((values) => ({ ...values, [type]: event.target.value }))}
                 />
-                <AdminTextField
-                  label="Link to the file (optional)"
-                  maxLength={512}
-                  value={links[type] || ""}
-                  onChange={(event) => setLinks((current) => ({ ...current, [type]: event.target.value }))}
-                />
+                <label className="block text-xs text-brand-muted">
+                  File (PDF, JPG or PNG, up to 2 MB)
+                  <input
+                    type="file"
+                    accept={FILE_TYPES.join(",")}
+                    className="mt-1 block w-full text-xs"
+                    onChange={(event) => {
+                      const file = chooseFile(event.target.files?.[0], event.target)
+                      setFiles((values) => ({ ...values, [type]: file }))
+                    }}
+                  />
+                </label>
                 <AdminButton
                   size="sm"
                   disabled={!numbers[type]?.trim() || Boolean(busy)}
                   isLoading={busy === type}
-                  onClick={() =>
-                    void run(
-                      type,
-                      () =>
-                        apiClient.post(base, {
-                          documents: [{ documentType: type, documentNumber: numbers[type].trim(), documentUrl: links[type]?.trim() || null }],
-                        }),
-                      `${label} recorded`
-                    )
-                  }
+                  onClick={() => void run(type, () => record(type), `${label} recorded`)}
                 >
                   Save document
                 </AdminButton>
@@ -157,7 +232,7 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
                   size="sm"
                   disabled={Boolean(busy)}
                   onClick={() =>
-                    void run(type, () => apiClient.post(`${base}/${document.technicianDocumentId}/verify`, { remarks: null }), `${label} verified`)
+                    void run(type, () => apiClient.post(`${base}/${current.technicianDocumentId}/verify`, { remarks: null }), `${label} verified`)
                   }
                 >
                   Verify
@@ -169,7 +244,7 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
                   onClick={() => {
                     const remarks = window.prompt("Why is this document rejected?")?.trim()
                     if (remarks) {
-                      void run(type, () => apiClient.post(`${base}/${document.technicianDocumentId}/reject`, { remarks }), `${label} rejected`)
+                      void run(type, () => apiClient.post(`${base}/${current.technicianDocumentId}/reject`, { remarks }), `${label} rejected`)
                     }
                   }}
                 >

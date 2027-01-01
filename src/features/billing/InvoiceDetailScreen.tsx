@@ -4,33 +4,29 @@
  */
 
 import { InvoiceWarrantyPanel } from "./InvoiceWarrantyPanel"
+import { InvoiceActions, InvoiceRevisions } from "./InvoiceActions"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 import {
-  AlertCircle,
-  ChevronLeft,
   Clock3,
   CreditCard,
   Download,
   FileText,
   History,
-  Mail,
-  Pencil,
   Plus,
-  Send,
   ShieldAlert,
   User,
 } from "lucide-react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import {
   Invoice,
   InvoiceStatus,
   MarkInvoicePaidRequest,
-  ManualDiscountRequest,
   PaymentMethod,
   invoiceRepository,
 } from "@/core/network/invoice-repository"
@@ -38,29 +34,18 @@ import { cn, formatDate, formatDateTime } from "@/lib/utils"
 import { actorName, EmptyState, money, paymentMethodLabel } from "@/features/billing/shared"
 import { estimateRepository } from "@/core/network/estimate-repository"
 
-type ModalState = "payment" | "discount" | "credit-note" | "edit" | null
-
 export default function InvoiceDetailScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [invoice, setInvoice] = React.useState<Invoice | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
-  const [activeModal, setActiveModal] = React.useState<ModalState>(null)
+  const [isRecordingPayment, setIsRecordingPayment] = React.useState(false)
   const [paymentForm, setPaymentForm] = React.useState<MarkInvoicePaidRequest>({
     amount: 0,
     method: "cash",
     reference: "",
     notes: "",
   })
-  const [discountForm, setDiscountForm] = React.useState<ManualDiscountRequest>({
-    code: "",
-    amount: 0,
-    reason: "",
-  })
-  const [creditNoteAmount, setCreditNoteAmount] = React.useState(0)
-  const [creditNoteReason, setCreditNoteReason] = React.useState("")
-  const [changeReason, setChangeReason] = React.useState("")
-  const [editableItems, setEditableItems] = React.useState<Invoice["items"]>([])
   const [isDownloading, setIsDownloading] = React.useState(false)
   const [showAllHistory, setShowAllHistory] = React.useState(false)
   const [serviceRequest, setServiceRequest] = React.useState<{ id: string; number: string } | null>(null)
@@ -74,7 +59,6 @@ export default function InvoiceDetailScreen() {
     try {
       const data = await invoiceRepository.getInvoiceById(id)
       setInvoice(data)
-      setEditableItems(data?.items ?? [])
       setPaymentForm((current) => ({
         ...current,
         amount: data?.balanceDue ?? 0,
@@ -107,20 +91,6 @@ export default function InvoiceDetailScreen() {
       })
   }, [estimateId])
 
-  const handleSendInvoice = async () => {
-    if (!invoice) {
-      return
-    }
-
-    try {
-      const updated = await invoiceRepository.sendInvoice(invoice.id)
-      setInvoice(updated)
-      toast.success("Invoice sent to customer")
-    } catch (error) {
-      toast.error("Unable to send invoice")
-    }
-  }
-
   const handleRecordPayment = async () => {
     if (!invoice) {
       return
@@ -129,84 +99,10 @@ export default function InvoiceDetailScreen() {
     try {
       const updated = await invoiceRepository.markAsPaid(invoice.id, paymentForm)
       setInvoice(updated)
-      setActiveModal(null)
+      setIsRecordingPayment(false)
       toast.success("Payment recorded")
     } catch (error) {
       toast.error("Unable to record payment")
-    }
-  }
-
-  const handleApplyDiscount = async () => {
-    if (!invoice) {
-      return
-    }
-
-    try {
-      const updated = await invoiceRepository.applyDiscount(invoice.id, discountForm)
-      setInvoice(updated)
-      setActiveModal(null)
-      toast.success("Discount applied")
-    } catch (error) {
-      toast.error("Unable to apply discount")
-    }
-  }
-
-  const handleIssueCreditNote = async () => {
-    if (!invoice) {
-      return
-    }
-
-    try {
-      const updated = await invoiceRepository.issueCreditNote(invoice.id, {
-        amount: creditNoteAmount,
-        reason: creditNoteReason,
-      })
-      setInvoice(updated)
-      setActiveModal(null)
-      toast.success("Credit note issued")
-    } catch (error) {
-      toast.error("Unable to issue credit note")
-    }
-  }
-
-  const handleSaveEdit = async () => {
-    if (!invoice || !changeReason.trim()) {
-      toast.error("Change reason is required")
-      return
-    }
-
-    const subtotal = editableItems.reduce((sum, item) => sum + item.total, 0)
-    const netPayable = subtotal - invoice.discountTotal + invoice.taxTotal
-
-    try {
-      const updated = await invoiceRepository.updateInvoice(
-        invoice.id,
-        {
-          items: editableItems,
-          subtotal,
-          netPayable,
-        },
-        changeReason,
-      )
-      setInvoice(updated)
-      setActiveModal(null)
-      toast.success("Invoice updated")
-    } catch (error) {
-      toast.error("Unable to update invoice")
-    }
-  }
-
-  const handleMarkBadDebt = async () => {
-    if (!invoice) {
-      return
-    }
-
-    try {
-      const updated = await invoiceRepository.markBadDebt(invoice.id)
-      setInvoice(updated)
-      toast.success("Invoice marked as bad debt")
-    } catch (error) {
-      toast.error("Unable to mark bad debt")
     }
   }
 
@@ -254,56 +150,42 @@ export default function InvoiceDetailScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">{invoice.invoiceNumber}</h1>
-            <p className="text-sm text-brand-muted">
-              {invoice.srId ? (
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={invoice.invoiceNumber}
+        subtitle={<>{invoice.srId ? (
                 <button className="underline" onClick={() => navigate(`/estimates/${invoice.srId}`)}>
                   Estimate {invoice.srNumber}
                 </button>
               ) : (
                 invoice.srNumber
-              )}
-              {serviceRequest && (
+              )}{serviceRequest && (
                 <>
                   {" • "}
                   <button className="underline" onClick={() => navigate(`/service-requests/${serviceRequest.id}`)}>
                     Service request {serviceRequest.number}
                   </button>
                 </>
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            aria-label="Download PDF"
-            onClick={() => void handleDownloadPdf()}
-            disabled={isDownloading}
-            className="rounded-2xl border border-border bg-white p-3 text-brand-navy transition-all hover:border-brand-gold disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Download size={18} />
-          </button>
-          <AdminButton variant="outline" icon={<Send size={18} />} onClick={handleSendInvoice}>
-            Send
-          </AdminButton>
-          {!isClosed && (
-            <AdminButton variant="outline" icon={<Pencil size={18} />} onClick={() => setActiveModal("edit")}>
-              Edit
-            </AdminButton>
-          )}
-          {!isClosed && (
-            <AdminButton icon={<Plus size={18} />} onClick={() => setActiveModal("payment")}>
-              Mark as Paid
-            </AdminButton>
-          )}
-        </div>
-      </div>
+              )}</>}
+        actions={
+          <>
+            <button
+              aria-label="Download PDF"
+              onClick={() => void handleDownloadPdf()}
+              disabled={isDownloading}
+              className="rounded-2xl border border-border bg-white p-3 text-brand-navy transition-all hover:border-brand-gold disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Download size={18} />
+            </button>
+            <InvoiceActions invoice={invoice} onChanged={setInvoice} />
+            {!isClosed && (
+              <AdminButton icon={<Plus size={18} />} onClick={() => setIsRecordingPayment(true)}>
+                Mark as Paid
+              </AdminButton>
+            )}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6">
@@ -327,6 +209,7 @@ export default function InvoiceDetailScreen() {
             </div>
             <div className="mt-6 space-y-4 border-t border-border pt-6">
               <InfoRow label="Net Payable" value={money(invoice.netPayable)} />
+              {Boolean(invoice.creditedAmount) && <InfoRow label="Credit Notes" value={money(-(invoice.creditedAmount ?? 0))} danger />}
               <InfoRow label="Amount Paid" value={money(invoice.amountPaid)} />
               <InfoRow label="Balance" value={money(invoice.balanceDue)} />
               <InfoRow label="Due Date" value={formatDate(invoice.dueDate)} />
@@ -338,21 +221,6 @@ export default function InvoiceDetailScreen() {
             <div className="mt-4 space-y-3">
               <p className="text-sm font-bold text-brand-navy">{invoice.customerName}</p>
               <p className="text-[10px] uppercase tracking-widest text-brand-muted">{invoice.customerType} account</p>
-              <div className="flex gap-2">
-                <button className="rounded-lg bg-brand-navy/5 p-2 text-brand-navy transition-colors hover:bg-brand-navy/10">
-                  <Mail size={16} />
-                </button>
-              </div>
-            </div>
-          </AdminCard>
-
-          <AdminCard className="p-6">
-            <SectionHeader title="Billing Actions" icon={<AlertCircle size={18} />} />
-            <div className="mt-4 space-y-3">
-              {!isClosed && <ActionButton label="Apply Discount" onClick={() => setActiveModal("discount")} />}
-              <ActionButton label="Issue Credit Note" onClick={() => setActiveModal("credit-note")} />
-              {!isClosed && <ActionButton label="Mark as Bad Debt" onClick={handleMarkBadDebt} tone="danger" />}
-              {isClosed && <p className="text-xs text-brand-muted">This invoice is {closedReason}, so it cannot be edited, discounted or written off.</p>}
             </div>
           </AdminCard>
 
@@ -403,7 +271,7 @@ export default function InvoiceDetailScreen() {
               <div className="w-full max-w-xs space-y-3">
                 <InfoRow label="Subtotal" value={money(invoice.subtotal)} />
                 <InfoRow label="Discount" value={money(-invoice.discountTotal)} danger />
-                <InfoRow label="Tax" value={money(invoice.taxTotal)} />
+                <InfoRow label={invoice.taxPercentage ? `GST (${invoice.taxPercentage}%)` : "Tax"} value={money(invoice.taxTotal)} />
                 <div className="h-px bg-border" />
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-brand-navy">Net Payable</span>
@@ -455,6 +323,8 @@ export default function InvoiceDetailScreen() {
             </AdminCard>
           </div>
 
+          <InvoiceRevisions invoice={invoice} />
+
           {invoice.creditNotes.length > 0 && (
             <AdminCard className="p-8">
               <SectionHeader title="Credit Notes" icon={<ShieldAlert size={18} />} />
@@ -463,9 +333,12 @@ export default function InvoiceDetailScreen() {
                   <div key={creditNote.id} className="rounded-2xl border border-status-emergency/20 bg-status-emergency/5 p-4">
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-bold text-brand-navy">{money(creditNote.amount)}</p>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-status-emergency">{creditNote.status.replace("_", " ")}</span>
+                      <span className="text-xs font-bold text-brand-navy">{creditNote.number}</span>
                     </div>
-                    <p className="mt-2 text-xs text-brand-muted">{creditNote.reason}</p>
+                    <p className="mt-2 text-xs text-brand-muted [overflow-wrap:anywhere]">{creditNote.reason}</p>
+                    <p className="text-xs text-brand-muted">
+                      Includes GST {money(creditNote.taxAmount)} • {actorName(creditNote.issuedBy)}, {formatDate(creditNote.createdAt)}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -474,107 +347,28 @@ export default function InvoiceDetailScreen() {
         </div>
       </div>
 
-      {activeModal && (
-        <ModalFrame onClose={() => setActiveModal(null)}>
-          {activeModal === "payment" && (
-            <ModalSection
-              title="Record Payment"
-              actionLabel="Save Payment"
-              onAction={handleRecordPayment}
-              onCancel={() => setActiveModal(null)}
-            >
-              <NumberField label="Amount" value={paymentForm.amount} onChange={(value) => setPaymentForm((current) => ({ ...current, amount: value }))} />
-              <SelectField
-                label="Method"
-                value={paymentForm.method}
-                options={[
-                  { value: "cash", label: "Cash" },
-                  { value: "cheque", label: "Cheque" },
-                  { value: "bank_transfer", label: "Bank Transfer" },
-                  { value: "online", label: "Online" },
-                ]}
-                onChange={(value) => setPaymentForm((current) => ({ ...current, method: value as PaymentMethod }))}
-              />
-              <TextField label="Reference" value={paymentForm.reference} onChange={(value) => setPaymentForm((current) => ({ ...current, reference: value }))} />
-            </ModalSection>
-          )}
-
-          {activeModal === "discount" && (
-            <ModalSection
-              title="Apply Discount"
-              actionLabel="Apply Discount"
-              onAction={handleApplyDiscount}
-              onCancel={() => setActiveModal(null)}
-            >
-              <TextField label="Coupon Code" value={discountForm.code ?? ""} onChange={(value) => setDiscountForm((current) => ({ ...current, code: value }))} />
-              <NumberField label="Discount Amount" value={discountForm.amount ?? 0} onChange={(value) => setDiscountForm((current) => ({ ...current, amount: value }))} />
-              <TextField label="Reason" value={discountForm.reason} onChange={(value) => setDiscountForm((current) => ({ ...current, reason: value }))} />
-            </ModalSection>
-          )}
-
-          {activeModal === "credit-note" && (
-            <ModalSection
-              title="Issue Credit Note"
-              actionLabel="Create Credit Note"
-              onAction={handleIssueCreditNote}
-              onCancel={() => setActiveModal(null)}
-            >
-              <NumberField label="Credit Amount" value={creditNoteAmount} onChange={setCreditNoteAmount} />
-              <TextField label="Reason" value={creditNoteReason} onChange={setCreditNoteReason} />
-            </ModalSection>
-          )}
-
-          {activeModal === "edit" && (
-            <ModalSection
-              title="Edit Invoice"
-              actionLabel="Save Changes"
-              onAction={handleSaveEdit}
-              onCancel={() => setActiveModal(null)}
-            >
-              <div className="space-y-3">
-                {editableItems.map((item) => (
-                  <div key={item.id} className="grid grid-cols-1 gap-3 rounded-2xl bg-brand-navy/5 p-4 lg:grid-cols-[1fr_96px_120px]">
-                    <TextField
-                      label="Description"
-                      value={item.description}
-                      onChange={(value) =>
-                        setEditableItems((current) =>
-                          current.map((entry) => (entry.id === item.id ? { ...entry, description: value } : entry)),
-                        )
-                      }
-                    />
-                    <NumberField
-                      label="Qty"
-                      value={item.quantity}
-                      onChange={(value) =>
-                        setEditableItems((current) =>
-                          current.map((entry) =>
-                            entry.id === item.id
-                              ? { ...entry, quantity: value, total: value * entry.unitPrice }
-                              : entry,
-                          ),
-                        )
-                      }
-                    />
-                    <NumberField
-                      label="Unit Price"
-                      value={item.unitPrice}
-                      onChange={(value) =>
-                        setEditableItems((current) =>
-                          current.map((entry) =>
-                            entry.id === item.id
-                              ? { ...entry, unitPrice: value, total: entry.quantity * value }
-                              : entry,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-              <TextField label="Change Reason" value={changeReason} onChange={setChangeReason} />
-            </ModalSection>
-          )}
+      {isRecordingPayment && (
+        <ModalFrame onClose={() => setIsRecordingPayment(false)}>
+          <ModalSection
+            title="Record Payment"
+            actionLabel="Save Payment"
+            onAction={handleRecordPayment}
+            onCancel={() => setIsRecordingPayment(false)}
+          >
+            <NumberField label="Amount" value={paymentForm.amount} onChange={(value) => setPaymentForm((current) => ({ ...current, amount: value }))} />
+            <SelectField
+              label="Method"
+              value={paymentForm.method}
+              options={[
+                { value: "cash", label: "Cash" },
+                { value: "cheque", label: "Cheque" },
+                { value: "bank_transfer", label: "Bank Transfer" },
+                { value: "online", label: "Online" },
+              ]}
+              onChange={(value) => setPaymentForm((current) => ({ ...current, method: value as PaymentMethod }))}
+            />
+            <TextField label="Reference" value={paymentForm.reference} onChange={(value) => setPaymentForm((current) => ({ ...current, reference: value }))} />
+          </ModalSection>
         </ModalFrame>
       )}
     </div>
@@ -586,22 +380,6 @@ function historyText(reason: string, summary: string) {
   const text = /seed/i.test(reason) ? summary : reason
   if (/seed/i.test(text)) return "Recorded at setup"
   return text.replace(/\bupi\b/gi, "online").replace(/\bcod\b/gi, "cash").replace(/PartiallyPaid/g, "Partially paid")
-}
-
-function ActionButton({ label, onClick, tone = "default" }: { label: string; onClick: () => void; tone?: "default" | "danger" }) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "w-full rounded-2xl border px-4 py-3 text-left text-xs font-bold uppercase tracking-widest transition-all",
-        tone === "danger"
-          ? "border-status-emergency/20 bg-status-emergency/5 text-status-emergency hover:bg-status-emergency/10"
-          : "border-border bg-white text-brand-navy hover:border-brand-gold",
-      )}
-    >
-      {label}
-    </button>
-  )
 }
 
 function InfoRow({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {

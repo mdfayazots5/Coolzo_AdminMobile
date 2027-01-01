@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { equipmentRepository, WarrantyRecord } from "@/core/network/equipment-repository"
 import { 
@@ -65,10 +66,10 @@ export default function WarrantyManagement() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Warranty Management</h1>
-        <p className="text-sm text-brand-muted">Warranty cover on invoiced services</p>
-      </div>
+      <PageHeader
+        title="Warranty Management"
+        subtitle="Warranty cover on invoiced services"
+      />
 
       {isUnavailable && (
       <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">

@@ -13,7 +13,6 @@ import { useSystemUX } from "@/core/system/SystemUXProvider"
 import { useLocation, useNavigate, Link } from "react-router-dom"
 import { 
   Bell, 
-  Search, 
   Menu, 
   WifiOff, 
   LogOut, 
@@ -90,7 +89,6 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [isProfileOpen, setIsProfileOpen] = React.useState(false)
-  const [isSearchOpen, setIsSearchOpen] = React.useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false)
 
   const activeRole = effectiveRole || user?.role
@@ -207,12 +205,6 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="flex items-center gap-2 md:gap-4">
-          <button 
-            onClick={() => setIsSearchOpen(true)}
-            className="p-2 hover:bg-brand-navy/5 rounded-full text-brand-navy transition-colors"
-          >
-            <Search size={20} />
-          </button>
           <button
             onClick={() => navigate('/settings/master/notifications')}
             className="p-2 hover:bg-brand-navy/5 rounded-full text-brand-navy transition-colors relative"
@@ -391,56 +383,6 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
         </div>
       </AdminBottomSheet>
 
-      {/* Global Search Overlay */}
-      <AnimatePresence>
-        {isSearchOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-brand-navy/95 backdrop-blur-md z-[100] p-6 flex flex-col items-center"
-          >
-            <button 
-              onClick={() => setIsSearchOpen(false)}
-              className="absolute top-6 right-6 p-2 text-white/60 hover:text-white transition-colors"
-            >
-              <X size={32} />
-            </button>
-
-            <div className="w-full max-w-2xl mt-20 space-y-8">
-              <div className="relative">
-                <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-brand-gold size-8" />
-                <input 
-                  autoFocus
-                  placeholder="Search SR#, Customer, Technician..."
-                  className="w-full bg-white/10 border-b-2 border-brand-gold/30 focus:border-brand-gold py-6 pl-20 pr-8 text-2xl text-white placeholder:text-white/20 outline-none transition-all"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <h4 className="text-[10px] font-bold text-brand-gold uppercase tracking-[0.2em]">Recent Searches</h4>
-                  <div className="space-y-2">
-                    {['SR-99281', 'Rajesh Kumar', 'AC Leakage Mumbai'].map((term) => (
-                      <button key={term} className="flex items-center gap-3 text-white/60 hover:text-white transition-colors w-full text-left">
-                        <Search size={14} />
-                        <span className="text-sm font-medium">{term}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <h4 className="text-[10px] font-bold text-brand-gold uppercase tracking-[0.2em]">Quick Actions</h4>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button className="p-4 bg-white/5 rounded-xl text-white text-xs font-bold hover:bg-white/10 transition-all text-center">New Request</button>
-                    <button className="p-4 bg-white/5 rounded-xl text-white text-xs font-bold hover:bg-white/10 transition-all text-center">Add Customer</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }

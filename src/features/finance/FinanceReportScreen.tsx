@@ -5,8 +5,9 @@
 
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { ChevronLeft, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { apiClient } from "@/core/network/api-client"
@@ -109,43 +110,41 @@ export default function FinanceReportScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button aria-label="Back" onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">{titles[reportType] ?? "Finance Report"}</h1>
-            {!reason && <p className="text-sm text-brand-muted">{isRevenue ? "Invoiced revenue by period" : "Last 30 days"}</p>}
-          </div>
-        </div>
-        {!reason && (
-          <div className="flex flex-wrap gap-2">
-            {isRevenue && (
-              <select
-                aria-label="Period"
-                value={period}
-                onChange={(event) => setPeriod(event.target.value)}
-                className="h-10 rounded-[8px] border border-border bg-white px-3 text-sm font-bold text-brand-navy"
-              >
-                {periods.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={titles[reportType] ?? "Finance Report"}
+        subtitle={!reason && (isRevenue ? "Invoiced revenue by period" : "Last 30 days")}
+        actions={
+          <>
+            {!reason && (
+              <div className="flex flex-wrap gap-2">
+                {isRevenue && (
+                  <select
+                    aria-label="Period"
+                    value={period}
+                    onChange={(event) => setPeriod(event.target.value)}
+                    className="h-10 rounded-[8px] border border-border bg-white px-3 text-sm font-bold text-brand-navy"
+                  >
+                    {periods.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <AdminButton
+                  variant="outline"
+                  icon={<Download size={18} />}
+                  disabled={!report || report.rows.length === 0}
+                  onClick={() => report && downloadCsv(`${reportType}.csv`, [report.columns, ...report.rows.map((row) => [row.label, row.value])])}
+                >
+                  Export CSV
+                </AdminButton>
+              </div>
             )}
-            <AdminButton
-              variant="outline"
-              icon={<Download size={18} />}
-              disabled={!report || report.rows.length === 0}
-              onClick={() => report && downloadCsv(`${reportType}.csv`, [report.columns, ...report.rows.map((row) => [row.label, row.value])])}
-            >
-              Export CSV
-            </AdminButton>
-          </div>
-        )}
-      </div>
+          </>
+        }
+      />
 
       {reason ? (
         <AdminCard className="p-6">

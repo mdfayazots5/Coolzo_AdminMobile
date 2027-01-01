@@ -12,7 +12,6 @@ import { serviceRequestRepository, ServiceRequest } from "@/core/network/service
 import { Plus, LayoutGrid, List } from "lucide-react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { toast } from "sonner"
 import { formatDay, isPastDay } from "./format"
 import { Pager, usePaged } from "./Pager"
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -105,7 +104,6 @@ export default function SRListScreen() {
 
       <FilterBar
         onSearch={setQuery}
-        onFilter={() => toast.info("Advanced filters coming soon")}
         placeholder="Search SR#, Customer, Phone..."
       />
 

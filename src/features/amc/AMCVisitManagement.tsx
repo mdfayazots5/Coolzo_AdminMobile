@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { amcRepository, AMCVisit } from "@/core/network/amc-repository"
 import { 
@@ -14,19 +15,17 @@ import {
   User, 
   Clock, 
   CheckCircle2,
-  MoreVertical,
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn, formatDate } from "@/lib/utils"
 import { EmptyState } from "@/features/billing/shared"
-import { toast } from "sonner"
+import { useNavigate } from "react-router-dom"
 
 export default function AMCVisitManagement() {
   const [visits, setVisits] = React.useState<AMCVisit[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [filter, setFilter] = React.useState<'all' | 'pending' | 'scheduled' | 'completed' | 'missed' | 'rescheduled'>('all')
   const [searchTerm, setSearchTerm] = React.useState("")
-  const [isUpdatingVisit, setIsUpdatingVisit] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     const fetchVisits = async () => {
@@ -42,11 +41,6 @@ export default function AMCVisitManagement() {
     fetchVisits();
   }, [])
 
-  const refreshVisits = React.useCallback(async () => {
-    const data = await amcRepository.getVisits({});
-    setVisits(data);
-  }, []);
-
   const filteredVisits = visits.filter((visit) => {
     const matchesStatus = filter === 'all' || visit.status === filter;
     const needle = searchTerm.toLowerCase();
@@ -56,58 +50,14 @@ export default function AMCVisitManagement() {
     return matchesStatus && matchesSearch;
   });
 
-  const handleAssign = async (visit: AMCVisit) => {
-    try {
-      setIsUpdatingVisit(visit.id);
-      await amcRepository.assignVisit(visit.id, "dispatch-pending", "Dispatch Pending");
-      await refreshVisits();
-      toast.success("Technician assigned");
-    } catch {
-      toast.error("Failed to assign technician");
-    } finally {
-      setIsUpdatingVisit(null);
-    }
-  };
-
-  const handleReschedule = async (visit: AMCVisit) => {
-    try {
-      setIsUpdatingVisit(visit.id);
-      await amcRepository.rescheduleVisit(visit.id, visit.scheduledDate, "Reschedule pending");
-      await refreshVisits();
-      toast.success("Visit rescheduled");
-    } catch {
-      toast.error("Failed to reschedule visit");
-    } finally {
-      setIsUpdatingVisit(null);
-    }
-  };
-
-  const handleComplete = async (visit: AMCVisit) => {
-    try {
-      setIsUpdatingVisit(visit.id);
-      await amcRepository.completeVisit(visit.id, visit.linkedSRId);
-      await refreshVisits();
-      toast.success("Visit marked complete");
-    } catch {
-      toast.error("Failed to complete visit");
-    } finally {
-      setIsUpdatingVisit(null);
-    }
-  };
-
   if (isLoading) return <InlineLoader className="h-screen" />;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">AMC Visit Management</h1>
-          <p className="text-sm text-brand-muted">Track and schedule recurring maintenance visits</p>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<Calendar size={18} />}>Calendar View</AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        title="AMC Visit Management"
+        subtitle="Track and schedule recurring maintenance visits"
+      />
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">
@@ -139,13 +89,7 @@ export default function AMCVisitManagement() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.05 }}
           >
-            <VisitCard
-              visit={visit}
-              isUpdating={isUpdatingVisit === visit.id}
-              onAssign={() => handleAssign(visit)}
-              onReschedule={() => handleReschedule(visit)}
-              onComplete={() => handleComplete(visit)}
-            />
+            <VisitCard visit={visit} />
           </motion.div>
         ))}
       </div>
@@ -167,19 +111,8 @@ function FilterButton({ active, onClick, label }: any) {
   )
 }
 
-function VisitCard({
-  visit,
-  isUpdating,
-  onAssign,
-  onReschedule,
-  onComplete,
-}: {
-  visit: AMCVisit;
-  isUpdating: boolean;
-  onAssign: () => void;
-  onReschedule: () => void;
-  onComplete: () => void;
-}) {
+function VisitCard({ visit }: { visit: AMCVisit }) {
+  const navigate = useNavigate()
   return (
     <AdminCard className="p-6 hover:shadow-xl transition-all group">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -204,8 +137,12 @@ function VisitCard({
             </div>
             <div className="flex items-center gap-3 text-xs text-brand-muted">
               <span className="flex items-center gap-1 font-bold text-brand-navy"><Clock size={12} /> {formatDate(visit.scheduledDate)}</span>
-              <span className="size-1 bg-border rounded-full" />
-              <span>{visit.scheduledSlot}</span>
+              {visit.scheduledSlot && (
+                <>
+                  <span className="size-1 bg-border rounded-full" />
+                  <span>{visit.scheduledSlot}</span>
+                </>
+              )}
               {visit.contractNumber ? (
                 <>
                   <span className="size-1 bg-border rounded-full" />
@@ -229,15 +166,13 @@ function VisitCard({
           </div>
         </div>
 
-        <div className="flex items-center justify-between lg:justify-end gap-6">
-          <div className="flex gap-2">
-            {visit.status === 'completed' && (
-              <AdminButton size="sm" variant="outline" icon={<CheckCircle2 size={14} />}>View Report</AdminButton>
-            )}
-          </div>
-          <button className="p-2 text-brand-muted hover:bg-brand-navy/5 rounded-lg">
-            <MoreVertical size={18} />
-          </button>
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          {visit.status === 'completed' && visit.linkedSRId && (
+            <AdminButton size="sm" variant="outline" icon={<CheckCircle2 size={14} />} onClick={() => navigate(`/service-requests/${visit.linkedSRId}`)}>View request</AdminButton>
+          )}
+          {visit.contractId && (
+            <AdminButton size="sm" variant="outline" onClick={() => navigate(`/amc/contract/${visit.contractId}`)}>View contract</AdminButton>
+          )}
         </div>
       </div>
     </AdminCard>

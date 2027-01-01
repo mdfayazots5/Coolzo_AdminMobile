@@ -6,6 +6,7 @@
 import { getApiErrorMessage } from "@/core/network/api-error"
 import * as React from "react"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -183,19 +184,19 @@ export default function ZoneManagementScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Zone Management</h1>
-          <p className="text-sm text-brand-muted">
-            The areas you serve, their PIN codes and branch.
-          </p>
-        </div>
-        {canManage && !isFormOpen && (
-          <AdminButton size="lg" onClick={() => openForm()} iconLeft={<Plus size={18} />}>
-            New Zone
-          </AdminButton>
-        )}
-      </div>
+      <PageHeader
+        title="Zone Management"
+        subtitle="The areas you serve, their PIN codes and branch."
+        actions={
+          <>
+            {canManage && !isFormOpen && (
+              <AdminButton size="lg" onClick={() => openForm()} iconLeft={<Plus size={18} />}>
+                New Zone
+              </AdminButton>
+            )}
+          </>
+        }
+      />
 
       <div className="space-y-4">
         {isFormOpen && (

@@ -19,6 +19,7 @@ import {
   User,
 } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import {
@@ -29,7 +30,7 @@ import {
 } from "@/core/network/invoice-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { cn, formatDate } from "@/lib/utils"
-import { EmptyState, money, Pager, usePaged } from "@/features/billing/shared"
+import { downloadCsv, EmptyState, money, Pager, usePaged } from "@/features/billing/shared"
 
 export default function InvoiceListScreen() {
   const navigate = useNavigate()
@@ -89,35 +90,6 @@ export default function InvoiceListScreen() {
     void loadData()
   }, [loadData])
 
-  const handleBulkExport = async (format: "csv" | "pdf") => {
-    try {
-      await invoiceRepository.bulkExportInvoices({ format })
-      toast.success(`Invoice ${format.toUpperCase()} export prepared`)
-    } catch (error) {
-      toast.error("Bulk export failed")
-    }
-  }
-
-  const handleCreateCorporateInvoice = async () => {
-    try {
-      const invoice = await invoiceRepository.createCorporateInvoice("corporate-account")
-      toast.success("Corporate invoice generated")
-      navigate(`/billing/invoices/${invoice.id}`)
-    } catch (error) {
-      toast.error("Unable to generate corporate invoice")
-    }
-  }
-
-  const handleCreateProforma = async () => {
-    try {
-      const invoice = await invoiceRepository.createProformaInvoice("proforma-customer")
-      toast.success("Proforma invoice generated")
-      navigate(`/billing/invoices/${invoice.id}`)
-    } catch (error) {
-      toast.error("Unable to generate proforma invoice")
-    }
-  }
-
   const filteredInvoices = invoices
     .filter((invoice) => {
       const matchesFilter = filter === "all" || invoice.status === filter
@@ -136,6 +108,12 @@ export default function InvoiceListScreen() {
 
   const paged = usePaged<Invoice>(filteredInvoices, 10)
 
+  const handleExport = () =>
+    downloadCsv("invoices.csv", [
+      ["Invoice", "Customer", "Date", "Status", "Total", "Balance"],
+      ...filteredInvoices.map((invoice) => [invoice.invoiceNumber, invoice.customerName, invoice.issueDate.slice(0, 10), invoice.status, invoice.netPayable, invoice.balanceDue]),
+    ])
+
   if (isLoading) {
     return <InlineLoader className="h-screen" />
   }
@@ -143,10 +121,10 @@ export default function InvoiceListScreen() {
   if (!dashboard) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Invoices & Billing</h1>
-          <p className="text-sm text-brand-muted">Invoices raised and what is still unpaid</p>
-        </div>
+        <PageHeader
+          title="Invoices & Billing"
+          subtitle="Invoices raised and what is still unpaid"
+        />
 
         <AdminCard className="p-8 space-y-4 border-destructive/20 bg-destructive/5">
           <div>
@@ -164,29 +142,23 @@ export default function InvoiceListScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Invoices & Billing</h1>
-          <p className="text-sm text-brand-muted">Invoices raised and what is still unpaid</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <AdminButton variant="outline" onClick={() => navigate("/billing/dashboard")}>
-            Money still owed
-          </AdminButton>
-          <AdminButton variant="outline" icon={<Download size={18} />} onClick={() => handleBulkExport("csv")}>
-            Export CSV
-          </AdminButton>
-          <AdminButton variant="outline" icon={<Building2 size={18} />} onClick={handleCreateCorporateInvoice}>
-            Corporate Invoice
-          </AdminButton>
-          <AdminButton variant="outline" icon={<FileText size={18} />} onClick={handleCreateProforma}>
-            Proforma Invoice
-          </AdminButton>
-          <AdminButton icon={<Plus size={18} />} onClick={() => navigate("/billing/new")}>
-            Create Manual Invoice
-          </AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        title="Invoices & Billing"
+        subtitle="Invoices raised and what is still unpaid"
+        actions={
+          <>
+            <AdminButton variant="outline" onClick={() => navigate("/billing/dashboard")}>
+              Money still owed
+            </AdminButton>
+            <AdminButton variant="outline" icon={<Download size={18} />} disabled={filteredInvoices.length === 0} onClick={handleExport}>
+              Export CSV
+            </AdminButton>
+            <AdminButton icon={<Plus size={18} />} onClick={() => navigate("/billing/new")}>
+              Create Manual Invoice
+            </AdminButton>
+          </>
+        }
+      />
 
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="relative flex-1">

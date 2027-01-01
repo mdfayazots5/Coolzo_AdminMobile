@@ -6,8 +6,9 @@
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
-import { ChevronLeft, ExternalLink, Flag, Send, Star } from "lucide-react"
+import { ExternalLink, Flag, Send, Star } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { Feedback, supportRepository } from "@/core/network/support-repository"
@@ -70,25 +71,21 @@ export default function FeedbackDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Feedback Detail</h1>
-            <p className="text-sm text-brand-muted">{feedback.customerName} • {bookingNumber(feedback.id, feedback.srNumber)}</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" onClick={handlePublishToggle}>
-            {feedback.status === "published" ? "Unpublish" : "Publish"}
-          </AdminButton>
-          <AdminButton variant="outline" className="border-status-emergency/20 text-status-emergency" icon={<Flag size={18} />} onClick={handleFlag}>
-            Flag
-          </AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title="Feedback Detail"
+        subtitle={<>{feedback.customerName}• {bookingNumber(feedback.id, feedback.srNumber)}</>}
+        actions={
+          <>
+            <AdminButton variant="outline" onClick={handlePublishToggle}>
+              {feedback.status === "published" ? "Unpublish" : "Publish"}
+            </AdminButton>
+            <AdminButton variant="outline" className="border-status-emergency/20 text-status-emergency" icon={<Flag size={18} />} onClick={handleFlag}>
+              Flag
+            </AdminButton>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6">

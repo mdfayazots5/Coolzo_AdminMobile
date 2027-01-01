@@ -26,6 +26,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { FeedbackAnalytics, SupportTicket, supportRepository } from "@/core/network/support-repository"
@@ -97,23 +98,23 @@ export default function SupportDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Support Dashboard</h1>
-          <p className="text-sm text-brand-muted">Support tickets and customer reviews</p>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton onClick={() => navigate("/support/new")}>
-            New Ticket
-          </AdminButton>
-          <AdminButton variant="outline" onClick={() => navigate("/support/tickets")}>
-            All Tickets
-          </AdminButton>
-          <AdminButton variant="outline" onClick={() => navigate("/support/feedback")}>
-            Feedback Queue
-          </AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        title="Support Dashboard"
+        subtitle="Support tickets and customer reviews"
+        actions={
+          <>
+            <AdminButton onClick={() => navigate("/support/new")}>
+              New Ticket
+            </AdminButton>
+            <AdminButton variant="outline" onClick={() => navigate("/support/tickets")}>
+              All Tickets
+            </AdminButton>
+            <AdminButton variant="outline" onClick={() => navigate("/support/feedback")}>
+              Feedback Queue
+            </AdminButton>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Open Tickets" value={openTickets.length} trend="Not yet resolved or closed" icon={<MessageSquare size={20} />} tone="navy" />

@@ -22,13 +22,37 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn, formatDateTime } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
-import { EmptyState, money } from "@/features/billing/shared"
+import { actorName, EmptyState, money, Req } from "@/features/billing/shared"
+import { useRBAC } from "@/core/auth/RBACProvider"
+import { getApiErrorMessage } from "@/core/network/api-error"
+import { toast } from "sonner"
+import { UserRole } from "@/store/auth-store"
 
 export default function JobReportDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [report, setReport] = React.useState<JobReport | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
+  const [reason, setReason] = React.useState("")
+  const [busy, setBusy] = React.useState("")
+  const { allows, effectiveRole } = useRBAC()
+  const canReview = allows("serviceRequest.update") && effectiveRole !== UserRole.TECHNICIAN && effectiveRole !== UserRole.HELPER
+
+  const review = async (status: 'approved' | 'flagged') => {
+    if (!id) return
+    setBusy(status)
+    try {
+      await jobReportRepository.reviewJobReport(id, status, reason.trim())
+      setReason("")
+      toast.success(status === 'approved' ? "Report approved" : "Report flagged")
+      const data = await jobReportRepository.getJobReportById(id)
+      if (data) setReport(data)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "The review could not be saved"))
+    } finally {
+      setBusy("")
+    }
+  }
 
   React.useEffect(() => {
     const fetchReport = async () => {
@@ -65,6 +89,48 @@ export default function JobReportDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Summary & Review */}
         <div className="lg:col-span-1 space-y-6">
+          <AdminCard className="p-6 space-y-4">
+            <SectionHeader title="Review" icon={<CheckCircle2 size={18} />} />
+            <ReviewBadge status={report.status} />
+            {canReview && (
+              <>
+                <label className="block">
+                  <span className="mb-1 block text-xs text-brand-muted">
+                    Note (required to flag<Req />)
+                  </span>
+                  <textarea
+                    rows={3}
+                    maxLength={512}
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    className="w-full rounded-2xl bg-brand-navy/5 p-3 text-sm outline-none focus:ring-2 focus:ring-brand-gold"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <AdminButton disabled={report.status === 'approved' || Boolean(busy)} isLoading={busy === 'approved'} onClick={() => void review('approved')}>
+                    Approve
+                  </AdminButton>
+                  <AdminButton variant="secondary" disabled={!reason.trim() || Boolean(busy)} isLoading={busy === 'flagged'} onClick={() => void review('flagged')}>
+                    Flag
+                  </AdminButton>
+                </div>
+              </>
+            )}
+            {(report.reviewHistory?.length ?? 0) > 0 && (
+              <ul className="divide-y divide-border">
+                {report.reviewHistory!.map((entry) => (
+                  <li key={entry.reviewedOnUtc} className="py-2">
+                    <p className="text-sm font-bold capitalize text-brand-navy">{entry.status}</p>
+                    {entry.reason && <p className="text-xs text-brand-navy [overflow-wrap:anywhere]">{entry.reason}</p>}
+                    <p className="text-xs text-brand-muted">
+                      {actorName(entry.reviewedBy)} • {formatDateTime(entry.reviewedOnUtc)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </AdminCard>
+
           <AdminCard className="p-6">
             <SectionHeader title="Quality Score" icon={<Star size={18} />} />
             {report.qualityScore > 0 ? (
@@ -168,6 +234,20 @@ export default function JobReportDetail() {
         </div>
       </div>
     </div>
+  )
+}
+
+export function ReviewBadge({ status }: { status: JobReport['status'] }) {
+  const label = status === 'approved' ? "Approved" : status === 'flagged' ? "Flagged" : "Waiting for review"
+  return (
+    <span
+      className={cn(
+        "inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-widest",
+        status === 'approved' ? "bg-status-completed/10 text-status-completed" : status === 'flagged' ? "bg-status-emergency/10 text-status-emergency" : "bg-brand-navy/5 text-brand-navy",
+      )}
+    >
+      {label}
+    </span>
   )
 }
 

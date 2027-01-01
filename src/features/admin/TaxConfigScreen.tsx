@@ -6,6 +6,7 @@
 import { useRBAC } from "@/core/auth/RBACProvider"
 import * as React from "react"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -209,10 +210,10 @@ export default function TaxConfigScreen() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Tax and Invoice Numbers</h1>
-        <p className="text-sm text-brand-muted">The tax added to work, and how invoices are numbered.</p>
-      </div>
+      <PageHeader
+        title="Tax and Invoice Numbers"
+        subtitle="The tax added to work, and how invoices are numbered."
+      />
 
       <SectionTabs tabs={[...TABS]} value={tab} onChange={setTab} />
 

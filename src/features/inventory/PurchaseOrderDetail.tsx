@@ -5,16 +5,15 @@
 
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository, PurchaseOrder } from "@/core/network/inventory-repository"
 import { 
   Truck, 
-  ChevronLeft, 
   Clock, 
   CheckCircle2, 
   Package,
   FileText,
-  Download,
   AlertCircle,
   DollarSign,
   XCircle
@@ -70,25 +69,18 @@ export default function PurchaseOrderDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div className="min-w-0 [overflow-wrap:anywhere]">
-            <h1 className="text-2xl font-bold text-brand-navy">{po.poNumber}</h1>
-            <p className="text-sm text-brand-muted">Supplier: {po.supplierName}</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
-            <Download size={20} />
-          </button>
-          {po.status !== 'fully_received' && po.status !== 'cancelled' && (
-            <AdminButton onClick={handleReceive}>Confirm Receipt</AdminButton>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={po.poNumber}
+        subtitle={<>Supplier: {po.supplierName}</>}
+        actions={
+          <>
+            {po.status !== 'fully_received' && po.status !== 'cancelled' && (
+              <AdminButton onClick={handleReceive}>Confirm Receipt</AdminButton>
+            )}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Status & Info */}

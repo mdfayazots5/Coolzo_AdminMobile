@@ -6,12 +6,12 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
-import { amcRepository, AMCContract, AMCRenewalDisposition } from "@/core/network/amc-repository"
+import { amcRepository, AMCContract } from "@/core/network/amc-repository"
 import { 
   RefreshCw, 
   Search, 
-  MessageSquare, 
   AlertCircle,
   TrendingUp,
   Users,
@@ -20,9 +20,8 @@ import {
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn, formatDate } from "@/lib/utils"
-import { EmptyState } from "@/features/billing/shared"
+import { downloadCsv, EmptyState } from "@/features/billing/shared"
 import { useNavigate } from "react-router-dom"
-import { toast } from "sonner"
 
 export default function AMCRenewalManagement() {
   const navigate = useNavigate();
@@ -52,30 +51,13 @@ export default function AMCRenewalManagement() {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
   }
 
-  const handleBulkReminder = () => {
-    amcRepository.bulkSendRenewalReminders(selectedIds)
-      .then(() => {
-        toast.success(`Sent renewal reminders to ${selectedIds.length} customers via WhatsApp`);
-        setSelectedIds([]);
-      })
-      .catch(() => {
-        toast.error("Failed to send bulk reminders");
-      });
-  };
-
-  const handleDisposition = async (contractId: string, disposition: AMCRenewalDisposition) => {
-    try {
-      await amcRepository.updateRenewalDisposition(contractId, disposition);
-      setQueue((current) =>
-        current.map((contract) =>
-          contract.id === contractId ? { ...contract, renewalDisposition: disposition } : contract
-        )
-      );
-      toast.success(`Renewal marked ${disposition.replace('_', ' ')}`);
-    } catch {
-      toast.error("Failed to update renewal status");
-    }
-  };
+  const handleExport = () =>
+    downloadCsv("amc-renewals.csv", [
+      ["Contract", "Customer", "Phone", "Plan", "Ends"],
+      ...queue
+        .filter((contract) => selectedIds.includes(contract.id))
+        .map((contract) => [contract.contractNumber, contract.customerName, contract.customerPhone, contract.planType, contract.endDate.slice(0, 10)]),
+    ])
 
   if (isLoading) return <InlineLoader className="h-screen" />;
 
@@ -88,12 +70,10 @@ export default function AMCRenewalManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">AMC Renewal Management</h1>
-          <p className="text-sm text-brand-muted">Contracts that are about to end</p>
-        </div>
-      </div>
+      <PageHeader
+        title="AMC Renewal Management"
+        subtitle="Contracts that are about to end"
+      />
 
       {isUnavailable && (
       <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">
@@ -111,9 +91,7 @@ export default function AMCRenewalManagement() {
           <div className="flex items-center gap-4">
             <span className="text-sm font-bold">{selectedIds.length} Contracts Selected</span>
             <div className="h-4 w-px bg-brand-gold/20" />
-            <button className="text-xs font-bold uppercase tracking-widest hover:underline">Export CSV</button>
-          </div>
-          <div className="flex gap-2">
+            <button onClick={handleExport} className="text-xs font-bold uppercase tracking-widest hover:underline">Export CSV</button>
           </div>
         </motion.div>
       )}
@@ -150,33 +128,11 @@ export default function AMCRenewalManagement() {
               selected={selectedIds.includes(contract.id)}
               onSelect={() => toggleSelect(contract.id)}
               onRenew={() => navigate(`/amc/enroll?renew=${contract.id}`)}
-              onDisposition={handleDisposition}
             />
           </motion.div>
         ))}
       </div>
     </div>
-  )
-}
-
-function KPIBlock({ label, value, icon, color }: any) {
-  const colors: any = {
-    orange: "bg-status-pending/10 text-status-pending",
-    green: "bg-status-completed/10 text-status-completed",
-    navy: "bg-brand-navy/5 text-brand-navy"
-  };
-  return (
-    <AdminCard className="p-6">
-      <div className="flex items-center gap-4">
-        <div className={cn("size-12 rounded-2xl flex items-center justify-center", colors[color])}>
-          {icon}
-        </div>
-        <div>
-          <p className="text-2xl font-bold text-brand-navy">{value}</p>
-          <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">{label}</p>
-        </div>
-      </div>
-    </AdminCard>
   )
 }
 
@@ -193,7 +149,7 @@ function FilterButton({ active, label, onClick }: any) {
   )
 }
 
-function RenewalCard({ contract, selected, onSelect, onRenew, onDisposition }: any) {
+function RenewalCard({ contract, selected, onSelect, onRenew }: any) {
   return (
     <AdminCard className={cn(
       "p-6 hover:shadow-xl transition-all group border-2",
@@ -238,9 +194,7 @@ function RenewalCard({ contract, selected, onSelect, onRenew, onDisposition }: a
         </div>
 
           <div className="flex items-center gap-3">
-            <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
-              <MessageSquare size={20} />
-            </button>
+            <AdminButton size="sm" variant="outline" onClick={onRenew}>Renew</AdminButton>
           </div>
         </div>
     </AdminCard>

@@ -7,6 +7,7 @@ import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { Search, Plus } from "lucide-react"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminCard } from "@/components/shared/Cards"
@@ -125,19 +126,19 @@ export default function UserManagementListScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">User Management</h1>
-          <p className="text-sm text-brand-muted">
-            Staff accounts, their roles, branch and status.
-          </p>
-        </div>
-        {canCreate("settings") && (
-          <AdminButton onClick={() => navigate("/settings/users/create")} iconLeft={<Plus size={18} />}>
-            Add New User
-          </AdminButton>
-        )}
-      </div>
+      <PageHeader
+        title="User Management"
+        subtitle="Staff accounts, their roles, branch and status."
+        actions={
+          <>
+            {canCreate("settings") && (
+              <AdminButton onClick={() => navigate("/settings/users/create")} iconLeft={<Plus size={18} />}>
+                Add New User
+              </AdminButton>
+            )}
+          </>
+        }
+      />
 
       <AdminTextField
         label="Search Users"

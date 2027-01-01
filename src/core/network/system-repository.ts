@@ -16,6 +16,16 @@ export interface SystemHealth {
   criticalTriggerCodes: string[];
 }
 
+export interface SystemAlert {
+  systemAlertId: number;
+  alertType: string;
+  severity: string;
+  message: string;
+  relatedEntityName: string;
+  relatedEntityId: string;
+  createdDateUtc: string;
+}
+
 export interface DevicePermission {
   id: string;
   name: string;
@@ -43,6 +53,7 @@ export interface OfflineSubmission {
 
 export interface SystemRepository {
   getSystemHealth(): Promise<SystemHealth>;
+  getOpenAlerts(pageNumber: number, pageSize: number): Promise<SystemAlert[]>;
   getPermissions(): Promise<DevicePermission[]>;
   getOfflineQueue(): Promise<OfflineSubmission[]>;
   syncSubmission(id: string): Promise<OfflineSubmission | null>;
@@ -102,6 +113,9 @@ export class MockSystemRepository implements SystemRepository {
     return { status: 'healthy', openAlertCount: 0, pendingOfflineSyncCount: 0, pendingWebhookRetryCount: 0, enabledFeatureFlagCount: 0, criticalTriggerCodes: [] };
   }
 
+  async getOpenAlerts(): Promise<SystemAlert[]> {
+    return [];
+  }
   async getPermissions(): Promise<DevicePermission[]> {
     return [
       { id: 'loc', name: 'Location', description: 'Required for GPS check-in and route optimization', status: 'granted', isRequired: true },
@@ -152,6 +166,10 @@ export class MockSystemRepository implements SystemRepository {
 export class LiveSystemRepository implements SystemRepository {
   async getSystemHealth(): Promise<SystemHealth> {
     const response = await apiClient.get<SystemHealth>('/api/system-health');
+    return response.data;
+  }
+  async getOpenAlerts(pageNumber: number, pageSize: number): Promise<SystemAlert[]> {
+    const response = await apiClient.get<SystemAlert[]>('/api/system-health/alerts', { params: { pageNumber, pageSize } });
     return response.data;
   }
 

@@ -6,7 +6,7 @@
 import { useRBAC } from "@/core/auth/RBACProvider"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { BackLink } from "./BackLink"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { Building2, Edit2, MapPin, Search, Users, Wrench, Map as MapIcon } from "lucide-react"
 import { toast } from "sonner"
 import { branchRepository, Branch } from "@/core/network/branch-repository"
@@ -81,19 +81,23 @@ export default function BranchDetailScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <BackLink label="Branches" onClick={() => navigate("/settings/branches")} />
-        {allows("user.update") && (
-          <AdminButton
-            variant="secondary"
-            size="sm"
-            onClick={() => navigate(`/settings/branches/${branch.id}/edit`)}
-            iconLeft={<Edit2 size={16} />}
-          >
-            Edit Branch
-          </AdminButton>
-        )}
-      </div>
+      <PageHeader
+        onBack={() => navigate("/settings/branches")}
+        title={branch.name}
+        subtitle={`${branch.address}, ${branch.city}`}
+        actions={
+          allows("user.update") && (
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate(`/settings/branches/${branch.id}/edit`)}
+              iconLeft={<Edit2 size={16} />}
+            >
+              Edit Branch
+            </AdminButton>
+          )
+        }
+      />
 
       <div className="flex flex-col gap-8 lg:flex-row">
         <div className="flex-1 space-y-6">
@@ -103,7 +107,6 @@ export default function BranchDetailScreen() {
             </div>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-3xl font-bold text-brand-navy">{branch.name}</h1>
                 <StatusBadge status={branch.isActive ? "completed" : "closed"}>
                   {branch.isActive ? "active" : "inactive"}
                 </StatusBadge>
@@ -111,10 +114,6 @@ export default function BranchDetailScreen() {
                   Branch ID: {branch.id}
                 </div>
               </div>
-              <p className="flex items-center gap-2 text-brand-muted">
-                <MapPin size={16} />
-                {branch.address}, {branch.city}
-              </p>
               <div className="flex flex-wrap gap-4">
                 <div className="flex items-center gap-2 rounded-lg border border-brand-navy/10 bg-brand-navy/5 px-4 py-2">
                   <Users size={16} className="text-brand-gold" />
@@ -206,7 +205,7 @@ export default function BranchDetailScreen() {
               <p className="mb-4 text-center text-xs text-brand-muted">
                 Zone mapping controls assignment reach, search filters, and branch-level service visibility.
               </p>
-              <AdminButton variant="outline" fullWidth size="sm" className="border-brand-navy/10">
+              <AdminButton variant="outline" fullWidth size="sm" className="border-brand-navy/10" onClick={() => navigate("/settings/master/zones")}>
                 Manage All Zones
               </AdminButton>
             </div>

@@ -97,6 +97,8 @@ export interface InventoryRepository {
   getLowStockAlerts(): Promise<Part[]>;
   getSuppliers(): Promise<Supplier[]>;
   addSupplier(supplier: Partial<Supplier>): Promise<Supplier>;
+  updateSupplier(id: string, supplier: Partial<Supplier>): Promise<Supplier>;
+  deleteSupplier(id: string): Promise<void>;
   getInventoryStats(): Promise<any>;
 }
 
@@ -342,6 +344,18 @@ export class MockInventoryRepository implements InventoryRepository {
     return nextSupplier;
   }
 
+  async updateSupplier(id: string, supplier: Partial<Supplier>) {
+    const current = this.suppliers.find((item) => item.id === id);
+    if (!current) {
+      throw new Error('Supplier not found');
+    }
+    return Object.assign(current, supplier);
+  }
+
+  async deleteSupplier(id: string) {
+    this.suppliers = this.suppliers.filter((item) => item.id !== id);
+  }
+
   async getInventoryStats() {
     return {
       totalSKUs: this.parts.length,
@@ -394,8 +408,11 @@ export class LiveInventoryRepository implements InventoryRepository {
   }
 
   async getStockMovements(filters: any) {
-    const response = await apiClient.get<StockMovement[]>('/api/inventory/stock-movements', { params: filters });
-    return response.data;
+    const response = await apiClient.get<(StockMovement & { signedQuantity?: number })[]>('/api/inventory/stock-movements', { params: filters });
+    // an adjustment that took stock away is shown with a minus sign
+    return response.data.map((move) =>
+      move.type === 'ADJ' && (move.signedQuantity ?? 0) < 0 ? { ...move, quantity: move.signedQuantity as number } : move,
+    );
   }
 
   async adjustStock(partId: string, quantity: number, reason: string) {
@@ -434,6 +451,15 @@ export class LiveInventoryRepository implements InventoryRepository {
   async addSupplier(supplier: Partial<Supplier>) {
     const response = await apiClient.post<Supplier>('/api/inventory/suppliers', supplier);
     return response.data;
+  }
+
+  async updateSupplier(id: string, supplier: Partial<Supplier>) {
+    const response = await apiClient.put<Supplier>(`/api/inventory/suppliers/${id}`, supplier);
+    return response.data;
+  }
+
+  async deleteSupplier(id: string) {
+    await apiClient.delete(`/api/inventory/suppliers/${id}`);
   }
 
   async getInventoryStats() {

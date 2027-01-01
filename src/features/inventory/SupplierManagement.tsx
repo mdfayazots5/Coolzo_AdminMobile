@@ -11,14 +11,14 @@ import { Building2, Mail, Phone, Plus, Search } from "lucide-react";
 import { AdminButton } from "@/components/shared/AdminButton";
 import { toast } from "sonner";
 import { EmptyState, Pager, Req, usePaged } from "@/features/billing/shared";
+import { PageHeader } from "@/components/shared/PageHeader";
 
+// lead time and payment terms are not stored by the server yet, so they are not asked for
 const emptySupplier = {
   name: "",
   contactPerson: "",
   phone: "",
   email: "",
-  leadTimeDays: "",
-  paymentTerms: "",
 };
 
 export default function SupplierManagement() {
@@ -27,6 +27,8 @@ export default function SupplierManagement() {
   const [search, setSearch] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(true);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [editingId, setEditingId] = React.useState("");
+  const [removingId, setRemovingId] = React.useState("");
 
   React.useEffect(() => {
     const fetchSuppliers = async () => {
@@ -49,7 +51,19 @@ export default function SupplierManagement() {
   );
   const paged = usePaged<Supplier>(filtered, 10);
 
-  const handleCreate = async () => {
+  const closeEdit = () => {
+    setEditingId("");
+    setDraft(emptySupplier);
+  };
+
+  const startEdit = (supplier: Supplier) => {
+    setEditingId(supplier.id);
+    setRemovingId("");
+    setDraft({ name: supplier.name, contactPerson: supplier.contactPerson, phone: supplier.phone, email: supplier.email });
+    document.getElementById("supplier-form")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleSave = async () => {
     if (!draft.name.trim() || !draft.contactPerson.trim()) {
       toast.error("Enter the supplier name and contact person");
       return;
@@ -57,14 +71,33 @@ export default function SupplierManagement() {
 
     try {
       setIsSubmitting(true);
-      const nextSupplier = await inventoryRepository.addSupplier({ ...draft, leadTimeDays: Number(draft.leadTimeDays) || 0 });
-      setSuppliers((current) => [...current, nextSupplier]);
-      setDraft(emptySupplier);
-      toast.success("Supplier added");
+      if (editingId) {
+        const saved = await inventoryRepository.updateSupplier(editingId, draft);
+        setSuppliers((current) => current.map((item) => (item.id === editingId ? saved : item)));
+        toast.success("Supplier updated");
+      } else {
+        const saved = await inventoryRepository.addSupplier(draft);
+        setSuppliers((current) => [...current, saved]);
+        toast.success("Supplier added");
+      }
+      closeEdit();
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || error?.message || "Failed to add supplier");
+      toast.error(error?.response?.data?.message || error?.message || "Failed to save supplier");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleRemove = async (id: string) => {
+    try {
+      await inventoryRepository.deleteSupplier(id);
+      setSuppliers((current) => current.filter((item) => item.id !== id));
+      if (id === editingId) closeEdit();
+      toast.success("Supplier removed");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Failed to remove supplier");
+    } finally {
+      setRemovingId("");
     }
   };
 
@@ -89,10 +122,7 @@ export default function SupplierManagement() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Supplier Management</h1>
-        <p className="text-sm text-brand-muted">Supplier contacts, lead times and payment terms</p>
-      </div>
+      <PageHeader title="Supplier Management" subtitle="Who you buy parts from and how to reach them" />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.3fr_0.9fr]">
         <AdminCard className="min-w-0 p-4 sm:p-6">
@@ -121,30 +151,37 @@ export default function SupplierManagement() {
                   {supplier.phone && <span className="flex items-center gap-1"><Phone size={12} /> {supplier.phone}</span>}
                   {supplier.email && <span className="flex min-w-0 items-center gap-1"><Mail size={12} className="shrink-0" /> {supplier.email}</span>}
                 </div>
-                <p className="mt-1 text-xs text-brand-navy">
-                  Lead time: {supplier.leadTimeDays > 0 ? `${supplier.leadTimeDays} day${supplier.leadTimeDays === 1 ? "" : "s"}` : "not set"} · Payment terms: {supplier.paymentTerms || "not set"}
-                </p>
+                {removingId === supplier.id ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-brand-navy">Remove this supplier?</span>
+                    <AdminButton size="sm" className="min-h-11" onClick={() => void handleRemove(supplier.id)}>Yes, remove</AdminButton>
+                    <AdminButton size="sm" className="min-h-11" variant="outline" onClick={() => setRemovingId("")}>Keep</AdminButton>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex gap-2">
+                    <AdminButton size="sm" className="min-h-11" variant="outline" onClick={() => startEdit(supplier)}>Edit</AdminButton>
+                    <AdminButton size="sm" className="min-h-11" variant="outline" onClick={() => setRemovingId(supplier.id)}>Remove</AdminButton>
+                  </div>
+                )}
               </div>
             ))}
           </div>
           {filtered.length > 0 && <Pager {...paged} noun="supplier" />}
         </AdminCard>
 
-        <AdminCard className="p-4 sm:p-6">
-          <SectionHeader title="Add Supplier" icon={<Plus size={18} />} />
+        <AdminCard id="supplier-form" className="p-4 sm:p-6">
+          <SectionHeader title={editingId ? "Edit Supplier" : "Add Supplier"} icon={<Plus size={18} />} />
           <div className="mt-4 space-y-4">
             {field("Supplier name", "name", { maxLength: 128, required: true })}
             {field("Contact person", "contactPerson", { maxLength: 128, required: true })}
             {field("Phone", "phone", { type: "tel" })}
             {field("Email", "email", { type: "email" })}
-            <div className="grid grid-cols-2 items-end gap-4">
-              {field("Lead time (days)", "leadTimeDays", { type: "number", min: 0, placeholder: "e.g. 5" })}
-              {field("Payment terms", "paymentTerms", { maxLength: 128, placeholder: "e.g. 30 days" })}
-            </div>
-            <p className="text-xs text-brand-muted">Lead time is the days from order to delivery. Payment terms are when you pay.</p>
-            <AdminButton className="w-full" onClick={handleCreate} disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : "Save Supplier"}
+            <AdminButton className="w-full" onClick={handleSave} disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : editingId ? "Save Changes" : "Save Supplier"}
             </AdminButton>
+            {editingId && (
+              <AdminButton className="w-full" variant="outline" onClick={closeEdit}>Cancel</AdminButton>
+            )}
           </div>
         </AdminCard>
       </div>

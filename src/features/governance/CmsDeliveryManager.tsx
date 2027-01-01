@@ -8,6 +8,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { Copy, FileText, Image as ImageIcon, Palette, Plus, RefreshCw, Rocket, Save, Upload } from "lucide-react";
 import { AdminCard } from "@/components/shared/Cards";
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton";
 import { InlineLoader } from "@/components/shared/Layout";
 import ImageCropModal, { type CroppedImage } from "@/components/shared/ImageCropModal";
@@ -415,25 +416,23 @@ export default function CmsDeliveryManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Web Portal CMS</h1>
-          <p className="text-sm text-brand-muted">
-            Theme, screen images, and one-click publish to the public website. Changes go live only when you Publish.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {manifest ? (
-            <span className="rounded-[8px] bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700">
-              Live: v{manifest.version}
-            </span>
-          ) : (
-            <span className="rounded-[8px] bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">
-              Not published yet
-            </span>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Web Portal CMS"
+        subtitle="Theme, screen images, and one-click publish to the public website. Changes go live only when you Publish."
+        actions={
+          <>
+            {manifest ? (
+              <span className="rounded-[8px] bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700">
+                Live: v{manifest.version}
+              </span>
+            ) : (
+              <span className="rounded-[8px] bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">
+                Not published yet
+              </span>
+            )}
+          </>
+        }
+      />
 
       <div className="flex flex-wrap gap-2">
         {tabs.map((item) => (

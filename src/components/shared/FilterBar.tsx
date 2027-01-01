@@ -9,7 +9,7 @@ import { Search, Filter, X } from "lucide-react"
 
 interface FilterBarProps {
   onSearch: (query: string) => void;
-  onFilter: () => void;
+  onFilter?: () => void;
   placeholder?: string;
   className?: string;
 }
@@ -43,13 +43,15 @@ export function FilterBar({ onSearch, onFilter, placeholder = "Search...", class
           </button>
         )}
       </div>
-      <button 
-        onClick={onFilter}
-        className="p-3 bg-brand-navy/5 border border-brand-navy/10 rounded-xl text-brand-navy hover:bg-brand-navy/10 transition-all flex items-center gap-2"
-      >
-        <Filter size={18} />
-        <span className="text-xs font-bold uppercase tracking-widest hidden md:inline">Filters</span>
-      </button>
+      {onFilter && (
+        <button
+          onClick={onFilter}
+          className="p-3 bg-brand-navy/5 border border-brand-navy/10 rounded-xl text-brand-navy hover:bg-brand-navy/10 transition-all flex items-center gap-2"
+        >
+          <Filter size={18} />
+          <span className="text-xs font-bold uppercase tracking-widest hidden md:inline">Filters</span>
+        </button>
+      )}
     </div>
   )
 }

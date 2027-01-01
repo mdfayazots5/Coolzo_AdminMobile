@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository, PartsRequest } from "@/core/network/inventory-repository"
 import { 
@@ -59,12 +60,10 @@ export default function PartsRequestQueue() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Parts Requests Queue</h1>
-          <p className="text-sm text-brand-muted">Process technician requests for spare parts and consumables</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Parts Requests Queue"
+        subtitle="Process technician requests for spare parts and consumables"
+      />
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">

@@ -40,6 +40,7 @@ export interface AuthRepository {
   refreshToken(accessToken: string, refreshToken: string): Promise<AuthResponse>;
   forgotPassword(email: string): Promise<void>;
   resetPassword(token: string, password: string): Promise<void>;
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
   logout(refreshToken: string): Promise<void>;
   forceLogout(userId: string): Promise<void>;
   getUserProfile(options?: { skipAuthRefresh?: boolean }): Promise<UserProfile>;
@@ -109,6 +110,10 @@ export class MockAuthRepository implements AuthRepository {
 
   async resetPassword(_token: string, _password: string): Promise<void> {
     await new Promise(resolve => setTimeout(resolve, 800));
+  }
+
+  async changePassword(_currentPassword: string, _newPassword: string): Promise<void> {
+    await new Promise(resolve => setTimeout(resolve, 500));
   }
 
   async logout(_refreshToken: string): Promise<void> {
@@ -190,6 +195,10 @@ export class LiveAuthRepository implements AuthRepository {
 
   async resetPassword(token: string, password: string): Promise<void> {
     await apiClient.post('/api/auth/reset-password', { token, password });
+  }
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await apiClient.post('/api/auth/staff/change-password', { currentPassword, newPassword });
   }
 
   async logout(refreshToken: string): Promise<void> {

@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader } from "@/components/shared/Layout"
 import { governanceRepository, AuditLog } from "@/core/network/governance-repository"
@@ -121,10 +122,10 @@ export default function AuditLogs() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Audit Log</h1>
-        <p className="text-sm text-brand-muted">Who did what, newest first.</p>
-      </div>
+      <PageHeader
+        title="Audit Log"
+        subtitle="Who did what, newest first."
+      />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <label className="relative col-span-2 lg:col-span-1 text-xs font-medium text-brand-muted">

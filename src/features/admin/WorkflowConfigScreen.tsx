@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -493,12 +494,10 @@ export default function WorkflowConfigScreen() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Workflow Rules</h1>
-        <p className="text-sm text-brand-muted">
-          Job statuses, urgency, skills, time targets and who is told when a job is late.
-        </p>
-      </div>
+      <PageHeader
+        title="Workflow Rules"
+        subtitle="Job statuses, urgency, skills, time targets and who is told when a job is late."
+      />
 
       <SectionTabs tabs={[...TABS]} value={tab} onChange={setTab} />
 

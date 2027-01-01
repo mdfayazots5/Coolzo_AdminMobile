@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { roleRepository, Role } from "@/core/network/role-repository"
 import { Shield, Plus, Users, ChevronRight, Lock } from "lucide-react"
@@ -44,20 +45,22 @@ export default function RoleManagementListScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Role Management</h1>
-          <p className="text-sm text-brand-muted">What each role can see and do.</p>
-        </div>
-        {canCreate("settings") && (
-          <AdminButton
-            onClick={() => navigate('/settings/roles/create')}
-            iconLeft={<Plus size={18} />}
-          >
-            Create Custom Role
-          </AdminButton>
-        )}
-      </div>
+      <PageHeader
+        title="Role Management"
+        subtitle="What each role can see and do."
+        actions={
+          <>
+            {canCreate("settings") && (
+              <AdminButton
+                onClick={() => navigate('/settings/roles/create')}
+                iconLeft={<Plus size={18} />}
+              >
+                Create Custom Role
+              </AdminButton>
+            )}
+          </>
+        }
+      />
 
       <input
         type="search"

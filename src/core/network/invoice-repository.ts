@@ -46,10 +46,32 @@ export interface PaymentRecord {
 
 export interface CreditNoteRecord {
   id: string;
+  number: string;
   amount: number;
+  taxableAmount: number;
+  taxAmount: number;
   reason: string;
   createdAt: string;
-  status: "pending_approval" | "issued";
+  issuedBy: string;
+}
+
+/** One change to an issued invoice; the totals are what it was before and after. */
+export interface InvoiceRevision {
+  id: string;
+  versionNumber: number;
+  changeType: string;
+  reason: string;
+  previousTotal: number;
+  newTotal: number;
+  changedBy: string;
+  changedAt: string;
+}
+
+export interface InvoiceEditLine {
+  lineType: "service" | "part" | "visitFee";
+  lineDescription: string;
+  quantity: number;
+  unitPrice: number;
 }
 
 export interface InvoiceVersionEntry {
@@ -87,6 +109,9 @@ export interface Invoice {
   notes?: string;
   version: number;
   isBadDebt?: boolean;
+  mobileNumber?: string;
+  taxPercentage?: number;
+  creditedAmount?: number;
 }
 
 export interface ARAgingBucket {
@@ -119,10 +144,19 @@ export interface InvoiceListFilters {
   customerId?: string;
 }
 
-export interface ManualDiscountRequest {
-  code?: string;
-  amount?: number;
+/** The amount is before GST. */
+export interface InvoiceAmountRequest {
+  amount: number;
   reason: string;
+}
+
+export interface ManualInvoiceRequest {
+  serviceRequestId: number;
+  customerId: number;
+  lines: { lineType: "service" | "part" | "visitFee"; lineDescription: string; quantity: number; unitPrice: number }[];
+  discountAmount: number;
+  taxPercentage: number;
+  remarks?: string;
 }
 
 export interface MarkInvoicePaidRequest {
@@ -143,12 +177,12 @@ export interface InvoiceRepository {
   getInvoiceById(id: string): Promise<Invoice | null>;
   downloadInvoicePdf(id: string): Promise<{ blob: Blob; fileName: string }>;
   createInvoice(invoice: Partial<Invoice>): Promise<Invoice>;
-  updateInvoice(id: string, data: Partial<Invoice>, changeReason: string): Promise<Invoice>;
-  sendInvoice(id: string): Promise<Invoice>;
-  applyDiscount(id: string, discount: ManualDiscountRequest): Promise<Invoice>;
-  issueCreditNote(id: string, payload: { amount: number; reason: string }): Promise<Invoice>;
+  createManualInvoice(request: ManualInvoiceRequest): Promise<Invoice>;
+  editInvoice(id: string, lines: InvoiceEditLine[], reason: string): Promise<Invoice>;
+  applyDiscount(id: string, discount: InvoiceAmountRequest): Promise<Invoice>;
+  issueCreditNote(id: string, payload: InvoiceAmountRequest): Promise<Invoice>;
   markAsPaid(id: string, payment: MarkInvoicePaidRequest): Promise<Invoice>;
-  getVersionHistory(id: string): Promise<InvoiceVersionEntry[]>;
+  getVersionHistory(id: string): Promise<InvoiceRevision[]>;
   getAccountsReceivableDashboard(): Promise<AccountsReceivableDashboard>;
   sendPaymentReminder(id: string): Promise<void>;
   bulkExportInvoices(request: ExportInvoicesRequest): Promise<{ downloadUrl: string }>;
@@ -227,6 +261,30 @@ interface BackendInvoiceDetail {
   lines: BackendInvoiceLineItem[];
   payments: BackendPaymentRecord[];
   billingHistory: BackendInvoiceVersionEntry[];
+  creditedAmount?: number;
+  creditNotes?: BackendCreditNote[];
+}
+
+interface BackendCreditNote {
+  creditNoteId: number;
+  creditNoteNumber: string;
+  taxableAmount: number;
+  taxAmount: number;
+  totalAmount: number;
+  reason: string;
+  issuedOnUtc: string;
+  issuedBy: string;
+}
+
+interface BackendInvoiceRevision {
+  invoiceVersionId: number;
+  versionNumber: number;
+  changeType: string;
+  reason: string;
+  previousGrandTotalAmount: number;
+  newGrandTotalAmount: number;
+  changedBy: string;
+  changedOnUtc: string;
 }
 
 const normalizeInvoiceStatus = (status?: string | null): InvoiceStatus => {
@@ -362,7 +420,19 @@ const mapBackendInvoiceDetail = (invoice: BackendInvoiceDetail): Invoice => {
     amountPaid: Number(invoice.paidAmount),
     balanceDue: Number(invoice.balanceAmount),
     paymentHistory,
-    creditNotes: [],
+    creditNotes: (invoice.creditNotes ?? []).map((note) => ({
+      id: String(note.creditNoteId),
+      number: note.creditNoteNumber,
+      amount: Number(note.totalAmount),
+      taxableAmount: Number(note.taxableAmount),
+      taxAmount: Number(note.taxAmount),
+      reason: note.reason,
+      createdAt: note.issuedOnUtc,
+      issuedBy: note.issuedBy,
+    })),
+    mobileNumber: invoice.mobileNumber,
+    taxPercentage: Number(invoice.taxPercentage),
+    creditedAmount: Number(invoice.creditedAmount ?? 0),
     versionHistory,
     version: Math.max(versionHistory.length, 1),
     isBadDebt: status === "bad_debt",
@@ -611,67 +681,46 @@ export class MockInvoiceRepository implements InvoiceRepository {
     return cloneInvoice(nextInvoice);
   }
 
-  async updateInvoice(id: string, data: Partial<Invoice>, changeReason: string) {
-    await this.wait();
-    const current = this.requireInvoice(id);
-
-    const nextVersion = current.version + 1;
-    const updated = withDerivedAmounts({
-      ...current,
-      ...data,
-      items: data.items ? data.items.map((item) => ({ ...item })) : current.items,
-      version: nextVersion,
-      versionHistory: [
-        {
-          id: `ver-${Date.now()}`,
-          version: nextVersion,
-          changeReason,
-          changedBy: "Admin",
-          changedAt: new Date().toISOString(),
-          summary: "Invoice values updated before settlement.",
-        },
-        ...current.versionHistory,
-      ],
-    });
-
-    Object.assign(current, updated);
-    return cloneInvoice(updated);
+  async createManualInvoice(request: ManualInvoiceRequest) {
+    return this.createInvoice({ customerId: String(request.customerId), notes: request.remarks });
   }
 
-  async sendInvoice(id: string) {
+  async editInvoice(id: string, lines: InvoiceEditLine[], _reason: string) {
     await this.wait();
     const current = this.requireInvoice(id);
-    current.status = current.amountPaid > 0 ? "partially_paid" : "sent";
+    current.items = lines.map((line, index) => ({
+      id: `${id}-${index}`,
+      description: line.lineDescription,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      total: line.quantity * line.unitPrice,
+      type: line.lineType === "part" ? "part" : "service",
+    }));
+    current.subtotal = current.items.reduce((sum, item) => sum + item.total, 0);
+    current.netPayable = current.subtotal - current.discountTotal + current.taxTotal;
     return cloneInvoice(withDerivedAmounts(current));
   }
 
-  async applyDiscount(id: string, discount: ManualDiscountRequest) {
+  async applyDiscount(id: string, discount: InvoiceAmountRequest) {
     await this.wait();
     const current = this.requireInvoice(id);
-    const discountAmount = discount.amount ?? 0;
-    current.discountTotal = discountAmount;
-    current.netPayable = current.subtotal - discountAmount + current.taxTotal;
-    current.version += 1;
-    current.versionHistory.unshift({
-      id: `ver-${Date.now()}`,
-      version: current.version,
-      changeReason: discount.reason,
-      changedBy: discount.amount && discount.amount > 1000 ? "Finance Manager" : "Billing Executive",
-      changedAt: new Date().toISOString(),
-      summary: discount.code ? `Discount ${discount.code} applied.` : "Manual discount applied.",
-    });
+    current.discountTotal = discount.amount;
+    current.netPayable = current.subtotal - discount.amount + current.taxTotal;
     return cloneInvoice(withDerivedAmounts(current));
   }
 
-  async issueCreditNote(id: string, payload: { amount: number; reason: string }) {
+  async issueCreditNote(id: string, payload: InvoiceAmountRequest) {
     await this.wait();
     const current = this.requireInvoice(id);
     current.creditNotes.unshift({
       id: `cn-${Date.now()}`,
+      number: `CN-${current.creditNotes.length + 1}`,
       amount: payload.amount,
+      taxableAmount: payload.amount,
+      taxAmount: 0,
       reason: payload.reason,
       createdAt: new Date().toISOString(),
-      status: "issued",
+      issuedBy: "Admin",
     });
     return cloneInvoice(withDerivedAmounts(current));
   }
@@ -690,9 +739,9 @@ export class MockInvoiceRepository implements InvoiceRepository {
     return cloneInvoice(withDerivedAmounts(current));
   }
 
-  async getVersionHistory(id: string) {
+  async getVersionHistory(_id: string): Promise<InvoiceRevision[]> {
     await this.wait();
-    return this.requireInvoice(id).versionHistory.map((version) => ({ ...version }));
+    return [];
   }
 
   async getAccountsReceivableDashboard(): Promise<AccountsReceivableDashboard> {
@@ -798,27 +847,24 @@ export class LiveInvoiceRepository implements InvoiceRepository {
     return response.data;
   }
 
-  async updateInvoice(id: string, data: Partial<Invoice>, changeReason: string) {
-    const response = await apiClient.put<Invoice>(`/api/invoices/${id}`, {
-      ...data,
-      changeReason,
-    });
-    return response.data;
+  async createManualInvoice(request: ManualInvoiceRequest) {
+    const response = await apiClient.post<BackendInvoiceDetail>("/api/invoices", request);
+    return mapBackendInvoiceDetail(response.data);
   }
 
-  async sendInvoice(id: string) {
-    const response = await apiClient.patch<Invoice>(`/api/invoices/${id}/send`);
-    return response.data;
+  async editInvoice(id: string, lines: InvoiceEditLine[], reason: string) {
+    const response = await apiClient.put<BackendInvoiceDetail>(`/api/invoices/${id}`, { lines, reason });
+    return mapBackendInvoiceDetail(response.data);
   }
 
-  async applyDiscount(id: string, discount: ManualDiscountRequest) {
-    const response = await apiClient.patch<Invoice>(`/api/invoices/${id}/apply-discount`, discount);
-    return response.data;
+  async applyDiscount(id: string, discount: InvoiceAmountRequest) {
+    const response = await apiClient.patch<BackendInvoiceDetail>(`/api/invoices/${id}/apply-discount`, discount);
+    return mapBackendInvoiceDetail(response.data);
   }
 
-  async issueCreditNote(id: string, payload: { amount: number; reason: string }) {
-    const response = await apiClient.post<Invoice>(`/api/invoices/${id}/credit-note`, payload);
-    return response.data;
+  async issueCreditNote(id: string, payload: InvoiceAmountRequest) {
+    const response = await apiClient.post<BackendInvoiceDetail>(`/api/invoices/${id}/credit-note`, payload);
+    return mapBackendInvoiceDetail(response.data);
   }
 
   async markAsPaid(id: string, payment: MarkInvoicePaidRequest) {
@@ -834,8 +880,17 @@ export class LiveInvoiceRepository implements InvoiceRepository {
   }
 
   async getVersionHistory(id: string) {
-    const response = await apiClient.get<InvoiceVersionEntry[]>(`/api/invoices/${id}/version-history`);
-    return response.data;
+    const response = await apiClient.get<BackendInvoiceRevision[]>(`/api/invoices/${id}/version-history`);
+    return response.data.map((entry) => ({
+      id: String(entry.invoiceVersionId),
+      versionNumber: entry.versionNumber,
+      changeType: entry.changeType,
+      reason: entry.reason,
+      previousTotal: Number(entry.previousGrandTotalAmount),
+      newTotal: Number(entry.newGrandTotalAmount),
+      changedBy: entry.changedBy,
+      changedAt: entry.changedOnUtc,
+    }));
   }
 
   async getAccountsReceivableDashboard() {

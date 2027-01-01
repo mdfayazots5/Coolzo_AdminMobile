@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository, PurchaseOrder, POStatus } from "@/core/network/inventory-repository"
 import { 
@@ -56,15 +57,13 @@ export default function PurchaseOrderList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Purchase Orders</h1>
-          <p className="text-sm text-brand-muted">Manage supplier orders and incoming inventory</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        title="Purchase Orders"
+        subtitle="Manage supplier orders and incoming inventory"
+        actions={
           <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/inventory/orders/new')}>Create New PO</AdminButton>
-        </div>
-      </div>
+        }
+      />
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">

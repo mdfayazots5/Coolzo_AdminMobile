@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { systemRepository, DevicePermission } from "@/core/network/system-repository"
 import { Shield, MapPin, Camera, Bell, Database } from "lucide-react"
@@ -50,10 +51,10 @@ export default function PermissionsSettings() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">App Permissions</h1>
-        <p className="text-sm text-brand-muted">What this browser lets Coolzo use.</p>
-      </div>
+      <PageHeader
+        title="App Permissions"
+        subtitle="What this browser lets Coolzo use."
+      />
 
       {permissions.map((perm) => (
         <AdminCard key={perm.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">

@@ -293,7 +293,7 @@ function TechnicianRow({ technician, onClick }: { key?: string; technician: Tech
           </StatusBadge>
         </div>
         <p className="truncate text-xs text-brand-muted">
-          {zoneSummary(technician.zones)} ·{technician.todayJobCount} job{technician.todayJobCount === 1 ? "" : "s"} today
+          {zoneSummary(technician.zones)}{" · "}{technician.todayJobCount} assigned today
         </p>
         <p className="flex flex-wrap items-center gap-x-3 text-xs">
           <span className="flex items-center gap-1 text-brand-navy">

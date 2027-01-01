@@ -31,7 +31,8 @@ export default function UpdatePromptScreen() {
 
           <div className="space-y-4">
             <AdminButton
-              fullWidth
+          onClick={() => window.location.reload()}
+          fullWidth
               iconLeft={<Download size={18} />}
               className="h-12 text-sm font-bold uppercase tracking-[0.1em]"
             >

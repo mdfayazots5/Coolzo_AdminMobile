@@ -8,6 +8,7 @@ import { useLocation } from "react-router-dom"
 import { Save } from "lucide-react"
 import { toast } from "sonner"
 import { InlineLoader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -348,10 +349,10 @@ export default function PricingConfigScreen() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Pricing, AMC and Warranty</h1>
-        <p className="text-sm text-brand-muted">Service prices, maintenance plans, payment terms and warranty.</p>
-      </div>
+      <PageHeader
+        title="Pricing, AMC and Warranty"
+        subtitle="Service prices, maintenance plans, payment terms and warranty."
+      />
 
       <SectionTabs tabs={[...TABS]} value={tab} onChange={setTab} />
 

@@ -209,7 +209,7 @@ export default function Customer360ViewScreen() {
                   variant="outline" 
                   size="sm" 
                   className="w-full mt-4"
-                  onClick={() => navigate('/amc/enroll')}
+                  onClick={() => navigate(`/amc/enroll?customerId=${customer.id}`)}
                 >
                   Offer AMC plan
                 </AdminButton>
@@ -233,11 +233,6 @@ export default function Customer360ViewScreen() {
                   ₹{customer.outstandingAmount}
                 </span>
               </div>
-              {customer.outstandingAmount > 0 && (
-                <AdminButton variant="outline" size="sm" className="w-full text-status-emergency border-status-emergency/20 hover:bg-status-emergency/5">
-                  Send Payment Link
-                </AdminButton>
-              )}
             </div>
           </AdminCard>
         </div>
@@ -341,8 +336,8 @@ export default function Customer360ViewScreen() {
                             <p className="text-xs font-bold text-brand-navy">{eq.lastServiceDate ? formatDate(eq.lastServiceDate) : 'Never'}</p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <AdminButton variant="outline" size="sm">History</AdminButton>
-                            <AdminButton size="sm">Book</AdminButton>
+                            <AdminButton variant="outline" size="sm" onClick={() => navigate(`/equipment/${eq.id}`)}>History</AdminButton>
+                            <AdminButton size="sm" onClick={() => navigate(`/service-requests/create?customerId=${customer.id}`)}>Book</AdminButton>
                           </div>
                         </div>
                       </AdminCard>
@@ -415,7 +410,7 @@ export default function Customer360ViewScreen() {
                               </StatusBadge>
                             </td>
                             <td className="p-4 text-right">
-                              <button className="p-2 hover:bg-brand-navy/5 rounded-lg text-brand-muted hover:text-brand-navy">
+                              <button aria-label="Open invoice" onClick={() => navigate(`/billing/invoices/${inv.id}`)} className="p-2 hover:bg-brand-navy/5 rounded-lg text-brand-muted hover:text-brand-navy">
                                 <ExternalLink size={14} />
                               </button>
                             </td>

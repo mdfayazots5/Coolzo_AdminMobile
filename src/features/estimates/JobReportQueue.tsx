@@ -20,6 +20,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn, formatDateTime } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
+import { ReviewBadge } from "./JobReportDetail"
 import { Pager, usePaged } from "@/features/billing/shared"
 
 export default function JobReportQueue() {
@@ -110,8 +111,9 @@ function ReportCard({ report, onClick }: { report: JobReport, onClick: () => voi
             <ClipboardCheck size={24} />
           </div>
           <div>
-            <div className="flex items-center gap-3 mb-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
               <h3 className="whitespace-nowrap text-sm font-bold text-brand-navy sm:text-base">{report.srNumber}</h3>
+              <ReviewBadge status={report.status} />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-brand-muted">
               <span className="font-bold text-brand-navy">{report.serviceType}</span>

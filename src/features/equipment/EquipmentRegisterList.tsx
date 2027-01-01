@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { equipmentRepository, Equipment } from "@/core/network/equipment-repository"
 import { Wrench, Search, Plus, ChevronRight } from "lucide-react"
@@ -12,6 +13,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { cn, formatDate } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
 import { EmptyState, Pager, usePaged } from "@/features/billing/shared"
+import { EquipmentFormDialog } from "./EquipmentFormDialog"
 
 /** Brand and model together, without a doubled "AC AC". */
 export const unitName = (eq: Equipment) =>
@@ -30,6 +32,7 @@ export default function EquipmentRegisterList() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [searchTerm, setSearchTerm] = React.useState("")
   const [filter, setFilter] = React.useState<UnitFilter>("all")
+  const [isRegistering, setIsRegistering] = React.useState(false)
 
   React.useEffect(() => {
     const fetchEquipment = async () => {
@@ -58,13 +61,13 @@ export default function EquipmentRegisterList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Equipment Register</h1>
-          <p className="text-sm text-brand-muted">Every AC unit serviced by the company</p>
-        </div>
-        <AdminButton icon={<Plus size={18} />}>Register Equipment</AdminButton>
-      </div>
+      <PageHeader
+        title="Equipment Register"
+        subtitle="Every AC unit serviced by the company"
+        actions={
+          <AdminButton icon={<Plus size={18} />} onClick={() => setIsRegistering(true)}>Register Equipment</AdminButton>
+        }
+      />
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">
@@ -141,6 +144,8 @@ export default function EquipmentRegisterList() {
           <Pager {...paged} noun="unit" />
         </AdminCard>
       )}
+
+      {isRegistering && <EquipmentFormDialog onClose={() => setIsRegistering(false)} onSaved={(id) => navigate(`/equipment/${id}`)} />}
     </div>
   )
 }

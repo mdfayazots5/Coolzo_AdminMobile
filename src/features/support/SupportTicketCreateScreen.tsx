@@ -5,9 +5,10 @@
 
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
-import { ChevronLeft, MessageSquare, Send } from "lucide-react"
+import { MessageSquare, Send } from "lucide-react"
 import { toast } from "sonner"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { SupportLookupItem, supportRepository } from "@/core/network/support-repository"
@@ -81,15 +82,11 @@ export default function SupportTicketCreateScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <button onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
-          <ChevronLeft size={20} className="text-brand-navy" />
-        </button>
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Create Support Ticket</h1>
-          <p className="text-sm text-brand-muted">Record a customer complaint</p>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title="Create Support Ticket"
+        subtitle="Record a customer complaint"
+      />
 
       <AdminCard className="p-8">
         <SectionHeader title="Ticket Details" icon={<MessageSquare size={18} />} />

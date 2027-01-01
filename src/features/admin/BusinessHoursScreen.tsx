@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -296,10 +297,10 @@ export default function BusinessHoursScreen() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Hours, Slots and Holidays</h1>
-        <p className="text-sm text-brand-muted">When you work and when customers can book.</p>
-      </div>
+      <PageHeader
+        title="Hours, Slots and Holidays"
+        subtitle="When you work and when customers can book."
+      />
 
       <SectionTabs tabs={[...TABS]} value={tab} onChange={setTab} />
 

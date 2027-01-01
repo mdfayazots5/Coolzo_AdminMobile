@@ -34,7 +34,6 @@ const createLineItem = (id: string): InvoiceLineItem => ({
   unitPrice: 0,
   total: 0,
   type: "service",
-  hsnSacCode: "",
 })
 
 export default function CreateManualInvoice() {
@@ -45,8 +44,7 @@ export default function CreateManualInvoice() {
   const [customer, setCustomer] = React.useState<Customer | null>(null)
   const [serviceRequestId, setServiceRequestId] = React.useState("")
   const serviceRequests = useCustomerServiceRequests(customer?.id)
-  const [customerType, setCustomerType] = React.useState<CustomerType>("individual")
-  const [dueDate, setDueDate] = React.useState("")
+  const [taxPercentage, setTaxPercentage] = React.useState(18)
   const [discount, setDiscount] = React.useState(0)
   const [notes, setNotes] = React.useState("")
   const [showErrors, setShowErrors] = React.useState(false)
@@ -55,7 +53,7 @@ export default function CreateManualInvoice() {
 
   const subtotal = items.reduce((sum, item) => sum + item.total, 0)
   const taxableAmount = Math.max(subtotal - discount, 0)
-  const tax = taxableAmount * 0.18
+  const tax = taxableAmount * (taxPercentage / 100)
   const netPayable = taxableAmount + tax
 
   const updateItem = <K extends keyof InvoiceLineItem>(id: string, field: K, value: InvoiceLineItem[K]) => {
@@ -80,8 +78,8 @@ export default function CreateManualInvoice() {
   const addItem = () => setItems((current) => [...current, createLineItem(Date.now().toString())])
   const removeItem = (id: string) => setItems((current) => (current.length > 1 ? current.filter((item) => item.id !== id) : current))
 
-  const saveInvoice = async (status: "draft" | "sent") => {
-    if (!customer || !dueDate || items.some((item) => !item.description.trim())) {
+  const saveInvoice = async () => {
+    if (!customer || !serviceRequestId || items.some((item) => !item.description.trim() || item.quantity <= 0)) {
       setShowErrors(true)
       toast.error("Fill in the fields marked *")
       return
@@ -89,26 +87,24 @@ export default function CreateManualInvoice() {
 
     setIsSubmitting(true)
     try {
-      const invoice = await invoiceRepository.createInvoice({
-        customerId: customer.id,
-        customerName: customer.name,
-        customerType,
-        srId: serviceRequestId || undefined,
-        dueDate,
-        status,
-        notes,
-        items,
-        subtotal,
-        discountTotal: discount,
-        taxTotal: tax,
-        netPayable,
-        technicianName: "Billing Team",
-        srNumber: serviceRequests.find((request) => request.id === serviceRequestId)?.number ?? `MANUAL-${Date.now().toString().slice(-5)}`,
+      const invoice = await invoiceRepository.createManualInvoice({
+        customerId: Number(customer.id),
+        serviceRequestId: Number(serviceRequestId),
+        lines: items.map((item) => ({
+          lineType: item.type === "visit_charge" ? "visitFee" : item.type === "part" ? "part" : "service",
+          lineDescription: item.description.trim(),
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        })),
+        discountAmount: discount,
+        taxPercentage,
+        remarks: notes.trim() || undefined,
       })
-      toast.success(status === "draft" ? "Invoice draft saved" : "Invoice generated and sent")
+      toast.success("Invoice created")
       navigate(`/billing/invoices/${invoice.id}`)
-    } catch (error) {
-      toast.error("Unable to save invoice")
+    } catch (error: any) {
+      const data = error?.response?.data
+      toast.error(data?.errors?.[0]?.message || data?.message || "Unable to save invoice")
     } finally {
       setIsSubmitting(false)
     }
@@ -143,46 +139,29 @@ export default function CreateManualInvoice() {
               {showErrors && !customer && <ErrorText>Choose a customer</ErrorText>}
               {customer && (
                 <div>
-                  <label htmlFor={srFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Service Request (optional)</label>
+                  <label htmlFor={srFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Service Request<Req /></label>
                   <select
                     id={srFieldId}
                     value={serviceRequestId}
                     onChange={(event) => setServiceRequestId(event.target.value)}
                     className="w-full rounded-2xl bg-brand-navy/5 px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
                   >
-                    <option value="">Not linked</option>
+                    <option value="">Choose the job being billed</option>
                     {serviceRequests.map((request) => (
                       <option key={request.id} value={request.id}>
                         {request.number} - {request.title}
                       </option>
                     ))}
                   </select>
+                  {showErrors && !serviceRequestId && <ErrorText>Choose a service request</ErrorText>}
+                  {serviceRequests.length === 0 && <p className="ml-2 mt-1 text-xs text-brand-muted">This customer has no service request, so there is nothing to bill.</p>}
                 </div>
               )}
-              <div>
-                <label className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Customer Type</label>
-                <div className="flex gap-2">
-                  <TypeButton active={customerType === "individual"} label="Individual" onClick={() => setCustomerType("individual")} />
-                  <TypeButton active={customerType === "corporate"} label="Corporate" onClick={() => setCustomerType("corporate")} />
-                </div>
-              </div>
-              <div>
-                <label htmlFor={dueDateFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Due Date<Req /></label>
-                <input
-                  id={dueDateFieldId}
-                  type="date"
-                  required
-                  value={dueDate}
-                  onChange={(event) => setDueDate(event.target.value)}
-                  className="w-full rounded-2xl bg-brand-navy/5 px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
-                />
-                {showErrors && !dueDate && <ErrorText>Choose a due date</ErrorText>}
-              </div>
             </div>
           </AdminCard>
 
           <AdminCard className="p-6">
-            <SectionHeader title="Discount & Notes" icon={<Calendar size={18} />} />
+            <SectionHeader title="Discount, Tax & Notes" icon={<Calendar size={18} />} />
             <div className="mt-6 space-y-4">
               <div>
                 <label className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Manual Discount</label>
@@ -193,6 +172,7 @@ export default function CreateManualInvoice() {
                   className="w-full rounded-2xl bg-brand-navy/5 px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
                 />
               </div>
+              <NumericField label="Tax %" value={taxPercentage} onChange={setTaxPercentage} />
               <div>
                 <label htmlFor={notesFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Billing Notes</label>
                 <textarea
@@ -218,9 +198,8 @@ export default function CreateManualInvoice() {
 
             <div className="mt-6 space-y-4">
               {items.map((item) => (
-                <div key={item.id} className="grid grid-cols-1 gap-4 rounded-3xl bg-brand-navy/5 p-5 lg:grid-cols-[1fr_130px_100px_130px_48px]">
+                <div key={item.id} className="grid grid-cols-1 gap-4 rounded-3xl bg-brand-navy/5 p-5 lg:grid-cols-[1fr_100px_130px_48px]">
                   <Field label="Description" required error={showErrors && !item.description.trim() ? "Enter a description" : ""} value={item.description} onChange={(value) => updateItem(item.id, "description", value)} placeholder="Service or part description" compact />
-                  <Field label="HSN / SAC" helperText="Tax classification code for the item" value={item.hsnSacCode ?? ""} onChange={(value) => updateItem(item.id, "hsnSacCode", value)} placeholder="9987" compact />
                   <NumericField label="Qty" value={item.quantity} onChange={(value) => updateItem(item.id, "quantity", value)} compact />
                   <NumericField label="Unit Price" value={item.unitPrice} onChange={(value) => updateItem(item.id, "unitPrice", value)} compact />
                   <div className="flex items-end justify-end">
@@ -231,7 +210,7 @@ export default function CreateManualInvoice() {
                       <Trash2 size={18} />
                     </button>
                   </div>
-                  <div className="lg:col-span-5 flex flex-col gap-3 border-t border-white/70 pt-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="lg:col-span-4 flex flex-col gap-3 border-t border-white/70 pt-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex gap-2">
                       {(["service", "part", "visit_charge"] as const).map((type) => (
                         <button
@@ -256,7 +235,7 @@ export default function CreateManualInvoice() {
               <div className="w-full max-w-xs space-y-3">
                 <SummaryRow label="Subtotal" value={subtotal} />
                 <SummaryRow label="Discount" value={discount} danger />
-                <SummaryRow label="Tax (18%)" value={tax} />
+                <SummaryRow label={`Tax (${taxPercentage}%)`} value={tax} />
                 <div className="h-px bg-border" />
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-brand-navy">Net Payable</span>
@@ -274,11 +253,8 @@ export default function CreateManualInvoice() {
           <p className="text-xl font-bold text-brand-navy">{money(netPayable)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <AdminButton variant="outline" icon={<Save size={18} />} disabled={isSubmitting} onClick={() => saveInvoice("draft")}>
-            Save Draft
-          </AdminButton>
-          <AdminButton icon={<Send size={18} />} disabled={isSubmitting} onClick={() => saveInvoice("sent")}>
-            Generate & Send
+          <AdminButton icon={<Save size={18} />} disabled={isSubmitting} onClick={saveInvoice}>
+            {isSubmitting ? "Saving..." : "Create Invoice"}
           </AdminButton>
         </div>
       </div>

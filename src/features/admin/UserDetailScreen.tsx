@@ -33,7 +33,7 @@ import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog"
 import { formatDate, formatDateTime } from "@/lib/utils"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { useRBAC } from "@/core/auth/RBACProvider"
-import { BackLink } from "./BackLink"
+import { PageHeader } from "@/components/shared/PageHeader"
 
 const ACTION_NAMES: Record<string, string> = { AuthLogin: "Signed in", AuthLogout: "Signed out" }
 const actionName = (action: string) => ACTION_NAMES[action] ?? action.replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -178,7 +178,7 @@ export default function UserDetailScreen() {
   if (!user) {
     return (
       <div className="space-y-6">
-        <BackLink label="Staff list" onClick={() => navigate("/settings/users")} />
+        <PageHeader title="Staff profile" onBack={() => navigate("/settings/users")} />
 
         <div className="rounded-3xl border border-destructive/20 bg-destructive/5 p-8 text-center space-y-4">
           <div>
@@ -198,10 +198,11 @@ export default function UserDetailScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <BackLink label="Staff list" onClick={() => navigate("/settings/users")} />
-        {canEdit("settings") && (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        title="Staff profile"
+        onBack={() => navigate("/settings/users")}
+        actions={
+          canEdit("settings") && (
             <AdminButton
               variant="secondary"
               size="sm"
@@ -210,9 +211,9 @@ export default function UserDetailScreen() {
             >
               Edit Profile
             </AdminButton>
-          </div>
-        )}
-      </div>
+          )
+        }
+      />
 
       {resetResult?.temporaryPassword && (
         <AdminCard className="p-6 border-brand-gold/30 bg-brand-gold/10">

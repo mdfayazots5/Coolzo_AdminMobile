@@ -7,6 +7,7 @@ import * as React from "react"
 import { toast } from "sonner"
 import { Bell, Eye, Mail, MessageSquare, Save, Smartphone, Tag, Zap } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader } from "@/components/shared/Layout"
 import {
@@ -115,10 +116,10 @@ export default function NotificationTemplates() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Notification Templates</h1>
-        <p className="text-sm text-brand-muted">Edit the messages sent to customers and staff.</p>
-      </div>
+      <PageHeader
+        title="Notification Templates"
+        subtitle="Edit the messages sent to customers and staff."
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
         <div className={cn("space-y-4 xl:col-span-1 xl:block", isEditing && "hidden")}>

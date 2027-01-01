@@ -8,6 +8,7 @@ import { motion } from "motion/react"
 import { useNavigate } from "react-router-dom"
 import { AlertTriangle, CheckCircle2, Clock, MessageSquare, Plus, Search, Tag } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader } from "@/components/shared/Layout"
 import { SupportTicket, TicketPriority, TicketStatus, supportRepository } from "@/core/network/support-repository"
@@ -62,15 +63,15 @@ export default function SupportTicketQueue() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Support Tickets</h1>
-          <p className="text-sm text-brand-muted">Escalated tickets first, then newest</p>
-        </div>
-        <AdminButton icon={<Plus size={18} />} onClick={() => navigate("/support/new")}>
-          Create Ticket
-        </AdminButton>
-      </div>
+      <PageHeader
+        title="Support Tickets"
+        subtitle="Escalated tickets first, then newest"
+        actions={
+          <AdminButton icon={<Plus size={18} />} onClick={() => navigate("/support/new")}>
+            Create Ticket
+          </AdminButton>
+        }
+      />
 
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="relative flex-1">

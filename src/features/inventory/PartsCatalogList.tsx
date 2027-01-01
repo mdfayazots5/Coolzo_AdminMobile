@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository, Part, StockStatus } from "@/core/network/inventory-repository"
 import { 
@@ -21,7 +22,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import { EmptyState, money, Pager, usePaged } from "@/features/billing/shared"
+import { downloadCsv, EmptyState, money, Pager, usePaged } from "@/features/billing/shared"
 
 export default function PartsCatalogList() {
   const navigate = useNavigate();
@@ -68,16 +69,26 @@ export default function PartsCatalogList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Parts Catalog</h1>
-          <p className="text-sm text-brand-muted">Manage all spare parts and inventory items</p>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<Download size={18} />}>Export CSV</AdminButton>
-          <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/inventory/catalog/create')}>Add New Part</AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        title="Parts Catalog"
+        subtitle="Manage all spare parts and inventory items"
+        actions={
+          <>
+            <AdminButton
+              variant="outline"
+              icon={<Download size={18} />}
+              disabled={filteredParts.length === 0}
+              onClick={() => downloadCsv("parts.csv", [
+                ["Code", "Name", "Category", "Stock", "Reorder level", "Unit cost"],
+                ...filteredParts.map((part) => [part.partCode, part.name, part.category, part.stockQuantity, part.minReorderLevel, part.unitCost]),
+              ])}
+            >
+              Export CSV
+            </AdminButton>
+            <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/inventory/catalog/create')}>Add New Part</AdminButton>
+          </>
+        }
+      />
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">

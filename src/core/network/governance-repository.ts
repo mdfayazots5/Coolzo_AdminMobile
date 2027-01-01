@@ -139,7 +139,6 @@ export interface GovernanceRepository {
   getCouponAnalytics(): Promise<CouponAnalytics>;
   getReportDefinitions(): Promise<ReportDefinition[]>;
   runReport(reportType: string, params?: Record<string, unknown>): Promise<ReportResult>;
-  exportReport(reportType: string, params?: Record<string, unknown>): Promise<{ downloadUrl: string }>;
   getScheduledReports(): Promise<ScheduledReport[]>;
   createScheduledReport(payload: Omit<ScheduledReport, "id">): Promise<ScheduledReport>;
   deleteScheduledReport(id: string): Promise<void>;
@@ -363,10 +362,6 @@ export class MockGovernanceRepository implements GovernanceRepository {
     };
   }
 
-  async exportReport(reportType: string) {
-    return { downloadUrl: `/exports/${reportType}.pdf` };
-  }
-
   async getScheduledReports() {
     return this.scheduledReports.map((item) => ({ ...item, recipients: [...item.recipients] }));
   }
@@ -466,13 +461,6 @@ export class LiveGovernanceRepository implements GovernanceRepository {
 
   async runReport(reportType: string, params?: Record<string, unknown>) {
     const response = await apiClient.get<ReportResult>(`/api/reports/${reportType}`, { params });
-    return response.data;
-  }
-
-  async exportReport(reportType: string, params?: Record<string, unknown>) {
-    const response = await apiClient.get<{ downloadUrl: string }>(`/api/reports/${reportType}`, {
-      params: { ...params, export: "pdf" },
-    });
     return response.data;
   }
 

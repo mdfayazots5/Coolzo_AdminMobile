@@ -4,10 +4,11 @@
  */
 
 import * as React from "react"
-import { ChevronLeft, Package, Save } from "lucide-react"
+import { Package, Save } from "lucide-react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 import { AdminButton } from "@/components/shared/AdminButton"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { inventoryRepository } from "@/core/network/inventory-repository"
@@ -125,22 +126,11 @@ export default function PartEditorScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate(id ? `/inventory/catalog/${id}` : "/inventory/catalog")}
-            className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5"
-          >
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit Part" : "Add New Part"}</h1>
-            <p className="text-sm text-brand-muted">
-              {isEditMode ? "Update the inventory catalog details for this part." : "Create a new inventory catalog part."}
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(id ? `/inventory/catalog/${id}` : "/inventory/catalog")}
+        title={isEditMode ? "Edit Part" : "Add New Part"}
+        subtitle={isEditMode ? "Update the inventory catalog details for this part." : "Create a new inventory catalog part."}
+      />
 
       <form onSubmit={handleSubmit}>
         <AdminCard className="p-6 sm:p-8">

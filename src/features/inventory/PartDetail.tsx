@@ -6,11 +6,12 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository, Part, StockMovement } from "@/core/network/inventory-repository"
 import { 
   Package, 
-  ChevronLeft, 
+  
   Edit, 
   History, 
   ArrowUpRight, 
@@ -80,23 +81,19 @@ export default function PartDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div className="min-w-0 [overflow-wrap:anywhere]">
-            <h1 className="text-2xl font-bold text-brand-navy">{part.name}</h1>
-            <p className="text-sm text-brand-muted">{part.partCode} • {part.category}</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<Edit size={18} />} onClick={() => navigate(`/inventory/catalog/${part.id}/edit`)}>
-            Edit Part
-          </AdminButton>
-          <AdminButton icon={<Plus size={18} />} onClick={() => setIsAdjusting(true)}>Adjust Stock</AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={part.name}
+        subtitle={<>{part.partCode}• {part.category}</>}
+        actions={
+          <>
+            <AdminButton variant="outline" icon={<Edit size={18} />} onClick={() => navigate(`/inventory/catalog/${part.id}/edit`)}>
+              Edit Part
+            </AdminButton>
+            <AdminButton icon={<Plus size={18} />} onClick={() => setIsAdjusting(true)}>Adjust Stock</AdminButton>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Info & Stats */}

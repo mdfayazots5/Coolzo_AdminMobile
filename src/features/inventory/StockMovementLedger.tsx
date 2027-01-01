@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository, StockMovement } from "@/core/network/inventory-repository"
 import { userRepository } from "@/core/network/user-repository"
@@ -78,15 +79,15 @@ export default function StockMovementLedger() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Stock Movement Ledger</h1>
-          <p className="text-sm text-brand-muted">Every change to stock, newest first</p>
-        </div>
-        <AdminButton variant="outline" icon={<Download size={18} />} disabled={filtered.length === 0} onClick={exportLedger}>
-          Export Ledger
-        </AdminButton>
-      </div>
+      <PageHeader
+        title="Stock Movement Ledger"
+        subtitle="Every change to stock, newest first"
+        actions={
+          <AdminButton variant="outline" icon={<Download size={18} />} disabled={filtered.length === 0} onClick={exportLedger}>
+            Export Ledger
+          </AdminButton>
+        }
+      />
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">

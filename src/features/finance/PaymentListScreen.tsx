@@ -7,17 +7,16 @@ import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import {
-  AlertCircle,
   ChevronRight,
   Clock,
   CreditCard,
   Download,
   Search,
-  ShieldCheck,
 } from "lucide-react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
-import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
+import { InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { Payment, PaymentMethod, PaymentStatus, paymentRepository } from "@/core/network/payment-repository"
 import { cn, formatDate } from "@/lib/utils"
@@ -26,8 +25,6 @@ import { EmptyState, money, Pager, paymentMethodLabel, usePaged } from "@/featur
 export default function PaymentListScreen() {
   const navigate = useNavigate()
   const [payments, setPayments] = React.useState<Payment[]>([])
-  const [unmatched, setUnmatched] = React.useState<Payment[]>([])
-  const [codPending, setCodPending] = React.useState<Payment[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [statusFilter, setStatusFilter] = React.useState<PaymentStatus | "all">("all")
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -36,14 +33,8 @@ export default function PaymentListScreen() {
   React.useEffect(() => {
     const loadPayments = async () => {
       try {
-        const [paymentList, unmatchedList, codList] = await Promise.all([
-          paymentRepository.getPayments({ status: statusFilter }),
-          paymentRepository.getUnmatchedPayments(),
-          paymentRepository.getCodPending(),
-        ])
+        const paymentList = await paymentRepository.getPayments({ status: statusFilter })
         setPayments([...paymentList].sort((a, b) => b.date.localeCompare(a.date)))
-        setUnmatched(unmatchedList)
-        setCodPending(codList)
       } catch (error) {
         console.error(error)
         toast.error("Unable to load payments")
@@ -86,67 +77,15 @@ export default function PaymentListScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Payment Transactions</h1>
-          <p className="text-sm text-brand-muted">Money received, newest first</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        title="Payment Transactions"
+        subtitle="Money received, newest first"
+        actions={
           <AdminButton variant="outline" icon={<Download size={18} />} onClick={() => navigate("/finance/receipts")}>
             Receipts
           </AdminButton>
-        </div>
-      </div>
-
-      {(unmatched.length > 0 || codPending.length > 0) && (
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <AdminCard className="p-6 xl:col-span-2">
-          <SectionHeader title="Unmatched Gateway Payments" icon={<AlertCircle size={18} />} />
-          <div className="mt-4 space-y-3">
-            {unmatched.map((payment) => (
-              <div key={payment.id} className="flex items-center justify-between rounded-2xl border border-status-emergency/20 bg-status-emergency/5 p-4">
-                <div>
-                  <p className="text-sm font-bold text-brand-navy">{payment.gatewayTransactionId}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.gatewayName} • {money(payment.amount)}</p>
-                </div>
-                <AdminButton variant="outline" size="sm" onClick={async () => {
-                  await paymentRepository.matchGatewayPayment(payment.gatewayTransactionId ?? "", "inv2")
-                  toast.success("Gateway payment matched to invoice")
-                  navigate(`/finance/payments/${payment.id}`)
-                }}>
-                  Match
-                </AdminButton>
-              </div>
-            ))}
-            {unmatched.length === 0 && <p className="text-sm text-brand-muted">No unmatched gateway payments.</p>}
-          </div>
-        </AdminCard>
-
-        <AdminCard className="p-6">
-          <SectionHeader title="Cash Waiting for Check" icon={<ShieldCheck size={18} />} />
-          <div className="mt-4 space-y-3">
-            {codPending.map((payment) => (
-              <div key={payment.id} className="rounded-2xl bg-brand-navy/5 p-4">
-                <p className="text-sm font-bold text-brand-navy">{payment.customerName}</p>
-                <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.technicianName} • {money(payment.amount)}</p>
-                <button
-                  onClick={async () => {
-                    await paymentRepository.verifyCodCollection(payment.id, "billing-admin")
-                    toast.success("Cash collection checked")
-                    navigate(`/finance/payments/${payment.id}`)
-                  }}
-                  className="mt-3 text-[10px] font-bold uppercase tracking-widest text-brand-gold"
-                >
-                  Verify collection
-                </button>
-              </div>
-            ))}
-            {codPending.length === 0 && <p className="text-sm text-brand-muted">No cash collections waiting.</p>}
-          </div>
-        </AdminCard>
-      </div>
-
-      )}
+        }
+      />
 
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="relative flex-1">

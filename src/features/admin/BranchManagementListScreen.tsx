@@ -8,6 +8,7 @@ import * as React from "react"
 import { Search, Plus, ChevronRight } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { SectionHeader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -49,17 +50,19 @@ export default function BranchManagementListScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Branch Management</h1>
-          <p className="text-sm text-brand-muted">Service centres, their managers and zones.</p>
-        </div>
-        {allows("user.create") && (
-          <AdminButton onClick={() => navigate("/settings/branches/create")} iconLeft={<Plus size={18} />}>
-            Add New Branch
-          </AdminButton>
-        )}
-      </div>
+      <PageHeader
+        title="Branch Management"
+        subtitle="Service centres, their managers and zones."
+        actions={
+          <>
+            {allows("user.create") && (
+              <AdminButton onClick={() => navigate("/settings/branches/create")} iconLeft={<Plus size={18} />}>
+                Add New Branch
+              </AdminButton>
+            )}
+          </>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-[2fr,1fr]">
         <AdminTextField

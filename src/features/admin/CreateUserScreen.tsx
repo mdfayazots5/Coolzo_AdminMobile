@@ -13,7 +13,7 @@ import { roleRepository, Role } from "@/core/network/role-repository"
 import { CreateUserInput, UpdateUserInput, userRepository } from "@/core/network/user-repository"
 import { branchRepository, Branch } from "@/core/network/branch-repository"
 import { UserPlus, Mail, Shield, Save, Edit3, AtSign } from "lucide-react"
-import { BackLink } from "./BackLink"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { toast } from "sonner"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { useRBAC } from "@/core/auth/RBACProvider"
@@ -232,22 +232,11 @@ export default function CreateUserScreen() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <BackLink
-        label={isEditMode ? "Profile" : "Staff list"}
-        onClick={() => navigate(isEditMode && id ? detailPath(id) : listPath)}
+      <PageHeader
+        onBack={() => navigate(isEditMode && id ? detailPath(id) : listPath)}
+        title={isEditMode ? "Edit User Profile" : "New User"}
+        subtitle={isEditMode ? "Change roles, branch and account status" : "Create a staff account"}
       />
-
-      <div className="flex items-center gap-4 mb-8">
-        <div className="size-12 bg-brand-gold rounded-2xl flex items-center justify-center text-brand-navy shadow-lg shadow-brand-gold/20">
-          {isEditMode ? <Edit3 size={24} /> : <UserPlus size={24} />}
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit User Profile" : "New User"}</h1>
-          <p className="text-sm text-brand-muted">
-            {isEditMode ? "Change roles, branch and account status" : "Create a staff account"}
-          </p>
-        </div>
-      </div>
 
       {isFetching ? (
         <div className="space-y-3" role="status" aria-label="Loading the form">

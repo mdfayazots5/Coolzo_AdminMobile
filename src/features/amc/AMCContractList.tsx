@@ -6,6 +6,7 @@
 import * as React from "react"
 import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { amcRepository, AMCContract, AMCStatus } from "@/core/network/amc-repository"
 import { 
@@ -59,13 +60,13 @@ export default function AMCContractList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">AMC Contracts</h1>
-          <p className="text-sm text-brand-muted">Yearly maintenance contracts</p>
-        </div>
-        <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/amc/enroll')}>Enrol customer</AdminButton>
-      </div>
+      <PageHeader
+        title="AMC Contracts"
+        subtitle="Yearly maintenance contracts"
+        actions={
+          <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/amc/enroll')}>Enrol customer</AdminButton>
+        }
+      />
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">

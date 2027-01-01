@@ -8,7 +8,6 @@ import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 import {
-  ChevronLeft,
   ExternalLink,
   MessageSquare,
   Send,
@@ -16,6 +15,7 @@ import {
   User,
 } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { SupportTicket, TicketStatus, supportRepository } from "@/core/network/support-repository"
@@ -91,7 +91,12 @@ export default function TicketDetailScreen() {
 
   const handleStatusChange = async (status: TicketStatus) => {
     try {
-      const updated = await supportRepository.updateTicketStatus(ticket.id, status)
+      // Closing and escalating have their own actions; the status change call refuses them.
+      const updated = status === "closed"
+        ? await supportRepository.closeTicket(ticket.id)
+        : status === "escalated"
+          ? await supportRepository.escalateTicket(ticket.id, "OperationsManager", "Escalated from admin mobile")
+          : await supportRepository.updateTicketStatus(ticket.id, status)
       setTicket(updated)
       toast.success("Status updated")
     } catch (error) {
@@ -103,7 +108,8 @@ export default function TicketDetailScreen() {
   const openAssign = async () => {
     try {
       const users = await userRepository.getUsers({ pageNumber: 1, pageSize: 100 })
-      setStaff(users.filter((user) => user.status === "active" && !user.roles.some((role) => /customer|technician|helper/i.test(role))))
+      // Whole role names only: "CustomerSupportExecutive" is office staff.
+      setStaff(users.filter((user) => user.status === "active" && !user.roles.some((role) => /^(customer|technician|helper)$/i.test(role))))
     } catch (error) {
       toast.error(getApiErrorMessage(error, "The list of staff could not be loaded."))
     }
@@ -121,62 +127,59 @@ export default function TicketDetailScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <button aria-label="Back" onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="whitespace-nowrap text-xl font-bold text-brand-navy sm:text-2xl">{ticket.ticketNumber}</h1>
-            <p className="text-sm text-brand-muted [overflow-wrap:anywhere]">{ticket.subject}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {isClosed ? (
-            <AdminButton onClick={() => void handleReopen()}>Reopen ticket</AdminButton>
-          ) : (
-            <>
-          <select
-            value={ticket.status}
-            onChange={(event) => void handleStatusChange(event.target.value as TicketStatus)}
-            className="rounded-xl border border-border bg-white px-4 py-2 text-sm font-bold text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"
-          >
-            <option value="open">Open</option>
-            <option value="in_progress">In Progress</option>
-            <option value="escalated">Escalated</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-          </select>
-          {staff ? (
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={<span className="whitespace-nowrap">{ticket.ticketNumber}</span>}
+        subtitle={ticket.subject}
+        actions={
+          <>
+            {isClosed ? (
+              <AdminButton onClick={() => void handleReopen()}>Reopen ticket</AdminButton>
+            ) : (
+              <>
             <select
-              aria-label="Assign to"
-              autoFocus
-              value=""
-              onChange={(event) => void handleAssign(event.target.value)}
-              onBlur={() => setStaff(null)}
-              className="max-w-full rounded-xl border border-border bg-white px-4 py-2 text-sm font-bold text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"
+              value={ticket.status}
+              onChange={(event) => void handleStatusChange(event.target.value as TicketStatus)}
+              aria-label="Status"
+              className="min-h-11 rounded-xl border border-border bg-white px-4 py-2 text-sm font-bold text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"
             >
-              <option value="" disabled>{staff.length === 0 ? "No staff found" : "Assign to..."}</option>
-              {staff.map((user) => (
-                <option key={user.id} value={user.id}>{user.name}</option>
-              ))}
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="escalated">Escalated</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
             </select>
-          ) : (
-            <AdminButton variant="outline" icon={<User size={18} />} onClick={() => void openAssign()}>
-              Assign
+            {staff ? (
+              <select
+                aria-label="Assign to"
+                autoFocus
+                value=""
+                onChange={(event) => void handleAssign(event.target.value)}
+                onBlur={() => setStaff(null)}
+                className="min-h-11 max-w-full rounded-xl border border-border bg-white px-4 py-2 text-sm font-bold text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"
+              >
+                <option value="" disabled>{staff.length === 0 ? "No staff found" : "Assign to..."}</option>
+                {staff.map((user) => (
+                  <option key={user.id} value={user.id}>{user.name}</option>
+                ))}
+              </select>
+            ) : (
+              <AdminButton variant="outline" icon={<User size={18} />} onClick={() => void openAssign()}>
+                Assign
+              </AdminButton>
+            )}
+            <AdminButton icon={<ShieldAlert size={18} />} onClick={async () => {
+              const updated = await supportRepository.escalateTicket(ticket.id, "OperationsManager", "Escalated from admin mobile")
+              setTicket(updated)
+              toast.success("Ticket escalated")
+            }}>
+              Escalate
             </AdminButton>
-          )}
-          <AdminButton icon={<ShieldAlert size={18} />} onClick={async () => {
-            const updated = await supportRepository.escalateTicket(ticket.id, "OperationsManager", "Escalated from admin mobile")
-            setTicket(updated)
-            toast.success("Ticket escalated")
-          }}>
-            Escalate
-          </AdminButton>
-            </>
-          )}
-        </div>
-      </div>
+              </>
+            )}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
         <div className="space-y-6">
@@ -185,7 +188,7 @@ export default function TicketDetailScreen() {
             <div className="mt-4 space-y-3">
               <p className="text-sm font-bold text-brand-navy">{ticket.customerName}</p>
               {ticket.linkedSrNumber && (
-                <button className="flex items-center gap-2 text-xs font-bold text-brand-gold">
+                <button onClick={() => navigate(`/service-requests/${ticket.linkedSrId}`)} className="flex items-center gap-2 text-xs font-bold text-brand-gold">
                   {ticket.linkedSrNumber} <ExternalLink size={12} />
                 </button>
               )}
@@ -253,8 +256,8 @@ export default function TicketDetailScreen() {
                 <button
                   onClick={() => setIsInternal(false)}
                   className={cn(
-                    "rounded-full px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all",
-                    !isInternal ? "bg-brand-navy text-brand-gold" : "bg-brand-navy/5 text-brand-muted",
+                    "min-h-11 rounded-full px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all",
+                    !isInternal? "bg-brand-navy text-brand-gold" : "bg-brand-navy/5 text-brand-muted",
                   )}
                 >
                   Customer Reply
@@ -262,8 +265,8 @@ export default function TicketDetailScreen() {
                 <button
                   onClick={() => setIsInternal(true)}
                   className={cn(
-                    "rounded-full px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all",
-                    isInternal ? "bg-brand-gold text-brand-navy" : "bg-brand-navy/5 text-brand-muted",
+                    "min-h-11 rounded-full px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all",
+                    isInternal? "bg-brand-gold text-brand-navy" : "bg-brand-navy/5 text-brand-muted",
                   )}
                 >
                   Internal Note

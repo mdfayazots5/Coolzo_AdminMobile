@@ -5,6 +5,7 @@
 
 import * as React from "react"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { useMasterData } from "@/core/master-data/MasterDataProvider"
@@ -96,12 +97,10 @@ export default function ServiceImagesScreen() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Service Images</h1>
-        <p className="text-sm text-brand-muted">
-          Upload a photo for each bookable service. Images are saved immediately and shown on the public website.
-        </p>
-      </div>
+      <PageHeader
+        title="Service Images"
+        subtitle="Upload a photo for each bookable service. Images are saved immediately and shown on the public website."
+      />
 
       {services.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-[12px] border border-border bg-brand-surface px-4 py-3 text-sm">

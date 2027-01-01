@@ -33,6 +33,7 @@ export interface JobReport {
   reviewed: boolean;
   reviewedBy?: string;
   reviewNotes?: string;
+  reviewHistory?: { status: 'approved' | 'flagged'; reason: string; reviewedBy: string; reviewedOnUtc: string }[];
   status: 'pending_review' | 'approved' | 'flagged';
 }
 

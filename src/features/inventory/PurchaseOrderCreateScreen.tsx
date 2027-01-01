@@ -4,10 +4,11 @@
  */
 
 import * as React from "react"
-import { ChevronLeft, PackagePlus, Plus, Trash2 } from "lucide-react"
+import { PackagePlus, Plus, Trash2 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { inventoryRepository, Part, Supplier } from "@/core/network/inventory-repository"
@@ -149,17 +150,11 @@ export default function PurchaseOrderCreateScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate("/inventory/orders")} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
-            <ChevronLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Create Purchase Order</h1>
-            <p className="text-sm text-brand-muted">Create a supplier order for incoming inventory stock.</p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate("/inventory/orders")}
+        title="Create Purchase Order"
+        subtitle="Create a supplier order for incoming inventory stock."
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <AdminCard className="space-y-6 p-6 xl:col-span-2">

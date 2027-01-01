@@ -31,7 +31,7 @@ export function PageHeader({ title, subtitle, onBack, actions }: {
           {subtitle && <p className="text-sm text-brand-muted">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }

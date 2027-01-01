@@ -11,7 +11,7 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { PermissionMatrixWidget } from "@/components/shared/PermissionMatrixWidget"
 import { Shield, Info, Lock } from "lucide-react"
-import { BackLink } from "./BackLink"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { toast } from "sonner"
 import { PermissionSet } from "@/core/auth/rbac-engine"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -125,21 +125,11 @@ export default function RolePermissionEditorScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <BackLink label="Roles" onClick={() => navigate("/settings/roles")} />
-      </div>
-
-      <div className="flex items-center gap-4 mb-8">
-        <div className="size-12 bg-brand-navy rounded-2xl flex items-center justify-center text-brand-gold shadow-lg">
-          <Shield size={24} />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isCreateMode ? "Create Custom Role" : name}</h1>
-          <p className="text-sm text-brand-muted">
-            {isCreateMode ? "Name the role and tick what it may do." : description}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate("/settings/roles")}
+        title={isCreateMode ? "Create Custom Role" : name}
+        subtitle={isCreateMode ? "Name the role and tick what it may do." : description}
+      />
 
       {role?.isSystem && (
         <div className="flex items-center gap-3 p-4 bg-status-urgent/10 rounded-xl border border-status-urgent/20 mb-6">
