@@ -21,8 +21,8 @@ import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AccountsReceivableDashboard, invoiceRepository } from "@/core/network/invoice-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
-import { cn } from "@/lib/utils"
-import { money } from "@/features/billing/shared"
+import { cn, formatDate } from "@/lib/utils"
+import { EmptyState, money } from "@/features/billing/shared"
 
 export default function ARDashboard() {
   const navigate = useNavigate()
@@ -85,7 +85,7 @@ export default function ARDashboard() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Accounts Receivable</h1>
-          <p className="text-sm text-brand-muted">Aging buckets, overdue recovery, and customer follow-up</p>
+          <p className="text-sm text-brand-muted">Money customers still owe, by how late it is</p>
         </div>
 
         <AdminCard className="p-8 space-y-4 border-destructive/20 bg-destructive/5">
@@ -107,7 +107,7 @@ export default function ARDashboard() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Accounts Receivable</h1>
-          <p className="text-sm text-brand-muted">Aging buckets, overdue recovery, and customer follow-up</p>
+          <p className="text-sm text-brand-muted">Money customers still owe, by how late it is</p>
         </div>
         <div className="flex gap-2">
           <AdminButton variant="outline" icon={<Download size={18} />} onClick={handleExportAgingReport}>
@@ -122,7 +122,7 @@ export default function ARDashboard() {
           <p className="mt-3 text-4xl font-bold">{money(dashboard.totalOutstanding)}</p>
           <div className="mt-4 flex items-center gap-2 text-xs text-white/70">
             <ArrowUpRight size={14} />
-            <span>Collections need daily follow-up</span>
+            <span>{dashboard.totalOutstanding > 0 ? "Follow up on the overdue invoices" : "Nothing to collect"}</span>
           </div>
         </AdminCard>
 
@@ -150,6 +150,7 @@ export default function ARDashboard() {
             </AdminButton>
           </div>
           <div className="mt-6 space-y-4">
+            {dashboard.overdueInvoices.length === 0 && <EmptyState message="No invoices are overdue." />}
             {dashboard.overdueInvoices.map((invoice) => (
               <div key={invoice.id} className="flex flex-col gap-4 rounded-3xl border border-border p-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex items-center gap-4">
@@ -159,7 +160,7 @@ export default function ARDashboard() {
                   <div>
                     <p className="text-sm font-bold text-brand-navy">{invoice.customerName}</p>
                     <p className="text-[10px] uppercase tracking-widest text-brand-muted">
-                      {invoice.invoiceNumber} • Due {new Date(invoice.dueDate).toLocaleDateString()}
+                      {invoice.invoiceNumber} • Due {formatDate(invoice.dueDate)}
                     </p>
                   </div>
                 </div>
@@ -194,6 +195,7 @@ export default function ARDashboard() {
         <AdminCard className="p-8">
           <SectionHeader title="Top Outstanding Customers" icon={<User size={18} />} />
           <div className="mt-6 space-y-5">
+            {dashboard.topOutstandingCustomers.length === 0 && <EmptyState message="No customer owes money." />}
             {dashboard.topOutstandingCustomers.map((customer) => (
               <div key={customer.customerId} className="rounded-2xl bg-brand-navy/5 p-4">
                 <div className="flex items-center justify-between">

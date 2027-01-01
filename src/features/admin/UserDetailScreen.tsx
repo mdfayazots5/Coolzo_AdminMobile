@@ -13,7 +13,6 @@ import { AdminCard } from "@/components/shared/Cards"
 import { RoleBadge, StatusBadge } from "@/components/shared/Badges"
 import { AdminButton } from "@/components/shared/AdminButton"
 import {
-  ArrowLeft,
   Mail,
   AtSign,
   Calendar,
@@ -34,6 +33,10 @@ import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog"
 import { formatDate, formatDateTime } from "@/lib/utils"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { useRBAC } from "@/core/auth/RBACProvider"
+import { BackLink } from "./BackLink"
+
+const ACTION_NAMES: Record<string, string> = { AuthLogin: "Signed in", AuthLogout: "Signed out" }
+const actionName = (action: string) => ACTION_NAMES[action] ?? action.replace(/([a-z])([A-Z])/g, "$1 $2")
 
 export default function UserDetailScreen() {
   const { id } = useParams<{ id: string }>()
@@ -175,13 +178,7 @@ export default function UserDetailScreen() {
   if (!user) {
     return (
       <div className="space-y-6">
-        <button
-          onClick={() => navigate("/settings/users")}
-          className="flex items-center gap-2 text-brand-muted hover:text-brand-navy transition-colors group"
-        >
-          <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-          <span className="text-xs font-bold uppercase tracking-wider">Back to Staff List</span>
-        </button>
+        <BackLink label="Staff list" onClick={() => navigate("/settings/users")} />
 
         <div className="rounded-3xl border border-destructive/20 bg-destructive/5 p-8 text-center space-y-4">
           <div>
@@ -202,13 +199,7 @@ export default function UserDetailScreen() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate("/settings/users")}
-          className="flex items-center gap-2 text-brand-muted hover:text-brand-navy transition-colors group"
-        >
-          <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-          <span className="text-xs font-bold uppercase tracking-wider">Back to Staff List</span>
-        </button>
+        <BackLink label="Staff list" onClick={() => navigate("/settings/users")} />
         {canEdit("settings") && (
           <div className="flex items-center gap-2">
             <AdminButton
@@ -278,7 +269,7 @@ export default function UserDetailScreen() {
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-brand-navy/5 rounded-lg text-brand-navy"><Building2 size={16} /></div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Branch Scope</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Branch</p>
                   <p className="text-sm font-bold text-brand-navy">
                     {branch?.name || "Not assigned"}
                   </p>
@@ -314,9 +305,9 @@ export default function UserDetailScreen() {
 
             <div className="space-y-3 mb-4">
               <div className="rounded-xl border border-brand-navy/10 bg-white p-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Credential State</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Password</p>
                 <p className="text-sm font-bold text-brand-navy">
-                  {user.mustChangePassword ? "Password change required on next login" : "Credentials currently valid"}
+                  {user.mustChangePassword ? "Must be changed at next sign-in" : "No change needed"}
                 </p>
                 {user.passwordExpiryOnUtc && (
                   <p className="text-xs text-brand-muted mt-1">Expires {formatDate(user.passwordExpiryOnUtc)}</p>
@@ -382,9 +373,10 @@ export default function UserDetailScreen() {
                 user.recentActivity.map((activity, index) => (
                   <React.Fragment key={activity.id}>
                     <TimelineItem
-                      title={activity.action.replace(/([a-z])([A-Z])/g, "$1 $2")}
+                      title={actionName(activity.action)}
                       timestamp={formatDateTime(activity.timestamp)}
-                      description={activity.details}
+                      // the server's default text ("AuthLogin recorded.") only repeats the title
+                      description={activity.details === `${activity.action} recorded.` ? "" : activity.details}
                       actor={activity.performedBy}
                       isLast={index === user.recentActivity!.length - 1}
                     />

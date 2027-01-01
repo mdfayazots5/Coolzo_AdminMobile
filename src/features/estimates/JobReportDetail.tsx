@@ -20,7 +20,7 @@ import {
   Wrench
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDateTime } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { EmptyState, money } from "@/features/billing/shared"
 
@@ -50,14 +50,14 @@ export default function JobReportDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Job Report: {report.srNumber}</h1>
-            <p className="text-sm text-brand-muted">Submitted by {report.technicianName} on {new Date(report.submissionTime).toLocaleString()}</p>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <h1 className="text-2xl font-bold text-brand-navy">Job Report</h1>
+            <p className="text-sm text-brand-muted">{report.srNumber} • {report.technicianName}, {formatDateTime(report.submissionTime)}</p>
           </div>
         </div>
       </div>

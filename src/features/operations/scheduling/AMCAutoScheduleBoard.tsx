@@ -5,7 +5,7 @@
 
 import * as React from "react";
 import { addDays, format } from "date-fns";
-import { ArrowLeft, CalendarDays, CheckCircle2, Filter, MapPin, RefreshCw, Search, User, Zap } from "lucide-react";
+import { CalendarDays, CheckCircle2, Filter, MapPin, RefreshCw, Search, User, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { AdminCard } from "@/components/shared/Cards";
@@ -17,7 +17,10 @@ import {
   type SchedulingSlot,
 } from "@/core/network/scheduling-repository";
 import { technicianRepository, type Technician } from "@/core/network/technician-repository";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+import { StatusBadge } from "@/components/shared/Badges";
+import { Pager, usePaged } from "../Pager";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 export default function AMCAutoScheduleBoard() {
   const navigate = useNavigate();
@@ -128,6 +131,8 @@ export default function AMCAutoScheduleBoard() {
     visibleVisits.length > 0 &&
     visibleVisits.every((visit) => selectedVisitIds.includes(visit.amcVisitScheduleId));
 
+  const visitPage = usePaged(visibleVisits, `${searchTerm}|${zoneFilter}|${dateFrom}|${dateTo}`);
+
   const toggleVisitSelection = (visitId: string) => {
     setSelectedVisitIds((current) =>
       current.includes(visitId) ? current.filter((item) => item !== visitId) : [...current, visitId],
@@ -188,22 +193,11 @@ export default function AMCAutoScheduleBoard() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="rounded-full p-2 transition-colors hover:bg-brand-navy/5"
-          >
-            <ArrowLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">AMC Auto-Schedule Review Board</h1>
-            <p className="text-sm text-brand-muted">
-              AMC visits that still need a technician. Tick visits, choose a technician, then assign.
-            </p>
-          </div>
-        </div>
-
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title="AMC Auto-Schedule Review Board"
+        subtitle="AMC visits that still need a technician. Tick visits, choose a technician, then assign."
+        actions={
         <div className="flex flex-wrap items-center gap-3">
           <AdminButton
             variant="outline"
@@ -234,7 +228,8 @@ export default function AMCAutoScheduleBoard() {
             {isAssigning ? "Assigning..." : `Bulk Assign (${selectedVisitIds.length})`}
           </AdminButton>
         </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="space-y-6 xl:col-span-4">
@@ -322,7 +317,7 @@ export default function AMCAutoScheduleBoard() {
             </button>
           </AdminCard>
 
-          {visibleVisits.map((visit) => {
+          {visitPage.rows.map((visit) => {
             const isSelected = selectedVisitIds.includes(visit.amcVisitScheduleId);
             const slots = slotOptionsByVisit[visit.amcVisitScheduleId] || [];
             const selectedSlotId = slotSelectionByVisit[visit.amcVisitScheduleId] || "";
@@ -368,7 +363,7 @@ export default function AMCAutoScheduleBoard() {
                     </button>
 
                     <div className="rounded-2xl bg-brand-navy/[0.03] px-4 py-3 text-left lg:min-w-[220px] lg:text-right">
-                      <p className="text-sm font-bold text-brand-navy">{visit.scheduledDate}</p>
+                      <p className="text-sm font-bold text-brand-navy">{formatDate(visit.scheduledDate)}</p>
                       <p className="mt-1 text-[10px] uppercase tracking-widest text-brand-muted">{visit.zoneName}</p>
                       <p className="mt-2 text-xs text-brand-muted">Job Card {visit.jobCardNumber}</p>
                       {visit.originServiceRequestNumber ? (
@@ -409,6 +404,8 @@ export default function AMCAutoScheduleBoard() {
               </AdminCard>
             );
           })}
+
+          <Pager {...visitPage} />
 
           {visibleVisits.length === 0 ? (
             <AdminCard className="p-10 text-center text-sm text-brand-muted">

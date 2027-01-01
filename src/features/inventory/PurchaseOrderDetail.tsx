@@ -20,7 +20,7 @@ import {
   XCircle
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { money } from "@/features/billing/shared"
@@ -70,12 +70,12 @@ export default function PurchaseOrderDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="text-2xl font-bold text-brand-navy">{po.poNumber}</h1>
             <p className="text-sm text-brand-muted">Supplier: {po.supplierName}</p>
           </div>
@@ -101,16 +101,16 @@ export default function PurchaseOrderDetail() {
                 <StatusBadge status={po.status} />
               </div>
               <InfoRow label="Supplier" value={po.supplierName} />
-              <InfoRow label="Created On" value={new Date(po.createdAt).toLocaleDateString()} />
-              <InfoRow label="Expected Delivery" value={new Date(po.expectedDeliveryDate).toLocaleDateString()} />
+              <InfoRow label="Created On" value={formatDate(po.createdAt)} />
+              <InfoRow label="Expected Delivery" value={formatDate(po.expectedDeliveryDate)} />
               {po.receivedAt && (
-                <InfoRow label="Received On" value={new Date(po.receivedAt).toLocaleDateString()} />
+                <InfoRow label="Received On" value={formatDate(po.receivedAt)} />
               )}
             </div>
           </AdminCard>
 
           <AdminCard className="p-6 bg-brand-navy text-brand-gold">
-            <SectionHeader title="Order Total" icon={<DollarSign size={18} />} />
+            <h3 className="text-sm font-bold uppercase tracking-widest">Order Total</h3>
             <div className="space-y-4 mt-4">
               <div className="flex justify-between items-center">
                 <span className="text-xs opacity-60">Subtotal</span>
@@ -156,7 +156,6 @@ export default function PurchaseOrderDetail() {
                     <tr key={item.partId}>
                       <td className="py-4">
                         <span className="text-sm font-bold text-brand-navy">{item.partName}</span>
-                        <p className="text-[10px] text-brand-muted uppercase tracking-widest">ID: {item.partId}</p>
                       </td>
                       <td className="py-4 text-center">
                         <span className="text-sm text-brand-navy">{item.orderedQty}</span>

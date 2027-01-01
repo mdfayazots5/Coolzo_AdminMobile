@@ -24,7 +24,7 @@ import {
   Plus
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { money } from "@/features/billing/shared"
@@ -130,12 +130,12 @@ export default function AMCContractDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="text-2xl font-bold text-brand-navy">{contract.contractNumber}</h1>
             <p className="text-sm text-brand-muted">Contract Details & Visit Schedule</p>
           </div>
@@ -161,8 +161,8 @@ export default function AMCContractDetail() {
               </div>
               <InfoRow label="Plan Type" value={contract.planType.toUpperCase()} />
               <InfoRow label="Customer" value={contract.customerName} />
-              <InfoRow label="Start Date" value={contract.startDate} />
-              <InfoRow label="End Date" value={contract.endDate} />
+              <InfoRow label="Start Date" value={formatDate(contract.startDate)} />
+              <InfoRow label="End Date" value={formatDate(contract.endDate)} />
               <InfoRow label="Enrolled By" value={contract.enrolledBy} />
               <InfoRow label="Renewal" value={(contract.renewalDisposition || 'pending').replace('_', ' ')} />
             </div>
@@ -257,7 +257,7 @@ export default function AMCContractDetail() {
                       </td>
                       <td className="py-4">
                         <div className="flex flex-col">
-                          <span className="text-sm font-bold text-brand-navy">{visit.scheduledDate}</span>
+                          <span className="text-sm font-bold text-brand-navy">{formatDate(visit.scheduledDate)}</span>
                           <span className="text-[10px] text-brand-muted">{visit.scheduledSlot}</span>
                         </div>
                       </td>

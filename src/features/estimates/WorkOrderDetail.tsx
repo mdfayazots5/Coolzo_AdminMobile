@@ -20,7 +20,7 @@ import {
   AlertCircle
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate, formatDateTime } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { money } from "@/features/billing/shared"
 
@@ -50,12 +50,12 @@ export default function WorkOrderDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="text-2xl font-bold text-brand-navy">{wo.woNumber}</h1>
             <p className="text-sm text-brand-muted">Linked to Estimate: {wo.estimateNumber}</p>
           </div>
@@ -83,7 +83,7 @@ export default function WorkOrderDetail() {
               </div>
               <InfoRow label="Customer" value={wo.customerName} />
               <InfoRow label="Technician" value={wo.technicianName} />
-              <InfoRow label="Created On" value={new Date(wo.createdAt).toLocaleDateString()} />
+              <InfoRow label="Created On" value={formatDate(wo.createdAt)} />
               <div className="flex justify-between items-center">
                 <span className="text-xs text-brand-muted font-bold uppercase tracking-widest">Parts Status</span>
                 <span className={cn(
@@ -168,7 +168,7 @@ export default function WorkOrderDetail() {
                 <TimelineItem
                   key={entry.id}
                   title={entry.action.replace('_', ' ')}
-                  time={new Date(entry.timestamp).toLocaleString()}
+                  time={formatDateTime(entry.timestamp)}
                   desc={entry.note || `Handled by ${entry.actorName}.`}
                   active
                 />

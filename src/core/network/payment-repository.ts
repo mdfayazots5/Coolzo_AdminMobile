@@ -371,7 +371,7 @@ export class LivePaymentRepository implements PaymentRepository {
   }
 
   async getPaymentById(id: string) {
-    const response = await apiClient.get<Payment>(`/api/payments/${id}`);
+    const response = await apiClient.get<Payment>(`/api/payments/${id}/detail`);
     return response.data;
   }
 

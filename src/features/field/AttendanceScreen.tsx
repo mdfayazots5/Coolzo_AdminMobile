@@ -8,7 +8,6 @@ import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   CheckCircle2,
-  ChevronLeft,
   Clock3,
   LogIn,
   LogOut,
@@ -23,7 +22,8 @@ import {
   fieldWorkflowRepository,
 } from "@/core/network/field-workflow-repository";
 import { UserRole, useAuthStore } from "@/store/auth-store";
-import { cn } from "@/lib/utils";
+import { cn, formatDate, formatTime } from "@/lib/utils";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { plainLabel } from "@/features/team/labels";
 import { isFieldStaff } from "./fieldStaff";
 import { TeamAttendance } from "./TeamAttendance";
@@ -142,28 +142,20 @@ function OwnAttendance() {
 
   return (
     <div className="space-y-6 pb-24">
-      <div className="flex items-center gap-3">
-        <button className="rounded-xl p-2 transition hover:bg-brand-navy/5" onClick={() => navigate(-1)}>
-          <ChevronLeft size={20} className="text-brand-navy" />
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-brand-navy">Attendance</h1>
-          <p className="text-sm text-brand-muted">
-            {isHelper
-              ? "Check in and out for your helper shift."
-              : "Check in and out for your shift."}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Attendance"
+        subtitle={isHelper ? "Check in and out for your helper shift." : "Check in and out for your shift."}
+        onBack={() => navigate(-1)}
+      />
 
       <AdminCard className="rounded-[32px] border-none bg-brand-navy p-6 text-white">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/50">Today</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/75">Today</p>
             <h2 className="text-2xl font-bold">
               {isCheckedIn ? "Shift is active right now." : "No active shift recorded today."}
             </h2>
-            <p className="text-sm text-white/65">
+            <p className="text-sm text-white/80">
               {attendance
                 ? `${plainLabel(attendance.attendanceStatus)} • ${attendance.locationText || "Location captured"}`
                 : "Check in when you start your day."}
@@ -193,16 +185,16 @@ function OwnAttendance() {
         </div>
       </AdminCard>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <MetricCard label="Attendance Date" value={attendance?.attendanceDate || "--"} icon={<CalendarDays size={18} />} />
+      <div className="grid grid-cols-3 gap-2 md:gap-4">
+        <MetricCard label="Date" value={attendance?.attendanceDate ? formatDate(attendance.attendanceDate) : "--"} icon={<CalendarDays size={18} />} />
         <MetricCard
           label="Check In"
-          value={attendance?.checkInOnUtc ? new Date(attendance.checkInOnUtc).toLocaleTimeString() : "--:--"}
+          value={attendance?.checkInOnUtc ? formatTime(attendance.checkInOnUtc) : "--:--"}
           icon={<Clock3 size={18} />}
         />
         <MetricCard
           label="Check Out"
-          value={attendance?.checkOutOnUtc ? new Date(attendance.checkOutOnUtc).toLocaleTimeString() : "--:--"}
+          value={attendance?.checkOutOnUtc ? formatTime(attendance.checkOutOnUtc) : "--:--"}
           icon={<CheckCircle2 size={18} />}
         />
       </div>
@@ -219,14 +211,14 @@ function OwnAttendance() {
             {(helperJob?.attendance ?? []).map((item) => (
               <div key={item.id} className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <p className="text-sm font-bold text-brand-navy">{item.attendanceDate}</p>
+                  <p className="text-sm font-bold text-brand-navy">{formatDate(item.attendanceDate)}</p>
                   <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-muted">
                     {plainLabel(item.attendanceStatus)}
                   </p>
                 </div>
                 <div className="grid gap-3 text-sm text-brand-navy/75 md:grid-cols-3 md:text-right">
-                  <span>{item.checkInOnUtc ? new Date(item.checkInOnUtc).toLocaleTimeString() : "--:--"}</span>
-                  <span>{item.checkOutOnUtc ? new Date(item.checkOutOnUtc).toLocaleTimeString() : "--:--"}</span>
+                  <span>{item.checkInOnUtc ? formatTime(item.checkInOnUtc) : "--:--"}</span>
+                  <span>{item.checkOutOnUtc ? formatTime(item.checkOutOnUtc) : "--:--"}</span>
                   <span>{item.locationText || "Location not set"}</span>
                 </div>
               </div>

@@ -10,7 +10,6 @@ import { AdminTextField } from "@/components/shared/AdminTextField";
 import { AdminButton } from "@/components/shared/AdminButton";
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout";
 import {
-  ArrowLeft,
   AlertTriangle,
   Calendar,
   Clock,
@@ -38,6 +37,7 @@ import {
 import { technicianRepository, Technician } from "@/core/network/technician-repository";
 import { customerRepository } from "@/core/network/customer-repository";
 import { formatTime } from "./format";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 interface CreateSRFormState {
   customerName: string;
@@ -375,24 +375,11 @@ export default function CreateSRScreen() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-20">
-      <div className="flex items-center gap-4">
-        <button
-          onClick={() => navigate(-1)}
-          className="p-2 hover:bg-brand-navy/5 rounded-full transition-colors"
-        >
-          <ArrowLeft size={20} className="text-brand-navy" />
-        </button>
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">
-            {isTemplateMode ? "Create Follow-up Service Request" : "Create Service Request"}
-          </h1>
-          <p className="text-sm text-brand-muted">
-            {isTemplateMode
-              ? "A new request with the details of the earlier one"
-              : "Book a service visit for a customer"}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title={isTemplateMode ? "Create Follow-up Service Request" : "Create Service Request"}
+        subtitle={isTemplateMode ? "A new request with the details of the earlier one" : "Book a service visit for a customer"}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <AdminCard className="p-6">

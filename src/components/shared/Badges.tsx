@@ -43,6 +43,20 @@ const statusTones: Record<string, StatusTone> = {
   overdue: "emergency",
   outofstock: "emergency",
   rejected: "emergency",
+  created: "pending",
+  new: "pending",
+  open: "pending",
+  submitted: "pending",
+  partiallypaid: "pending",
+  unpaid: "urgent",
+  scheduled: "assigned",
+  arrived: "progress",
+  reached: "progress",
+  workstarted: "progress",
+  workinprogress: "progress",
+  onjob: "assigned",
+  available: "completed",
+  offduty: "closed",
 }
 
 const toneFor = (status: string): StatusTone => {

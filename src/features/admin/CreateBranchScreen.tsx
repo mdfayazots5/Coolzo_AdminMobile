@@ -5,7 +5,8 @@
 
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, Building2, Globe, MapPin, Save } from "lucide-react"
+import { Building2, Globe, MapPin, Save } from "lucide-react"
+import { BackLink } from "./BackLink"
 import { toast } from "sonner"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -149,35 +150,30 @@ export default function CreateBranchScreen() {
   }
 
   if (isFetching) {
-    return <div className="p-20 text-center font-bold uppercase tracking-widest text-brand-muted">Loading branch configuration...</div>
+    return <div className="p-20 text-center font-bold uppercase tracking-widest text-brand-muted">Loading branch...</div>
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <button
+      <BackLink
+        label={isEditMode ? "Branch details" : "Branches"}
         onClick={() => navigate(isEditMode && id ? `/settings/branches/${id}` : "/settings/branches")}
-        className="group flex items-center gap-2 text-brand-muted transition-colors hover:text-brand-navy"
-      >
-        <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" />
-        <span className="text-xs font-bold uppercase tracking-wider">
-          {isEditMode ? "Back to Branch Details" : "Back to Branches"}
-        </span>
-      </button>
+      />
 
       <div className="mb-8 flex items-center gap-4">
         <div className="flex size-12 items-center justify-center rounded-lg bg-brand-gold text-brand-navy shadow-lg shadow-brand-gold/20">
           <Building2 size={24} />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit Branch" : "Register New Branch"}</h1>
-          <p className="text-sm text-brand-muted">Operational center setup, service zones, and manager assignment.</p>
+          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit Branch" : "New Branch"}</h1>
+          <p className="text-sm text-brand-muted">Address, manager and the areas this branch serves.</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
         <AdminCard className="space-y-6 p-8">
           <AdminTextField
-            label="Branch Official Name"
+            label="Branch name"
             placeholder="e.g. Hyderabad Downtown Hub"
             value={formData.name}
             onChange={(event) => updateField("name", event.target.value)}
@@ -200,7 +196,7 @@ export default function CreateBranchScreen() {
             />
             <div className="space-y-1.5">
               <AdminDropdown
-                label="Branch Manager"
+                label="Branch Manager *"
                 options={managers}
                 value={formData.managerId}
                 onChange={(value) => updateField("managerId", value)}
@@ -211,8 +207,8 @@ export default function CreateBranchScreen() {
           </div>
 
           <AdminTextField
-            label="Full Operational Address"
-            placeholder="Plot No, Street, Landmark, PIN..."
+            label="Full address"
+            placeholder="e.g. Plot number, street, landmark, PIN"
             maxLength={250}
             value={formData.address}
             onChange={(event) => updateField("address", event.target.value)}
@@ -223,7 +219,7 @@ export default function CreateBranchScreen() {
 
           <AdminTextField
             label="Service Zones / PIN Codes"
-            placeholder="500034, 500081, Jubilee Hills"
+            placeholder="e.g. 500034, 500081, Jubilee Hills"
             value={formData.zones}
             onChange={(event) => updateField("zones", event.target.value)}
             helperText="Zone names or 6-digit PIN codes, separated by commas. Up to 100 characters."
@@ -243,7 +239,7 @@ export default function CreateBranchScreen() {
           </label>
 
           <div className="mt-8 border-t border-border pt-6">
-            <div className="flex gap-4">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
               <AdminButton
                 variant="secondary"
                 fullWidth
@@ -253,7 +249,7 @@ export default function CreateBranchScreen() {
                 Cancel
               </AdminButton>
               <AdminButton fullWidth type="submit" isLoading={isLoading} iconLeft={<Save size={18} />}>
-                {isEditMode ? "Apply Updates" : "Confirm Registration"}
+                {isEditMode ? "Save Changes" : "Create Branch"}
               </AdminButton>
             </div>
           </div>

@@ -30,6 +30,7 @@ import {
   AlertTriangle,
 } from "lucide-react"
 import { formatDay } from "./format"
+import { formatDateTime } from "@/lib/utils"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { toast } from "sonner"
 import L from "leaflet"
@@ -119,15 +120,6 @@ export default function SRDetailScreen() {
   const [newNote, setNewNote] = React.useState("")
   const [isSavingPin, setIsSavingPin] = React.useState(false)
   const [pinLocation, setPinLocation] = React.useState<[number, number] | null>(null)
-  const badgeStatus =
-    sr?.status === "pending"
-      ? "pending"
-      : sr?.status === "assigned" || sr?.status === "en-route" || sr?.status === "arrived" || sr?.status === "in-progress"
-        ? "processing"
-        : sr?.status === "completed"
-          ? "completed"
-          : "closed"
-
   const refreshSR = React.useCallback(async () => {
     if (!id) return
     const data = await serviceRequestRepository.getSRById(id)
@@ -222,19 +214,18 @@ export default function SRDetailScreen() {
     <div className="space-y-6 pb-20">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-2 md:gap-4">
           <button 
+            aria-label="Back"
             onClick={() => navigate(-1)}
             className="p-2 hover:bg-brand-navy/5 rounded-full transition-colors"
           >
             <ArrowLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-2xl font-bold text-brand-navy">{sr.srNumber}</h1>
-              <StatusBadge status={badgeStatus}>
-                {sr.status}
-              </StatusBadge>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
+              <h1 className="w-full whitespace-nowrap text-lg font-bold text-brand-navy md:w-auto md:text-2xl">{sr.srNumber}</h1>
+              <StatusBadge status={sr.status} />
               {sr.isEscalated && (
                 <div className="flex items-center gap-1 px-2 py-0.5 bg-status-emergency/10 text-status-emergency text-[10px] font-bold rounded uppercase tracking-widest">
                   <AlertCircle size={12} />
@@ -242,7 +233,7 @@ export default function SRDetailScreen() {
                 </div>
               )}
             </div>
-            <p className="text-xs text-brand-muted">Created on {new Date(sr.createdAt).toLocaleString()} by {sr.createdBy}</p>
+            <p className="text-xs text-brand-muted">Created on {formatDateTime(sr.createdAt)} by {sr.createdBy}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -302,7 +293,7 @@ export default function SRDetailScreen() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 
-                    className="font-bold text-brand-navy text-lg cursor-pointer hover:text-brand-gold transition-colors"
+                    className="min-w-0 break-words font-bold text-brand-navy text-lg cursor-pointer hover:text-brand-gold transition-colors"
                     onClick={() => sr.customer.id ? navigate(`/customers/${sr.customer.id}`) : toast.info("No customer record is linked to this request.")}
                   >
                     {sr.customer.name}
@@ -321,7 +312,7 @@ export default function SRDetailScreen() {
                   </div>
                   <div className="flex items-center gap-3 text-brand-navy">
                     <Mail size={16} className="text-brand-muted" />
-                    <span className="text-sm font-medium">{sr.customer.email}</span>
+                    <span className="min-w-0 break-all text-sm font-medium">{sr.customer.email}</span>
                   </div>
                 </div>
               </div>
@@ -446,7 +437,7 @@ export default function SRDetailScreen() {
                       <p className={cn("capitalize", entry.status ? "text-sm font-bold text-brand-navy" : "text-xs text-brand-muted")}>
                         {entry.title}
                       </p>
-                      <p className="text-[10px] text-brand-muted">{new Date(entry.timestamp).toLocaleString()}</p>
+                      <p className="text-[10px] text-brand-muted">{formatDateTime(entry.timestamp)}</p>
                     </div>
                     <p className="text-xs text-brand-muted">By {entry.actor}</p>
                     {entry.notes.map((note) => (
@@ -522,7 +513,7 @@ export default function SRDetailScreen() {
                     )}>
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-bold text-brand-navy">{note.author}</span>
-                        <span className="text-[10px] text-brand-muted">{new Date(note.timestamp).toLocaleTimeString()}</span>
+                        <span className="text-[10px] text-brand-muted">{formatDateTime(note.timestamp)}</span>
                       </div>
                       <p className="text-brand-navy leading-relaxed">{note.content}</p>
                     </div>
@@ -563,7 +554,7 @@ export default function SRDetailScreen() {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-brand-navy">{log.subject}</p>
-                    <p className="text-[10px] text-brand-muted">{log.channel} • {new Date(log.timestamp).toLocaleTimeString()}</p>
+                    <p className="text-[10px] text-brand-muted">{log.channel} • {formatDateTime(log.timestamp)}</p>
                     <div className="flex items-center gap-1 mt-1">
                       <div className="size-1.5 bg-status-completed rounded-full" />
                       <span className="text-[9px] font-bold text-status-completed uppercase tracking-widest">{log.status}</span>

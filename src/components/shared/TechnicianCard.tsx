@@ -4,7 +4,7 @@
  */
 
 import * as React from "react"
-import { cn } from "@/lib/utils"
+import { cn, zoneSummary } from "@/lib/utils"
 import { Technician } from "@/core/network/technician-repository"
 import { AdminCard } from "./Cards"
 import { StatusBadge } from "./Badges"
@@ -68,8 +68,7 @@ export function TechnicianCard({ technician, onClick, className }: TechnicianCar
           <div className="flex items-center gap-2 text-brand-muted">
             <MapPin size={12} className="shrink-0 text-brand-gold" />
             <span className="text-[11px] font-medium" title={technician.zones.join(', ')}>
-              {technician.zones.slice(0, 2).join(', ')}
-              {technician.zones.length > 2 && ` +${technician.zones.length - 2} more`}
+              {zoneSummary(technician.zones)}
             </span>
           </div>
           <div className="flex items-center gap-2 text-brand-muted">

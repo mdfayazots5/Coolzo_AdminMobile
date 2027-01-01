@@ -23,7 +23,7 @@ import { InvoiceLineItem, invoiceRepository } from "@/core/network/invoice-repos
 import { cn } from "@/lib/utils"
 import { Customer } from "@/core/network/customer-repository"
 import { CustomerPicker, useCustomerServiceRequests } from "./CustomerPicker"
-import { money } from "./shared"
+import { money, Req } from "./shared"
 
 type CustomerType = "individual" | "corporate"
 
@@ -49,6 +49,7 @@ export default function CreateManualInvoice() {
   const [dueDate, setDueDate] = React.useState("")
   const [discount, setDiscount] = React.useState(0)
   const [notes, setNotes] = React.useState("")
+  const [showErrors, setShowErrors] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [items, setItems] = React.useState<InvoiceLineItem[]>([createLineItem("1")])
 
@@ -80,8 +81,9 @@ export default function CreateManualInvoice() {
   const removeItem = (id: string) => setItems((current) => (current.length > 1 ? current.filter((item) => item.id !== id) : current))
 
   const saveInvoice = async (status: "draft" | "sent") => {
-    if (!customer || !dueDate) {
-      toast.error("Choose a customer and a due date")
+    if (!customer || !dueDate || items.some((item) => !item.description.trim())) {
+      setShowErrors(true)
+      toast.error("Fill in the fields marked *")
       return
     }
 
@@ -138,6 +140,7 @@ export default function CreateManualInvoice() {
                   setServiceRequestId("")
                 }}
               />
+              {showErrors && !customer && <ErrorText>Choose a customer</ErrorText>}
               {customer && (
                 <div>
                   <label htmlFor={srFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Service Request (optional)</label>
@@ -164,14 +167,16 @@ export default function CreateManualInvoice() {
                 </div>
               </div>
               <div>
-                <label htmlFor={dueDateFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Due Date</label>
+                <label htmlFor={dueDateFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Due Date<Req /></label>
                 <input
                   id={dueDateFieldId}
                   type="date"
+                  required
                   value={dueDate}
                   onChange={(event) => setDueDate(event.target.value)}
                   className="w-full rounded-2xl bg-brand-navy/5 px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
                 />
+                {showErrors && !dueDate && <ErrorText>Choose a due date</ErrorText>}
               </div>
             </div>
           </AdminCard>
@@ -214,7 +219,7 @@ export default function CreateManualInvoice() {
             <div className="mt-6 space-y-4">
               {items.map((item) => (
                 <div key={item.id} className="grid grid-cols-1 gap-4 rounded-3xl bg-brand-navy/5 p-5 lg:grid-cols-[1fr_130px_100px_130px_48px]">
-                  <Field label="Description" value={item.description} onChange={(value) => updateItem(item.id, "description", value)} placeholder="Service or part description" compact />
+                  <Field label="Description" required error={showErrors && !item.description.trim() ? "Enter a description" : ""} value={item.description} onChange={(value) => updateItem(item.id, "description", value)} placeholder="Service or part description" compact />
                   <Field label="HSN / SAC" helperText="Tax classification code for the item" value={item.hsnSacCode ?? ""} onChange={(value) => updateItem(item.id, "hsnSacCode", value)} placeholder="9987" compact />
                   <NumericField label="Qty" value={item.quantity} onChange={(value) => updateItem(item.id, "quantity", value)} compact />
                   <NumericField label="Unit Price" value={item.unitPrice} onChange={(value) => updateItem(item.id, "unitPrice", value)} compact />
@@ -288,7 +293,10 @@ function Field({
   onChange,
   placeholder,
   compact = false,
+  required = false,
+  error = "",
 }: {
+  required?: boolean; error?: string
   label: string; helperText?: string
   value: string
   onChange: (value: string) => void
@@ -299,19 +307,23 @@ function Field({
 
   return (
     <div>
-      <label htmlFor={fieldId} className={cn("mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted", compact && "ml-2")}>{label}</label>
+      <label htmlFor={fieldId} className={cn("mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted", compact && "ml-2")}>{label}{required && <Req />}</label>
       <input
         id={fieldId}
         type="text"
+        required={required}
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-2xl bg-white px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
       />
+      {error && <ErrorText>{error}</ErrorText>}
       {helperText && <p className="ml-4 mt-1 text-xs text-brand-muted">{helperText}</p>}
     </div>
   )
 }
+
+const ErrorText = ({ children }: { children: React.ReactNode }) => <p className="ml-2 mt-1 text-xs font-medium text-status-emergency">{children}</p>
 
 function NumericField({
   label,

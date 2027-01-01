@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { CalendarClock, MapPin, Phone, UserRound, Wrench } from "lucide-react";
+import { CalendarClock, ChevronLeft, MapPin, Phone, UserRound, Wrench } from "lucide-react";
 import { bookingService } from "../services/booking-service";
 import type { BookingRecord } from "../domain/models/admin";
 import { formatDate, formatDateTime } from "../utils/format";
@@ -23,15 +23,16 @@ export function BookingDetailScreen() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="rounded-3xl bg-brand-navy p-6 text-white shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-brand-gold">Booking Detail</p>
-        <h1 className="mt-2 text-3xl font-bold">{booking.reference}</h1>
-        <p className="mt-2 text-sm text-white/75">
-          Linked service request:{" "}
-          <Link className="font-bold text-brand-gold" to={`/service-requests/${booking.linkedServiceRequestId}`}>
-            {booking.linkedServiceRequestId}
+      <div>
+        <Link to="/bookings" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-muted hover:text-brand-navy md:min-h-8">
+          <ChevronLeft size={16} /> Bookings
+        </Link>
+        <h1 className="break-words text-2xl font-bold text-brand-navy">{booking.reference}</h1>
+        {booking.linkedServiceRequestId && (
+          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-brand-navy underline" to={`/service-requests/${booking.linkedServiceRequestId}`}>
+            Open the service request
           </Link>
-        </p>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -55,7 +56,7 @@ export function BookingDetailScreen() {
       </div>
 
       <div className="rounded-3xl border border-border bg-brand-surface p-5">
-        <h2 className="text-sm font-bold uppercase tracking-[0.24em] text-brand-muted">Operational Summary</h2>
+        <h2 className="text-sm font-bold uppercase tracking-[0.24em] text-brand-muted">Summary</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl bg-brand-white p-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-muted">Priority</p>

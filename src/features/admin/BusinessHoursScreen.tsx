@@ -101,6 +101,7 @@ export default function BusinessHoursScreen() {
     saveBusinessHours,
     loadHolidays,
     saveHoliday,
+    removeHoliday,
     loadConfiguration,
     saveConfiguration,
   } = useMasterData()
@@ -109,6 +110,7 @@ export default function BusinessHoursScreen() {
   const [holidayDate, setHolidayDate] = React.useState("")
   const [holidayName, setHolidayName] = React.useState("")
   const [isRecurringAnnually, setIsRecurringAnnually] = React.useState(true)
+  const [editingHolidayId, setEditingHolidayId] = React.useState<string>()
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
 
@@ -239,7 +241,21 @@ export default function BusinessHoursScreen() {
     }
   }
 
-  const handleCreateHoliday = async () => {
+  const resetHolidayForm = () => {
+    setEditingHolidayId(undefined)
+    setHolidayDate("")
+    setHolidayName("")
+    setIsRecurringAnnually(true)
+  }
+
+  const handleEditHoliday = (holiday: (typeof holidays)[number]) => {
+    setEditingHolidayId(holiday.id)
+    setHolidayDate(holiday.holidayDate)
+    setHolidayName(holiday.holidayName)
+    setIsRecurringAnnually(holiday.isRecurringAnnually)
+  }
+
+  const handleSaveHoliday = async () => {
     if (!holidayDate || !holidayName.trim()) {
       toast.error("Holiday date and name are required")
       return
@@ -247,21 +263,30 @@ export default function BusinessHoursScreen() {
 
     setIsSaving(true)
     try {
-      await saveHoliday({
-        holidayDate,
-        holidayName: holidayName.trim(),
-        isRecurringAnnually,
-        isActive: true,
-      })
-      setHolidayDate("")
-      setHolidayName("")
-      setIsRecurringAnnually(true)
-      toast.success("Holiday created")
+      await saveHoliday(
+        { holidayDate, holidayName: holidayName.trim(), isRecurringAnnually, isActive: true },
+        editingHolidayId
+      )
+      resetHolidayForm()
+      toast.success(editingHolidayId ? "Holiday updated" : "Holiday created")
     } catch (error) {
       console.error(error)
-      toast.error("Failed to create holiday")
+      toast.error("Failed to save holiday")
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleRemoveHoliday = async (id: string, name: string) => {
+    if (!window.confirm(`Remove the holiday "${name}"? Bookings will be allowed on that date.`)) return
+
+    try {
+      await removeHoliday(id)
+      if (editingHolidayId === id) resetHolidayForm()
+      toast.success("Holiday removed")
+    } catch (error) {
+      console.error(error)
+      toast.error("Failed to remove holiday")
     }
   }
 
@@ -405,11 +430,7 @@ export default function BusinessHoursScreen() {
           <AdminCard className="p-6 space-y-5">
             <div className="flex items-center justify-between">
               <SectionHeader title="Holiday Calendar" icon={<CalendarClock size={18} />} className="mb-0 border-t-0 pt-0" />
-              <AdminButton size="sm" variant="secondary" onClick={() => {
-                setHolidayDate("")
-                setHolidayName("")
-                setIsRecurringAnnually(true)
-              }} iconLeft={<Plus size={14} />}>
+              <AdminButton size="sm" variant="secondary" onClick={resetHolidayForm} iconLeft={<Plus size={14} />}>
                 New Holiday
               </AdminButton>
             </div>
@@ -432,9 +453,16 @@ export default function BusinessHoursScreen() {
               />
               Repeats every year
             </label>
-            <AdminButton onClick={handleCreateHoliday} isLoading={isSaving}>
-              Save Holiday
-            </AdminButton>
+            <div className="flex flex-wrap gap-3">
+              <AdminButton onClick={handleSaveHoliday} isLoading={isSaving}>
+                {editingHolidayId ? "Update Holiday" : "Save Holiday"}
+              </AdminButton>
+              {editingHolidayId && (
+                <AdminButton type="button" variant="secondary" onClick={resetHolidayForm}>
+                  Cancel
+                </AdminButton>
+              )}
+            </div>
 
             <div className="space-y-3 pt-2">
               {holidays.length === 0 ? (
@@ -452,6 +480,14 @@ export default function BusinessHoursScreen() {
                         <StatusBadge status={holiday.isActive ? "completed" : "cancelled"}>
                           {holiday.isRecurringAnnually ? "yearly" : "one time"}
                         </StatusBadge>
+                      </div>
+                      <div className="mt-3 flex gap-2">
+                        <AdminButton type="button" size="sm" variant="secondary" aria-label={`Edit ${holiday.holidayName}`} onClick={() => handleEditHoliday(holiday)}>
+                          Edit
+                        </AdminButton>
+                        <AdminButton type="button" size="sm" variant="secondary" aria-label={`Remove ${holiday.holidayName}`} onClick={() => handleRemoveHoliday(holiday.id, holiday.holidayName)}>
+                          Remove
+                        </AdminButton>
                       </div>
                     </div>
                   ))

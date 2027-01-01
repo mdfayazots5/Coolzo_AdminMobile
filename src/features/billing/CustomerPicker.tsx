@@ -6,6 +6,7 @@
 import * as React from "react"
 import { Search } from "lucide-react"
 import { Customer, customerRepository } from "@/core/network/customer-repository"
+import { Req } from "./shared"
 
 export interface PickedServiceRequest {
   id: string
@@ -74,7 +75,7 @@ export function CustomerPicker({
   return (
     <div className="space-y-2">
       <label htmlFor={fieldId} className="block text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-        Customer
+        Customer<Req />
       </label>
       <div className="relative">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" />
@@ -90,6 +91,7 @@ export function CustomerPicker({
       {state === "loading" && <p className="text-xs text-brand-muted">Searching...</p>}
       {state === "error" && <p className="text-xs text-status-emergency">Could not search customers. Try again.</p>}
       {state === "done" && results.length === 0 && <p className="text-xs text-brand-muted">No customer matches this search.</p>}
+      {state === "done" && results.length === 8 && <p className="text-xs text-brand-muted">Showing the first 8. Type more of the name or phone to narrow.</p>}
       {state === "done" &&
         results.map((customer) => (
           <button

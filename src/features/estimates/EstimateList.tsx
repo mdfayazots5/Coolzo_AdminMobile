@@ -21,9 +21,9 @@ import {
   ArrowRight
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
-import { money } from "@/features/billing/shared"
+import { money, Pager, usePaged } from "@/features/billing/shared"
 
 export default function EstimateList() {
   const navigate = useNavigate();
@@ -52,6 +52,8 @@ export default function EstimateList() {
       .some((value) => value.toLowerCase().includes(searchTerm.toLowerCase()));
     return matchesFilter && matchesSearch;
   });
+
+  const paged = usePaged<Estimate>(filteredEstimates, 10);
 
   if (isLoading) return <InlineLoader className="h-screen" />;
 
@@ -88,7 +90,7 @@ export default function EstimateList() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {filteredEstimates.map((estimate, idx) => (
+        {paged.pageItems.map((estimate, idx) => (
           <motion.div
             key={estimate.id}
             initial={{ opacity: 0, y: 20 }}
@@ -104,6 +106,7 @@ export default function EstimateList() {
             <p className="text-brand-muted">No estimates found matching your criteria.</p>
           </div>
         )}
+        {filteredEstimates.length > 0 && <Pager {...paged} noun="estimate" />}
       </div>
     </div>
   )
@@ -139,25 +142,25 @@ function EstimateCard({ estimate, onClick }: { estimate: Estimate, onClick: () =
       className="p-6 hover:shadow-xl transition-all cursor-pointer group"
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
-          <div className={cn("size-12 rounded-2xl flex items-center justify-center shrink-0", config.class)}>
+        <div className="flex min-w-0 items-start gap-4">
+          <div className={cn("hidden size-12 rounded-2xl sm:flex items-center justify-center shrink-0", config.class)}>
             <FileText size={24} />
           </div>
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h3 className="font-bold text-brand-navy">{estimate.estimateNumber}</h3>
+          <div className="min-w-0">
+            <h3 className="whitespace-nowrap text-sm font-bold text-brand-navy sm:text-base">{estimate.estimateNumber}</h3>
+            <div className="flex mb-1 mt-1">
               <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold uppercase flex items-center gap-1", config.class)}>
                 {config.icon} {config.label}
               </span>
             </div>
-            <div className="flex items-center gap-3 text-xs text-brand-muted">
-              <span className="font-bold text-brand-navy">{estimate.srNumber}</span>
-              <span className="size-1 bg-border rounded-full" />
-              <span>{estimate.customerName}</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-brand-muted">
+              <span className="whitespace-nowrap font-bold text-brand-navy">{estimate.srNumber}</span>
+              <span className="hidden size-1 bg-border rounded-full sm:block" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{estimate.customerName}</span>
               {estimate.expiryAt ? (
                 <>
-                  <span className="size-1 bg-border rounded-full" />
-                  <span>Expires {new Date(estimate.expiryAt).toLocaleDateString()}</span>
+                  <span className="hidden size-1 bg-border rounded-full sm:block" />
+                  <span>Expires {formatDate(estimate.expiryAt)}</span>
                 </>
               ) : null}
             </div>

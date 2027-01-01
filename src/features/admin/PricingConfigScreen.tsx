@@ -4,100 +4,138 @@
  */
 
 import * as React from "react"
-import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
+import { useLocation } from "react-router-dom"
+import { Save } from "lucide-react"
+import { toast } from "sonner"
+import { InlineLoader } from "@/components/shared/Layout"
 import { AdminCard } from "@/components/shared/Cards"
-import { PricingMatrixWidget } from "@/components/shared/ConfigWidgets"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { StatusBadge } from "@/components/shared/Badges"
+import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog"
+import { useRBAC } from "@/core/auth/RBACProvider"
 import { useMasterData } from "@/core/master-data/MasterDataProvider"
+import type { ConfigurationRecord } from "@/core/network/master-data-repository"
+import { serviceCatalogRepository } from "@/core/network/service-catalog-repository"
 import { asOptionalNumber, formatCurrency, getMetadataNumber, getMetadataString, getMetadataStringList, toSlugCode } from "./configuration-utils"
-import { CreditCard, History, Info, Save, ShieldCheck } from "lucide-react"
-import { toast } from "sonner"
+import { SectionTabs } from "./SectionTabs"
 
-interface PaymentTermsFormState {
-  id?: string
-  key: string
+interface ServiceRow {
+  code: string
   label: string
-  dueDays: string
-  lateFeePercent: string
-  reminderSchedule: string
-  isActive: boolean
-}
-
-interface AmcPlanFormState {
-  id?: string
-  key: string
-  planName: string
-  visitsPerYear: string
-  frequency: string
-  price: string
-  validityMonths: string
-  featureMatrix: string
-  isActive: boolean
-}
-
-interface WarrantyFormState {
-  id?: string
-  key: string
-  serviceTypeCode: string
-  durationMonths: string
-  isActive: boolean
 }
 
 const DEFAULT_TONNAGE_COLUMNS = ["1.0 Ton", "1.5 Ton", "2.0 Ton"]
 
-const createPaymentTermsForm = (): PaymentTermsFormState => ({
-  key: "default",
-  label: "Default Terms",
-  dueDays: "7",
-  lateFeePercent: "2",
-  reminderSchedule: "T+1, T+3",
-  isActive: true,
-})
+const TABS = [
+  { id: "prices", label: "Service prices" },
+  { id: "plans", label: "AMC plans" },
+  { id: "terms", label: "Payment terms" },
+  { id: "warranty", label: "Warranty" },
+] as const
 
-const createAmcPlanForm = (): AmcPlanFormState => ({
-  key: "premium",
-  planName: "Coolzo Premium",
-  visitsPerYear: "4",
-  frequency: "quarterly",
-  price: "3499",
-  validityMonths: "12",
-  featureMatrix: "Priority support, Unlimited breakdown calls",
-  isActive: true,
-})
+const FREQUENCIES = [
+  { value: "monthly", label: "Every month" },
+  { value: "quarterly", label: "Every 3 months" },
+  { value: "half-yearly", label: "Every 6 months" },
+  { value: "yearly", label: "Once a year" },
+]
 
-const createWarrantyForm = (): WarrantyFormState => ({
-  key: "installation",
-  serviceTypeCode: "",
-  durationMonths: "12",
-  isActive: true,
-})
+const emptyPlan = { id: undefined as string | undefined, key: "", planName: "", visitsPerYear: "", frequency: "quarterly", price: "", validityMonths: "", benefits: "", isActive: true }
+const emptyTerms = { id: undefined as string | undefined, key: "", label: "", dueDays: "", lateFeePercent: "", reminderDays: "", isActive: true }
+const emptyWarranty = { id: undefined as string | undefined, key: "", serviceTypeCode: "", durationMonths: "", isActive: true }
+
+const planForm = (record?: ConfigurationRecord): typeof emptyPlan =>
+  record
+    ? {
+        id: record.id,
+        key: record.key,
+        planName: getMetadataString(record.metadata, "planName", record.key),
+        visitsPerYear: String(getMetadataNumber(record.metadata, "visitsPerYear", 0)),
+        frequency: getMetadataString(record.metadata, "frequency"),
+        price: String(getMetadataNumber(record.metadata, "price", 0)),
+        validityMonths: String(getMetadataNumber(record.metadata, "validityMonths", 0)),
+        benefits: getMetadataStringList(record.metadata, "featureMatrix").join(", "),
+        isActive: record.isActive,
+      }
+    : emptyPlan
+
+// Reminders are stored as "T+3"; the form shows only the number of days.
+const reminderDays = (record: ConfigurationRecord) =>
+  getMetadataStringList(record.metadata, "reminderSchedule").map((item) => item.replace(/^T\+/i, "")).join(", ")
+
+const termsForm = (record?: ConfigurationRecord): typeof emptyTerms =>
+  record
+    ? {
+        id: record.id,
+        key: record.key,
+        label: getMetadataString(record.metadata, "label", record.key),
+        dueDays: String(getMetadataNumber(record.metadata, "dueDays", 0)),
+        lateFeePercent: String(getMetadataNumber(record.metadata, "lateFeePercent", 0)),
+        reminderDays: reminderDays(record),
+        isActive: record.isActive,
+      }
+    : emptyTerms
+
+const warrantyForm = (record?: ConfigurationRecord): typeof emptyWarranty =>
+  record
+    ? {
+        id: record.id,
+        key: record.key,
+        serviceTypeCode: getMetadataString(record.metadata, "serviceTypeCode"),
+        durationMonths: String(getMetadataNumber(record.metadata, "durationMonths", 0)),
+        isActive: record.isActive,
+      }
+    : emptyWarranty
+
+const selectClass = "h-11 w-full rounded-[8px] border border-input bg-brand-surface px-3 text-sm font-normal text-brand-navy"
 
 // one shared empty list: a new [] on every render restarts the effects that depend on it
 const NO_RECORDS: never[] = []
 
+function ActiveCheck({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="inline-flex min-h-11 items-center gap-2 text-sm text-brand-navy">
+      <input type="checkbox" className="size-4" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  )
+}
+
+function SavedRecord({ title, detail, isActive, selected, onSelect }: { key?: string; title: string; detail: string; isActive: boolean; selected: boolean; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={`w-full rounded-[12px] border p-4 text-left hover:border-brand-gold ${selected ? "border-brand-gold" : "border-border"}`}
+    >
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0 break-words text-sm font-bold text-brand-navy">{title}</span>
+        <StatusBadge status={isActive ? "completed" : "cancelled"}>{isActive ? "active" : "inactive"}</StatusBadge>
+      </span>
+      <span className="mt-1 block break-words text-xs text-brand-navy">{detail}</span>
+    </button>
+  )
+}
+
 export default function PricingConfigScreen() {
-  const {
-    masterData,
-    configurations,
-    loadMasterData,
-    loadConfiguration,
-    saveConfiguration,
-  } = useMasterData()
-  const [selectedZoneCode, setSelectedZoneCode] = React.useState("")
-  const [selectedEquipmentType, setSelectedEquipmentType] = React.useState("Split AC")
-  const [pricingMatrix, setPricingMatrix] = React.useState<Record<string, Record<string, number>>>({})
-  const [paymentTermsForm, setPaymentTermsForm] = React.useState<PaymentTermsFormState>(createPaymentTermsForm())
-  const [amcPlanForm, setAmcPlanForm] = React.useState<AmcPlanFormState>(createAmcPlanForm())
-  const [warrantyForm, setWarrantyForm] = React.useState<WarrantyFormState>(createWarrantyForm())
+  const { allows } = useRBAC()
+  const canManage = allows("configuration.manage")
+  const { pathname } = useLocation()
+  const { masterData, configurations, loadMasterData, loadConfiguration, saveConfiguration } = useMasterData()
+  const [tab, setTab] = React.useState<(typeof TABS)[number]["id"]>(pathname.endsWith("/amc") ? "plans" : "prices")
+  const [services, setServices] = React.useState<ServiceRow[]>([])
+  const [zoneCode, setZoneCode] = React.useState("")
+  const [equipmentType, setEquipmentType] = React.useState("Split AC")
+  const [edits, setEdits] = React.useState<Record<string, string>>({})
+  const [plan, setPlan] = React.useState(emptyPlan)
+  const [terms, setTerms] = React.useState(emptyTerms)
+  const [warranty, setWarranty] = React.useState(emptyWarranty)
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
+  const [unpricedToConfirm, setUnpricedToConfirm] = React.useState(0)
 
-  const serviceTypes = React.useMemo(
-    () => [...(masterData["service-types"] || [])].sort((left, right) => left.sortOrder - right.sortOrder),
-    [masterData]
-  )
   const zones = React.useMemo(
     () => [...(masterData["zones"] || [])].sort((left, right) => left.sortOrder - right.sortOrder),
     [masterData]
@@ -107,116 +145,22 @@ export default function PricingConfigScreen() {
   const paymentTerms = configurations["payment-terms"] ?? NO_RECORDS
   const warrantyPeriods = configurations["warranty-periods"] ?? NO_RECORDS
 
-  const rowDefinitions = React.useMemo(() => {
-    if (serviceTypes.length > 0) {
-      return serviceTypes.map((serviceType) => ({
-        code: serviceType.code,
-        label: serviceType.label,
-      }))
-    }
-
-    return pricingRecords.map((record) => ({
-      code: getMetadataString(record.metadata, "serviceTypeCode", record.key),
-      label: getMetadataString(record.metadata, "serviceTypeLabel", record.key),
-    }))
-  }, [pricingRecords, serviceTypes])
-
   const tonnageColumns = React.useMemo(() => {
-    const values = pricingRecords
-      .map((record) => getMetadataString(record.metadata, "tonnage"))
-      .filter(Boolean)
-    return Array.from(new Set(values.length > 0 ? values : DEFAULT_TONNAGE_COLUMNS))
+    const values = pricingRecords.map((record) => getMetadataString(record.metadata, "tonnage")).filter(Boolean)
+    return Array.from(new Set(values.length > 0 ? values : DEFAULT_TONNAGE_COLUMNS)).sort()
   }, [pricingRecords])
 
   const equipmentTypes = React.useMemo(() => {
-    const values = pricingRecords
-      .map((record) => getMetadataString(record.metadata, "equipmentType"))
-      .filter(Boolean)
+    const values = pricingRecords.map((record) => getMetadataString(record.metadata, "equipmentType")).filter(Boolean)
     return Array.from(new Set(values.length > 0 ? values : ["Split AC"]))
   }, [pricingRecords])
 
-  const rebuildPricingMatrix = React.useCallback((
-    zoneCode: string,
-    equipmentType: string
-  ) => {
-    const nextMatrix: Record<string, Record<string, number>> = {}
-    rowDefinitions.forEach((row) => {
-      nextMatrix[row.label] = {}
-      tonnageColumns.forEach((tonnage) => {
-        const matchingRecord = pricingRecords.find((record) =>
-          getMetadataString(record.metadata, "serviceTypeCode") === row.code &&
-          getMetadataString(record.metadata, "zoneCode") === zoneCode &&
-          getMetadataString(record.metadata, "equipmentType") === equipmentType &&
-          getMetadataString(record.metadata, "tonnage") === tonnage
-        )
-
-        nextMatrix[row.label][tonnage] = matchingRecord
-          ? getMetadataNumber(matchingRecord.metadata, "price", 0)
-          : 0
-      })
-    })
-
-    setPricingMatrix(nextMatrix)
-  }, [pricingRecords, rowDefinitions, tonnageColumns])
-
-  const resetPaymentTermsForm = React.useCallback((record?: (typeof paymentTerms)[number]) => {
-    if (!record) {
-      setPaymentTermsForm(createPaymentTermsForm())
-      return
-    }
-
-    setPaymentTermsForm({
-      id: record.id,
-      key: record.key,
-      label: getMetadataString(record.metadata, "label", record.key),
-      dueDays: String(getMetadataNumber(record.metadata, "dueDays", 0)),
-      lateFeePercent: String(getMetadataNumber(record.metadata, "lateFeePercent", 0)),
-      reminderSchedule: getMetadataStringList(record.metadata, "reminderSchedule").join(", "),
-      isActive: record.isActive,
-    })
-  }, [])
-
-  const resetAmcPlanForm = React.useCallback((record?: (typeof amcPlans)[number]) => {
-    if (!record) {
-      setAmcPlanForm(createAmcPlanForm())
-      return
-    }
-
-    setAmcPlanForm({
-      id: record.id,
-      key: record.key,
-      planName: getMetadataString(record.metadata, "planName", record.key),
-      visitsPerYear: String(getMetadataNumber(record.metadata, "visitsPerYear", 0)),
-      frequency: getMetadataString(record.metadata, "frequency"),
-      price: String(getMetadataNumber(record.metadata, "price", 0)),
-      validityMonths: String(getMetadataNumber(record.metadata, "validityMonths", 0)),
-      featureMatrix: getMetadataStringList(record.metadata, "featureMatrix").join(", "),
-      isActive: record.isActive,
-    })
-  }, [])
-
-  const resetWarrantyForm = React.useCallback((record?: (typeof warrantyPeriods)[number]) => {
-    if (!record) {
-      setWarrantyForm((current) => ({
-        ...createWarrantyForm(),
-        serviceTypeCode: current.serviceTypeCode,
-      }))
-      return
-    }
-
-    setWarrantyForm({
-      id: record.id,
-      key: record.key,
-      serviceTypeCode: getMetadataString(record.metadata, "serviceTypeCode"),
-      durationMonths: String(getMetadataNumber(record.metadata, "durationMonths", 0)),
-      isActive: record.isActive,
-    })
-  }, [])
-
   React.useEffect(() => {
-    const loadPricingData = async () => {
+    const load = async () => {
       try {
-        const [loadedZones, loadedPricingRecords, loadedAmcPlans, loadedPaymentTerms, loadedWarrantyPeriods] = await Promise.all([
+        const [catalog, loadedZones, , loadedPlans, loadedTerms, loadedWarranty] = await Promise.all([
+          // the same services the Service Catalog shows
+          serviceCatalogRepository.getCatalog(),
           loadMasterData("zones"),
           loadConfiguration("pricing-matrix"),
           loadConfiguration("amc-plans"),
@@ -224,434 +168,349 @@ export default function PricingConfigScreen() {
           loadConfiguration("warranty-periods"),
         ])
 
-        await loadMasterData("service-types")
-
-        const defaultZoneCode = loadedZones[0]?.code || getMetadataString(loadedPricingRecords[0]?.metadata || {}, "zoneCode", "default-zone")
-        const defaultEquipmentType = getMetadataString(loadedPricingRecords[0]?.metadata || {}, "equipmentType", "Split AC")
-
-        setSelectedZoneCode(defaultZoneCode)
-        setSelectedEquipmentType(defaultEquipmentType)
-        resetPaymentTermsForm(loadedPaymentTerms[0])
-        resetAmcPlanForm(loadedAmcPlans[0])
-        resetWarrantyForm(loadedWarrantyPeriods[0])
+        setServices(
+          catalog.services
+            .filter((service) => service.isActive)
+            .sort((left, right) => left.serviceName.localeCompare(right.serviceName))
+            .map((service) => ({ code: service.serviceCode, label: service.serviceName }))
+        )
+        setZoneCode(loadedZones[0]?.code || "")
+        setPlan(planForm(loadedPlans[0]))
+        setTerms(termsForm(loadedTerms[0]))
+        setWarranty(warrantyForm(loadedWarranty[0]))
       } catch (error) {
         console.error(error)
-        toast.error("Unable to load pricing configuration")
+        toast.error("Unable to load pricing settings")
       } finally {
         setIsLoading(false)
       }
     }
 
-    void loadPricingData()
-  }, [loadConfiguration, loadMasterData, resetAmcPlanForm, resetPaymentTermsForm, resetWarrantyForm])
+    void load()
+  }, [loadConfiguration, loadMasterData])
 
-  React.useEffect(() => {
-    if (!isLoading && selectedZoneCode) {
-      rebuildPricingMatrix(selectedZoneCode, selectedEquipmentType)
-    }
-  }, [isLoading, rebuildPricingMatrix, selectedEquipmentType, selectedZoneCode])
+  React.useEffect(() => setEdits({}), [zoneCode, equipmentType])
 
-  React.useEffect(() => {
-    if (!selectedZoneCode && zones[0]?.code) {
-      setSelectedZoneCode(zones[0].code)
-    }
-  }, [selectedZoneCode, zones])
+  const findPrice = (serviceCode: string, tonnage: string) =>
+    pricingRecords.find((record) =>
+      getMetadataString(record.metadata, "serviceTypeCode") === serviceCode &&
+      getMetadataString(record.metadata, "zoneCode") === zoneCode &&
+      getMetadataString(record.metadata, "equipmentType") === equipmentType &&
+      getMetadataString(record.metadata, "tonnage") === tonnage
+    )
 
-  React.useEffect(() => {
-    if (!warrantyForm.serviceTypeCode && serviceTypes[0]?.code) {
-      setWarrantyForm((current) => ({
-        ...current,
-        serviceTypeCode: serviceTypes[0]?.code || "",
-      }))
-    }
-  }, [serviceTypes, warrantyForm.serviceTypeCode])
+  const cells = services.flatMap((service) =>
+    tonnageColumns.map((tonnage) => {
+      const key = `${service.code}|${tonnage}`
+      const record = findPrice(service.code, tonnage)
+      const stored = record ? getMetadataNumber(record.metadata, "price", 0) : 0
+      const value = edits[key] ?? (stored > 0 ? String(stored) : "")
+      return { key, service, tonnage, record, stored, value, price: asOptionalNumber(value) }
+    })
+  )
+  const pricedCount = cells.filter((cell) => cell.price > 0).length
+  // Only what the user changed is saved, so an unpriced box never writes a zero.
+  const changed = cells.filter((cell) => edits[cell.key] !== undefined && (cell.price !== cell.stored || (!cell.record && cell.value.trim() !== "")))
 
-  const handleSavePricingMatrix = async () => {
-    if (!selectedZoneCode) {
-      toast.error("Select a zone first")
-      return
-    }
-
+  const save = async (work: () => Promise<void>, saved: string, failed: string) => {
     setIsSaving(true)
     try {
-      await Promise.all(
-        rowDefinitions.flatMap((row) =>
-          tonnageColumns.map(async (tonnage) => {
-            const price = pricingMatrix[row.label]?.[tonnage] || 0
-            const existingRecord = pricingRecords.find((record) =>
-              getMetadataString(record.metadata, "serviceTypeCode") === row.code &&
-              getMetadataString(record.metadata, "zoneCode") === selectedZoneCode &&
-              getMetadataString(record.metadata, "equipmentType") === selectedEquipmentType &&
-              getMetadataString(record.metadata, "tonnage") === tonnage
-            )
+      await work()
+      toast.success(saved)
+    } catch (error) {
+      console.error(error)
+      toast.error(failed)
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
-            return saveConfiguration("pricing-matrix", {
-              id: existingRecord?.id,
-              key: existingRecord?.key || `${row.code}-${toSlugCode(selectedEquipmentType)}-${toSlugCode(tonnage)}-${selectedZoneCode}`,
-              valueType: "json",
-              isActive: true,
-              metadata: {
-                serviceTypeCode: row.code,
-                serviceTypeLabel: row.label,
-                equipmentType: selectedEquipmentType,
-                tonnage,
-                zoneCode: selectedZoneCode,
-                price,
-              },
-            })
+  const savePrices = () => {
+    setUnpricedToConfirm(0)
+    return save(async () => {
+      await Promise.all(
+        changed.map(({ service, tonnage, record, price }) =>
+          saveConfiguration("pricing-matrix", {
+            id: record?.id,
+            key: record?.key || `${service.code}-${toSlugCode(equipmentType)}-${toSlugCode(tonnage)}-${zoneCode}`,
+            valueType: "json",
+            isActive: true,
+            metadata: { serviceTypeCode: service.code, serviceTypeLabel: service.label, equipmentType, tonnage, zoneCode, price },
           })
         )
       )
-      toast.success("Pricing matrix updated")
-    } catch (error) {
-      console.error(error)
-      toast.error("Failed to save pricing matrix")
-    } finally {
-      setIsSaving(false)
-    }
+      setEdits({})
+    }, "Prices saved", "Could not save the prices")
   }
 
-  const handleSavePaymentTerms = async () => {
-    setIsSaving(true)
-    try {
-      await saveConfiguration("payment-terms", {
-        id: paymentTermsForm.id,
-        key: paymentTermsForm.key.trim(),
+  const handleSavePrices = () => {
+    if (!zoneCode) return toast.error("Select a zone first")
+    if (changed.length === 0) return toast.info("No price was changed")
+    if (changed.some((cell) => cell.price < 0)) return toast.error("A price cannot be less than zero")
+    const unpriced = changed.filter((cell) => cell.price === 0).length
+    if (unpriced > 0) return setUnpricedToConfirm(unpriced)
+    void savePrices()
+  }
+
+  const handleSavePlan = () => {
+    if (!plan.planName.trim() || !(asOptionalNumber(plan.price) > 0) || !(asOptionalNumber(plan.visitsPerYear) > 0)) {
+      return toast.error("Enter the plan name, visits a year and price")
+    }
+    void save(async () => {
+      const record = await saveConfiguration("amc-plans", {
+        id: plan.id,
+        key: plan.key || toSlugCode(plan.planName),
         valueType: "json",
-        isActive: paymentTermsForm.isActive,
+        isActive: plan.isActive,
         metadata: {
-          label: paymentTermsForm.label.trim(),
-          dueDays: asOptionalNumber(paymentTermsForm.dueDays),
-          lateFeePercent: asOptionalNumber(paymentTermsForm.lateFeePercent),
-          reminderSchedule: paymentTermsForm.reminderSchedule
+          planName: plan.planName.trim(),
+          visitsPerYear: asOptionalNumber(plan.visitsPerYear),
+          frequency: plan.frequency,
+          price: asOptionalNumber(plan.price),
+          validityMonths: asOptionalNumber(plan.validityMonths),
+          featureMatrix: plan.benefits.split(",").map((item) => item.trim()).filter(Boolean),
+        },
+      })
+      setPlan(planForm(record))
+    }, "AMC plan saved", "Could not save the AMC plan")
+  }
+
+  const handleSaveTerms = () => {
+    if (!terms.label.trim() || terms.dueDays.trim() === "") {
+      return toast.error("Enter the name and the days to pay")
+    }
+    void save(async () => {
+      const record = await saveConfiguration("payment-terms", {
+        id: terms.id,
+        key: terms.key || toSlugCode(terms.label),
+        valueType: "json",
+        isActive: terms.isActive,
+        metadata: {
+          label: terms.label.trim(),
+          dueDays: asOptionalNumber(terms.dueDays),
+          lateFeePercent: asOptionalNumber(terms.lateFeePercent),
+          reminderSchedule: terms.reminderDays
             .split(",")
             .map((item) => item.trim())
-            .filter(Boolean),
+            .filter(Boolean)
+            .map((item) => (/^\d+$/.test(item) ? `T+${item}` : item)),
         },
       })
-      toast.success("Payment terms saved")
-      resetPaymentTermsForm()
-    } catch (error) {
-      console.error(error)
-      toast.error("Failed to save payment terms")
-    } finally {
-      setIsSaving(false)
-    }
+      setTerms(termsForm(record))
+    }, "Payment terms saved", "Could not save the payment terms")
   }
 
-  const handleSaveAmcPlan = async () => {
-    setIsSaving(true)
-    try {
-      await saveConfiguration("amc-plans", {
-        id: amcPlanForm.id,
-        key: amcPlanForm.key.trim() || toSlugCode(amcPlanForm.planName),
+  const handleSaveWarranty = () => {
+    if (!warranty.serviceTypeCode || !(asOptionalNumber(warranty.durationMonths) > 0)) {
+      return toast.error("Select a service and enter the months")
+    }
+    // one warranty per service: a new entry for the same service replaces it
+    const existing = warrantyPeriods.find((record) => getMetadataString(record.metadata, "serviceTypeCode") === warranty.serviceTypeCode)
+    void save(async () => {
+      const record = await saveConfiguration("warranty-periods", {
+        id: warranty.id || existing?.id,
+        key: warranty.key || existing?.key || warranty.serviceTypeCode,
         valueType: "json",
-        isActive: amcPlanForm.isActive,
+        isActive: warranty.isActive,
         metadata: {
-          planName: amcPlanForm.planName.trim(),
-          visitsPerYear: asOptionalNumber(amcPlanForm.visitsPerYear),
-          frequency: amcPlanForm.frequency.trim(),
-          price: asOptionalNumber(amcPlanForm.price),
-          validityMonths: asOptionalNumber(amcPlanForm.validityMonths),
-          featureMatrix: amcPlanForm.featureMatrix
-            .split(",")
-            .map((item) => item.trim())
-            .filter(Boolean),
+          serviceTypeCode: warranty.serviceTypeCode,
+          durationMonths: asOptionalNumber(warranty.durationMonths),
         },
       })
-      toast.success("AMC plan saved")
-      resetAmcPlanForm()
-    } catch (error) {
-      console.error(error)
-      toast.error("Failed to save AMC plan")
-    } finally {
-      setIsSaving(false)
-    }
+      setWarranty(warrantyForm(record))
+    }, "Warranty saved", "Could not save the warranty")
   }
 
-  const handleSaveWarranty = async () => {
-    if (!warrantyForm.serviceTypeCode) {
-      toast.error("Select a service type")
-      return
-    }
-
-    setIsSaving(true)
-    try {
-      await saveConfiguration("warranty-periods", {
-        id: warrantyForm.id,
-        key: warrantyForm.key.trim() || warrantyForm.serviceTypeCode,
-        valueType: "json",
-        isActive: warrantyForm.isActive,
-        metadata: {
-          serviceTypeCode: warrantyForm.serviceTypeCode,
-          durationMonths: asOptionalNumber(warrantyForm.durationMonths),
-        },
-      })
-      toast.success("Warranty period saved")
-      resetWarrantyForm()
-    } catch (error) {
-      console.error(error)
-      toast.error("Failed to save warranty period")
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  const serviceName = (code: string) => services.find((service) => service.code === code)?.label || "Service no longer listed"
 
   if (isLoading) {
     return <InlineLoader />
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Pricing, AMC & Warranty</h1>
-          <p className="text-sm text-brand-muted">
-            Manage zone-level pricing, AMC commercial plans, warranty durations, and default payment terms.
-          </p>
-        </div>
-        <AdminButton onClick={handleSavePricingMatrix} isLoading={isSaving} iconLeft={<Save size={18} />}>
-          Save Pricing Matrix
+  const formTitle = (id: string | undefined, noun: string) => (
+    <h3 className="border-t border-border pt-4 text-sm font-bold text-brand-navy">
+      {id ? `Edit ${noun} (saved)` : `New ${noun} (not saved yet)`}
+    </h3>
+  )
+
+  const formButtons = (label: string, onSave: () => void, onNew: () => void) => (
+    <div className="flex flex-wrap gap-3">
+      {canManage && (
+        <AdminButton size="lg" className="px-5" onClick={onSave} isLoading={isSaving} iconLeft={<Save size={18} />}>
+          {label}
         </AdminButton>
+      )}
+      <AdminButton size="lg" className="px-5" type="button" variant="secondary" onClick={onNew}>
+        Start a new one
+      </AdminButton>
+    </div>
+  )
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold text-brand-navy">Pricing, AMC and Warranty</h1>
+        <p className="text-sm text-brand-muted">Service prices, maintenance plans, payment terms and warranty.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <AdminCard className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Selected Zone</p>
-          <select
-            value={selectedZoneCode}
-            onChange={(event) => setSelectedZoneCode(event.target.value)}
-            className="mt-2 flex h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-navy focus-visible:border-brand-navy"
-          >
-            {zones.map((zone) => (
-              <option key={zone.id} value={zone.code}>
-                {zone.label}
-              </option>
-            ))}
-          </select>
-        </AdminCard>
-        <AdminCard className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Equipment Type</p>
-          <select
-            value={selectedEquipmentType}
-            onChange={(event) => setSelectedEquipmentType(event.target.value)}
-            className="mt-2 flex h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-navy focus-visible:border-brand-navy"
-          >
-            {equipmentTypes.map((equipmentType) => (
-              <option key={equipmentType} value={equipmentType}>
-                {equipmentType}
-              </option>
-            ))}
-          </select>
-        </AdminCard>
-        <AdminCard className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Rows</p>
-          <p className="mt-2 text-lg font-bold text-brand-navy">{rowDefinitions.length}</p>
-          <p className="text-xs text-brand-muted">service types</p>
-        </AdminCard>
-        <AdminCard className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Columns</p>
-          <p className="mt-2 text-lg font-bold text-brand-navy">{tonnageColumns.length}</p>
-          <p className="text-xs text-brand-muted">tonnage tiers</p>
-        </AdminCard>
-      </div>
+      <SectionTabs tabs={[...TABS]} value={tab} onChange={setTab} />
 
-      <AdminCard className="p-0 overflow-hidden">
-        <div className="p-6 border-b border-border bg-brand-navy/[0.02] flex items-center justify-between">
-          <SectionHeader title="Base Pricing Matrix (₹)" className="mb-0 border-t-0 pt-0" />
-          <div className="flex items-center gap-2 text-[10px] font-bold text-brand-muted uppercase tracking-widest">
-            <Info size={14} />
-            {selectedZoneCode || "No zone"} · {selectedEquipmentType}
-          </div>
-        </div>
-        <div className="p-6">
-          <PricingMatrixWidget
-            rows={rowDefinitions.map((row) => row.label)}
-            cols={tonnageColumns}
-            data={pricingMatrix}
-            onCellChange={(row, col, value) => {
-              setPricingMatrix((current) => ({
-                ...current,
-                [row]: {
-                  ...(current[row] || {}),
-                  [col]: Number.isFinite(value) ? value : 0,
-                },
-              }))
-            }}
-          />
-        </div>
-      </AdminCard>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <AdminCard className="p-6 space-y-5">
-          <SectionHeader title="AMC Plan Definitions" icon={<ShieldCheck size={18} />} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Plan Key" helperText="Short unique name used to find this rule" value={amcPlanForm.key} onChange={(event) => setAmcPlanForm((current) => ({ ...current, key: event.target.value }))} />
-            <AdminTextField label="Plan Name" maxLength={64} value={amcPlanForm.planName} onChange={(event) => setAmcPlanForm((current) => ({ ...current, planName: event.target.value }))} />
-            <AdminTextField label="Visits Per Year" type="number" value={amcPlanForm.visitsPerYear} onChange={(event) => setAmcPlanForm((current) => ({ ...current, visitsPerYear: event.target.value }))} />
-            <AdminTextField label="Frequency" value={amcPlanForm.frequency} onChange={(event) => setAmcPlanForm((current) => ({ ...current, frequency: event.target.value }))} />
-            <AdminTextField label="Plan Price" type="number" value={amcPlanForm.price} onChange={(event) => setAmcPlanForm((current) => ({ ...current, price: event.target.value }))} />
-            <AdminTextField label="Validity Months" type="number" value={amcPlanForm.validityMonths} onChange={(event) => setAmcPlanForm((current) => ({ ...current, validityMonths: event.target.value }))} />
-            <div className="md:col-span-2">
-              <AdminTextField label="Feature Matrix" value={amcPlanForm.featureMatrix} helperText="Comma separated benefits" onChange={(event) => setAmcPlanForm((current) => ({ ...current, featureMatrix: event.target.value }))} />
-            </div>
-          </div>
-          <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
-            <input type="checkbox" checked={amcPlanForm.isActive} onChange={(event) => setAmcPlanForm((current) => ({ ...current, isActive: event.target.checked }))} />
-            Active plan
-          </label>
-          <div className="flex flex-wrap gap-3">
-            <AdminButton onClick={handleSaveAmcPlan} isLoading={isSaving} iconLeft={<Save size={18} />}>
-              {amcPlanForm.id ? "Update Plan" : "Create Plan"}
-            </AdminButton>
-            <AdminButton type="button" variant="secondary" onClick={() => resetAmcPlanForm()}>
-              Clear
-            </AdminButton>
-          </div>
-          <div className="space-y-3">
-            {amcPlans.map((plan) => (
-              <button
-                key={plan.id}
-                type="button"
-                onClick={() => resetAmcPlanForm(plan)}
-                className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-brand-navy">
-                      {getMetadataString(plan.metadata, "planName", plan.key)}
-                    </p>
-                    <p className="text-xs text-brand-muted">{plan.key}</p>
-                  </div>
-                  <StatusBadge status={plan.isActive ? "completed" : "cancelled"}>
-                    {plan.isActive ? "active" : "inactive"}
-                  </StatusBadge>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
-                  <span>{getMetadataNumber(plan.metadata, "visitsPerYear", 0)} visits</span>
-                  <span>{getMetadataString(plan.metadata, "frequency", "custom")}</span>
-                  <span>{formatCurrency(getMetadataNumber(plan.metadata, "price", 0))}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </AdminCard>
-
-        <div className="space-y-6">
-          <AdminCard className="p-6 space-y-5">
-            <SectionHeader title="Payment Terms" icon={<CreditCard size={18} />} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Terms Key" helperText="Short unique name used to find this rule" value={paymentTermsForm.key} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, key: event.target.value }))} />
-              <AdminTextField label="Label" value={paymentTermsForm.label} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, label: event.target.value }))} />
-              <AdminTextField label="Due Days" helperText="Days after the invoice date before payment is due" type="number" value={paymentTermsForm.dueDays} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, dueDays: event.target.value }))} />
-              <AdminTextField label="Late Fee Percent" helperText="Percentage added when payment is late" type="number" value={paymentTermsForm.lateFeePercent} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, lateFeePercent: event.target.value }))} />
-              <div className="md:col-span-2">
-                <AdminTextField label="Reminder Schedule" value={paymentTermsForm.reminderSchedule} helperText="Comma separated reminders" onChange={(event) => setPaymentTermsForm((current) => ({ ...current, reminderSchedule: event.target.value }))} />
-              </div>
-            </div>
-            <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
-              <input type="checkbox" checked={paymentTermsForm.isActive} onChange={(event) => setPaymentTermsForm((current) => ({ ...current, isActive: event.target.checked }))} />
-              Active terms
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <AdminButton onClick={handleSavePaymentTerms} isLoading={isSaving} iconLeft={<Save size={18} />}>
-                Save Payment Terms
-              </AdminButton>
-              <AdminButton type="button" variant="secondary" onClick={() => resetPaymentTermsForm()}>
-                Clear
-              </AdminButton>
-            </div>
-            <div className="space-y-3">
-              {paymentTerms.map((terms) => (
-                <button
-                  key={terms.id}
-                  type="button"
-                  onClick={() => resetPaymentTermsForm(terms)}
-                  className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-brand-navy">
-                        {getMetadataString(terms.metadata, "label", terms.key)}
-                      </p>
-                      <p className="text-xs text-brand-muted">{terms.key}</p>
-                    </div>
-                    <StatusBadge status={terms.isActive ? "completed" : "cancelled"}>
-                      {terms.isActive ? "active" : "inactive"}
-                    </StatusBadge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
-                    <span>{getMetadataNumber(terms.metadata, "dueDays", 0)} due days</span>
-                    <span>{getMetadataNumber(terms.metadata, "lateFeePercent", 0)}% late fee</span>
-                    <span>{getMetadataStringList(terms.metadata, "reminderSchedule").join(", ") || "No reminders"}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </AdminCard>
-
-          <AdminCard className="p-6 space-y-5">
-            <SectionHeader title="Warranty Periods" icon={<History size={18} />} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Record Key" helperText="Short unique name used to find this rule" value={warrantyForm.key} onChange={(event) => setWarrantyForm((current) => ({ ...current, key: event.target.value }))} />
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Service Type</label>
-                <select
-                  value={warrantyForm.serviceTypeCode}
-                  onChange={(event) => setWarrantyForm((current) => ({ ...current, serviceTypeCode: event.target.value }))}
-                  className="flex h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-navy focus-visible:border-brand-navy"
-                >
-                  <option value="">Select service type</option>
-                  {serviceTypes.map((serviceType) => (
-                    <option key={serviceType.id} value={serviceType.code}>
-                      {serviceType.label}
-                    </option>
-                  ))}
+      {tab === "prices" && (
+        <div className="max-w-4xl space-y-4">
+          <AdminCard className="p-4 sm:p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+                Zone
+                <select value={zoneCode} onChange={(event) => setZoneCode(event.target.value)} className={selectClass}>
+                  {zones.map((zone) => <option key={zone.id} value={zone.code}>{zone.label}</option>)}
                 </select>
-              </div>
-              <AdminTextField label="Duration Months" type="number" value={warrantyForm.durationMonths} onChange={(event) => setWarrantyForm((current) => ({ ...current, durationMonths: event.target.value }))} />
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+                AC type
+                <select value={equipmentType} onChange={(event) => setEquipmentType(event.target.value)} className={selectClass}>
+                  {equipmentTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+                </select>
+              </label>
             </div>
-            <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
-              <input type="checkbox" checked={warrantyForm.isActive} onChange={(event) => setWarrantyForm((current) => ({ ...current, isActive: event.target.checked }))} />
-              Active warranty rule
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <AdminButton onClick={handleSaveWarranty} isLoading={isSaving} iconLeft={<Save size={18} />}>
-                Save Warranty
-              </AdminButton>
-              <AdminButton type="button" variant="secondary" onClick={() => resetWarrantyForm()}>
-                Clear
-              </AdminButton>
-            </div>
-            <div className="space-y-3">
-              {warrantyPeriods.map((warranty) => (
-                <button
-                  key={warranty.id}
-                  type="button"
-                  onClick={() => resetWarrantyForm(warranty)}
-                  className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-brand-navy">
-                        {serviceTypes.find((serviceType) => serviceType.code === getMetadataString(warranty.metadata, "serviceTypeCode"))?.label ||
-                          getMetadataString(warranty.metadata, "serviceTypeCode", warranty.key)}
-                      </p>
-                      <p className="text-xs text-brand-muted">{warranty.key}</p>
-                    </div>
-                    <StatusBadge status={warranty.isActive ? "completed" : "cancelled"}>
-                      {warranty.isActive ? "active" : "inactive"}
-                    </StatusBadge>
-                  </div>
-                  <p className="mt-3 text-xs text-brand-navy">
-                    {getMetadataNumber(warranty.metadata, "durationMonths", 0)} months coverage
-                  </p>
-                </button>
-              ))}
-            </div>
+            <p className="text-sm text-brand-navy">Prices are in ₹. An empty box means the service is not priced.</p>
+            {services.length === 0 && (
+              <p className="text-sm text-brand-muted">There are no active services. Add them in the Service Catalog first.</p>
+            )}
+            {services.map((service) => (
+              <fieldset key={service.code} className="border-t border-border pt-3">
+                <legend className="sr-only">{service.label}</legend>
+                <p aria-hidden="true" className="break-words text-sm font-bold text-brand-navy">{service.label}</p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {cells.filter((cell) => cell.service.code === service.code).map((cell) => (
+                    <label key={cell.key} className="min-w-0 space-y-1 text-xs font-semibold text-brand-muted">
+                      {cell.tonnage}
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        disabled={!canManage}
+                        value={cell.value}
+                        placeholder="Not priced"
+                        onChange={(event) => setEdits((current) => ({ ...current, [cell.key]: event.target.value }))}
+                        className="h-11 w-full min-w-0 rounded-[8px] border border-input bg-brand-surface px-2 text-sm font-bold text-brand-navy placeholder:text-xs placeholder:font-normal placeholder:text-muted-foreground"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
           </AdminCard>
+          {canManage && services.length > 0 && (
+            <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-white p-4 shadow-lg md:bottom-4">
+              <p className="text-sm font-bold text-brand-navy">
+                {pricedCount} of {cells.length} prices set
+                {changed.length > 0 && <span className="block text-xs font-normal text-brand-muted">{changed.length} changed, not saved yet</span>}
+              </p>
+              <AdminButton size="lg" className="px-5" onClick={handleSavePrices} isLoading={isSaving} iconLeft={<Save size={18} />}>
+                Save Prices
+              </AdminButton>
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {tab === "plans" && (
+        <AdminCard className="max-w-3xl p-4 sm:p-6 space-y-4">
+          {amcPlans.length === 0 && <p className="text-sm text-brand-muted">No AMC plan saved yet.</p>}
+          {amcPlans.map((record) => (
+            <SavedRecord
+              key={record.id}
+              title={getMetadataString(record.metadata, "planName", record.key)}
+              detail={`${getMetadataNumber(record.metadata, "visitsPerYear", 0)} visits a year, ${formatCurrency(getMetadataNumber(record.metadata, "price", 0))}`}
+              isActive={record.isActive}
+              selected={plan.id === record.id}
+              onSelect={() => setPlan(planForm(record))}
+            />
+          ))}
+          {formTitle(plan.id, "plan")}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <AdminTextField label="Plan name" required maxLength={64} value={plan.planName} onChange={(event) => setPlan((current) => ({ ...current, planName: event.target.value }))} />
+            <AdminTextField label="Plan price" required type="number" min={0} prefixIcon={<span className="text-sm">₹</span>} value={plan.price} onChange={(event) => setPlan((current) => ({ ...current, price: event.target.value }))} />
+            <AdminTextField label="Visits a year" required type="number" min={0} placeholder="e.g. 4" value={plan.visitsPerYear} onChange={(event) => setPlan((current) => ({ ...current, visitsPerYear: event.target.value }))} />
+            <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+              How often
+              <select value={plan.frequency} onChange={(event) => setPlan((current) => ({ ...current, frequency: event.target.value }))} className={selectClass}>
+                {FREQUENCIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                {plan.frequency && !FREQUENCIES.some((item) => item.value === plan.frequency) && <option value={plan.frequency}>{plan.frequency}</option>}
+              </select>
+            </label>
+            <AdminTextField label="Valid for (months)" type="number" min={0} placeholder="e.g. 12" value={plan.validityMonths} onChange={(event) => setPlan((current) => ({ ...current, validityMonths: event.target.value }))} />
+            <div className="md:col-span-2">
+              <AdminTextField label="What is included" placeholder="e.g. Filter cleaning, Gas check" helperText="Separate each benefit with a comma" value={plan.benefits} onChange={(event) => setPlan((current) => ({ ...current, benefits: event.target.value }))} />
+            </div>
+          </div>
+          <ActiveCheck label="Active" checked={plan.isActive} onChange={(isActive) => setPlan((current) => ({ ...current, isActive }))} />
+          {formButtons("Save Plan", handleSavePlan, () => setPlan(emptyPlan))}
+        </AdminCard>
+      )}
+
+      {tab === "terms" && (
+        <AdminCard className="max-w-3xl p-4 sm:p-6 space-y-4">
+          {paymentTerms.length === 0 && <p className="text-sm text-brand-muted">No payment terms saved yet.</p>}
+          {paymentTerms.map((record) => (
+            <SavedRecord
+              key={record.id}
+              title={getMetadataString(record.metadata, "label", record.key)}
+              detail={`Pay within ${getMetadataNumber(record.metadata, "dueDays", 0)} days, late fee ${getMetadataNumber(record.metadata, "lateFeePercent", 0)}%, ${reminderDays(record) ? `reminders after ${reminderDays(record)} days` : "no reminders"}`}
+              isActive={record.isActive}
+              selected={terms.id === record.id}
+              onSelect={() => setTerms(termsForm(record))}
+            />
+          ))}
+          {formTitle(terms.id, "payment term")}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <AdminTextField label="Name" required maxLength={64} value={terms.label} onChange={(event) => setTerms((current) => ({ ...current, label: event.target.value }))} />
+            <AdminTextField label="Days to pay" required type="number" min={0} placeholder="e.g. 7" helperText="Days after the invoice date" value={terms.dueDays} onChange={(event) => setTerms((current) => ({ ...current, dueDays: event.target.value }))} />
+            <AdminTextField label="Late fee (%)" type="number" min={0} placeholder="e.g. 2" value={terms.lateFeePercent} onChange={(event) => setTerms((current) => ({ ...current, lateFeePercent: event.target.value }))} />
+            <AdminTextField label="Remind after (days)" placeholder="e.g. 1, 3" helperText="Days after the due date, separated by commas" value={terms.reminderDays} onChange={(event) => setTerms((current) => ({ ...current, reminderDays: event.target.value }))} />
+          </div>
+          <ActiveCheck label="Active" checked={terms.isActive} onChange={(isActive) => setTerms((current) => ({ ...current, isActive }))} />
+          {formButtons("Save Payment Terms", handleSaveTerms, () => setTerms(emptyTerms))}
+        </AdminCard>
+      )}
+
+      {tab === "warranty" && (
+        <AdminCard className="max-w-3xl p-4 sm:p-6 space-y-4">
+          {warrantyPeriods.length === 0 && <p className="text-sm text-brand-muted">No warranty saved yet.</p>}
+          {warrantyPeriods.map((record) => (
+            <SavedRecord
+              key={record.id}
+              title={serviceName(getMetadataString(record.metadata, "serviceTypeCode"))}
+              detail={`${getMetadataNumber(record.metadata, "durationMonths", 0)} months`}
+              isActive={record.isActive}
+              selected={warranty.id === record.id}
+              onSelect={() => setWarranty(warrantyForm(record))}
+            />
+          ))}
+          {formTitle(warranty.id, "warranty")}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+              Service<span aria-hidden="true" className="text-status-emergency"> *</span>
+              <select required value={warranty.serviceTypeCode} onChange={(event) => setWarranty((current) => ({ ...current, serviceTypeCode: event.target.value }))} className={selectClass}>
+                <option value="">Select a service</option>
+                {services.map((service) => <option key={service.code} value={service.code}>{service.label}</option>)}
+              </select>
+            </label>
+            <AdminTextField label="Warranty (months)" required type="number" min={0} value={warranty.durationMonths} onChange={(event) => setWarranty((current) => ({ ...current, durationMonths: event.target.value }))} />
+          </div>
+          <ActiveCheck label="Active" checked={warranty.isActive} onChange={(isActive) => setWarranty((current) => ({ ...current, isActive }))} />
+          {formButtons("Save Warranty", handleSaveWarranty, () => setWarranty(emptyWarranty))}
+        </AdminCard>
+      )}
+
+      <ConfirmationDialog
+        isOpen={unpricedToConfirm > 0}
+        onClose={() => setUnpricedToConfirm(0)}
+        onConfirm={() => void savePrices()}
+        title="Save without a price?"
+        description={`${unpricedToConfirm} ${unpricedToConfirm === 1 ? "box is" : "boxes are"} zero or empty and will be saved as not priced.`}
+        confirmLabel="Save anyway"
+      />
     </div>
   )
 }

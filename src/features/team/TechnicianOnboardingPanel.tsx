@@ -120,6 +120,7 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
               <div className="space-y-2">
                 <AdminTextField
                   label="Document number"
+                  required
                   maxLength={128}
                   value={numbers[type] || ""}
                   onChange={(event) => setNumbers((current) => ({ ...current, [type]: event.target.value }))}
@@ -183,10 +184,10 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
       {canManage && (
         <details open={allVerified} className="space-y-2">
           <summary className="cursor-pointer text-sm font-bold text-brand-navy">Assessment and training</summary>
-          <AdminTextField label="Assessment code" maxLength={64} value={assessmentCode} onChange={(event) => setAssessmentCode(event.target.value)} />
-          <AdminTextField label={`Assessment score (${PASS_SCORE} to 100)`} type="number" value={score} onChange={(event) => setScore(event.target.value)} />
-          <AdminTextField label="Training name" maxLength={128} value={trainingName} onChange={(event) => setTrainingName(event.target.value)} />
-          <AdminTextField label={`Training score (${PASS_SCORE} to 100)`} type="number" value={trainingScore} onChange={(event) => setTrainingScore(event.target.value)} />
+          <AdminTextField label="Assessment code" required maxLength={64} value={assessmentCode} onChange={(event) => setAssessmentCode(event.target.value)} />
+          <AdminTextField label={`Assessment score (${PASS_SCORE} to 100)`} required type="number" value={score} onChange={(event) => setScore(event.target.value)} />
+          <AdminTextField label="Training name" required maxLength={128} value={trainingName} onChange={(event) => setTrainingName(event.target.value)} />
+          <AdminTextField label={`Training score (${PASS_SCORE} to 100)`} required type="number" value={trainingScore} onChange={(event) => setTrainingScore(event.target.value)} />
           <AdminButton
             fullWidth
             disabled={!canActivate || Boolean(busy)}

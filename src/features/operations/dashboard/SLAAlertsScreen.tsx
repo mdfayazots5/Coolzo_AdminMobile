@@ -15,7 +15,6 @@ import {
 import { serviceRequestRepository } from "@/core/network/service-request-repository"
 import {
   AlertTriangle,
-  ArrowLeft,
   Clock,
   Filter,
   RefreshCw,
@@ -23,6 +22,9 @@ import {
   ShieldAlert,
 } from "lucide-react"
 import { toast } from "sonner"
+import { formatDateTime } from "@/lib/utils"
+import { Pager, usePaged } from "../Pager"
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useNavigate } from "react-router-dom"
 
 type AlertFilter = "all" | "breached" | "at-risk"
@@ -81,6 +83,8 @@ export default function SLAAlertsScreen() {
     return matchesFilter && matchesQuery
   })
 
+  const alertPage = usePaged(filteredAlerts, `${activeFilter}|${deferredSearchQuery}`)
+
   const handleRefresh = () => {
     setIsRefreshing(true)
     void loadAlerts()
@@ -111,27 +115,16 @@ export default function SLAAlertsScreen() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button type="button" onClick={() => navigate(-1)} className="rounded-full p-2 transition-colors hover:bg-brand-navy/5">
-            <ArrowLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-brand-navy">
-              SLA Breach Queue
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${alerts.length > 0 ? "bg-status-emergency/10 text-status-emergency" : "bg-brand-navy/5 text-brand-muted"}`}>
-                {alerts.length} active
-              </span>
-            </h1>
-            <p className="text-sm text-brand-muted">Service requests that are close to or past their response time.</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title="SLA Breach Queue"
+        subtitle={`${alerts.length} active. Service requests that are close to or past their response time.`}
+        actions={
           <AdminButton variant="secondary" size="sm" onClick={handleRefresh} iconLeft={<RefreshCw size={14} className={isRefreshing ? "animate-spin" : undefined} />}>
             Refresh
           </AdminButton>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div className="relative">
@@ -162,7 +155,7 @@ export default function SLAAlertsScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {filteredAlerts.map((alert) => (
+        {alertPage.rows.map((alert) => (
           <AdminCard key={alert.id} className="overflow-hidden border-l-4 border-l-status-emergency p-0">
             <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex gap-4">
@@ -171,7 +164,7 @@ export default function SLAAlertsScreen() {
                 </div>
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-bold text-brand-navy">{alert.srNumber || alert.serviceRequestId || "SR Alert"}</h3>
+                    <h3 className="whitespace-nowrap text-sm font-bold text-brand-navy md:text-base">{alert.srNumber || alert.serviceRequestId || "SR Alert"}</h3>
                     <StatusBadge status={getAlertBadge(alert.alertState)}>{alert.alertState.replace("-", " ")}</StatusBadge>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">{alert.priority}</span>
                   </div>
@@ -188,7 +181,7 @@ export default function SLAAlertsScreen() {
                     {formatAlertAge(alert.minutesFromDue)}
                   </p>
                   <p className="mt-2 text-sm font-medium text-brand-navy">
-                    {alert.slaDueDate ? new Date(alert.slaDueDate).toLocaleString() : "No due time recorded"}
+                    {alert.slaDueDate ? formatDateTime(alert.slaDueDate) : "No due time recorded"}
                   </p>
                   <p className="mt-2 text-[11px] text-brand-muted">
                     Severity {alert.severity} • Escalation level {alert.escalationLevel}
@@ -218,6 +211,7 @@ export default function SLAAlertsScreen() {
           </div>
         )}
       </div>
+      <Pager {...alertPage} />
     </div>
   )
 }

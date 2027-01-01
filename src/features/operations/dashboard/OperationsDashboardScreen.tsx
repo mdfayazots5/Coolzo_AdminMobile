@@ -19,7 +19,8 @@ import {
 } from "@/core/network/operations-dashboard-repository"
 import { serviceRequestRepository } from "@/core/network/service-request-repository"
 import { useLivePolling } from "@/lib/hooks/useLivePolling"
-import { cn } from "@/lib/utils"
+import { cn, formatDateTime, formatTime } from "@/lib/utils"
+import { formatDay } from "../format"
 import {
   AlertTriangle,
   ArrowRight,
@@ -83,7 +84,7 @@ const buildDaySummaryText =(summary: OperationsDaySummary) => {
   return [
     `Coolzo Operations Day Summary`,
     `Date: ${summary.summaryDate}`,
-    `Generated: ${new Date(summary.generatedAt).toLocaleString()}`,
+    `Generated: ${formatDateTime(summary.generatedAt)}`,
     ``,
     `Total jobs: ${summary.totalJobs}`,
     `Pending queue: ${summary.pendingQueueCount}`,
@@ -137,7 +138,7 @@ const buildDaySummaryHtml = (summary: OperationsDaySummary) => {
   </head>
   <body>
     <h1>Coolzo Operations Day Summary</h1>
-    <p>Date ${summary.summaryDate} • Generated ${new Date(summary.generatedAt).toLocaleString()}</p>
+    <p>Date ${formatDay(summary.summaryDate)} • Generated ${formatDateTime(summary.generatedAt)}</p>
     <div class="grid">
       <div class="card"><div class="label">Total Jobs</div><div class="value">${summary.totalJobs}</div></div>
       <div class="card"><div class="label">Pending Queue</div><div class="value">${summary.pendingQueueCount}</div></div>
@@ -332,7 +333,7 @@ export default function OperationsDashboardScreen() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Operations Command Center</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-brand-muted">
-            Today's work • Last updated {lastUpdated.toLocaleTimeString()}
+            Today's work • Last updated {formatTime(lastUpdated)}
             <button
               type="button"
               onClick={handleManualRefresh}
@@ -396,7 +397,7 @@ export default function OperationsDashboardScreen() {
                 <div key={item.id} className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-brand-navy">{item.srNumber}</h3>
+                      <h3 className="whitespace-nowrap text-sm font-bold text-brand-navy">{item.srNumber}</h3>
                       <StatusBadge status={getPriorityBadge(item.priority)}>{item.priority}</StatusBadge>
                       <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">{item.customerName}</span>
                     </div>
@@ -435,7 +436,7 @@ export default function OperationsDashboardScreen() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={getAlertBadge(alert.alertState)}>{alert.alertState.replace("-", " ")}</StatusBadge>
-                      <span className="text-xs font-bold text-brand-navy">{alert.srNumber || alert.serviceRequestId || "SR"}</span>
+                      <span className="whitespace-nowrap text-xs font-bold text-brand-navy">{alert.srNumber || alert.serviceRequestId || "SR"}</span>
                       <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">{alert.customerName}</span>
                     </div>
                     <p className="text-sm font-medium text-brand-navy">{alert.message}</p>

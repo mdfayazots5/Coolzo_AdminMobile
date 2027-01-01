@@ -32,6 +32,9 @@ export const paymentMethodLabel = (method: string) => METHOD_LABELS[method] ?? m
 /** Test and system accounts must not show as people. */
 export const actorName = (name?: string | null) => (!name || /^seed/i.test(name) || /^system$/i.test(name) ? "System" : name)
 
+/** The mark on a field that must be filled in. */
+export const Req = () => <span aria-hidden="true" className="text-status-emergency"> *</span>
+
 /** One plain sentence for a list or panel with nothing in it. */
 export function EmptyState({
   message,

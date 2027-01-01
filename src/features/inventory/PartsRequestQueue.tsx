@@ -21,8 +21,9 @@ import {
   Package
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate, formatDateTime } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
+import { Pager, usePaged } from "@/features/billing/shared"
 
 export default function PartsRequestQueue() {
   const navigate = useNavigate();
@@ -51,6 +52,8 @@ export default function PartsRequestQueue() {
       .some((value) => value.toLowerCase().includes(searchTerm.toLowerCase()));
     return matchesFilter && matchesSearch;
   });
+
+  const paged = usePaged<PartsRequest>(filteredRequests, 10);
 
   if (isLoading) return <InlineLoader className="h-screen" />;
 
@@ -83,7 +86,7 @@ export default function PartsRequestQueue() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {filteredRequests.map((request, idx) => (
+        {paged.pageItems.map((request, idx) => (
           <motion.div
             key={request.id}
             initial={{ opacity: 0, y: 20 }}
@@ -99,6 +102,7 @@ export default function PartsRequestQueue() {
             <p className="text-brand-muted">No parts requests found.</p>
           </div>
         )}
+        {filteredRequests.length > 0 && <Pager {...paged} noun="request" />}
       </div>
     </div>
   )
@@ -157,13 +161,13 @@ function RequestCard({ request, onClick }: { request: PartsRequest, onClick: () 
       className="p-6 hover:shadow-xl transition-all cursor-pointer group"
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
-          <div className={cn("size-12 rounded-2xl flex items-center justify-center shrink-0", config.class)}>
+        <div className="flex min-w-0 items-start gap-4">
+          <div className={cn("hidden size-12 rounded-2xl sm:flex items-center justify-center shrink-0", config.class)}>
             <Package size={24} />
           </div>
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h3 className="font-bold text-brand-navy">{request.srNumber}</h3>
+          <div className="min-w-0">
+            <h3 className="whitespace-nowrap text-sm font-bold text-brand-navy sm:text-base">{request.srNumber}</h3>
+            <div className="flex flex-wrap items-center gap-2 mb-1 mt-1">
               {request.urgency === 'emergency' && (
                 <span className="px-2 py-0.5 bg-status-emergency text-white rounded-full text-[8px] font-bold uppercase animate-pulse">Emergency</span>
               )}
@@ -182,10 +186,10 @@ function RequestCard({ request, onClick }: { request: PartsRequest, onClick: () 
         <div className="flex items-center justify-between lg:justify-end gap-8">
           <div className="lg:text-right whitespace-nowrap">
             <p className="text-sm font-bold text-brand-navy">
-              {request.status === "pending" ? `Waiting ${waitingFor(submitted)}` : submitted.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+              {request.status === "pending" ? `Waiting ${waitingFor(submitted)}` : formatDate(submitted)}
             </p>
             <p className="text-xs text-brand-muted">
-              Requested {submitted.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}, {submitted.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+              Requested {formatDateTime(submitted)}
             </p>
           </div>
           <ChevronRight size={20} className="text-brand-gold group-hover:translate-x-1 transition-transform" />

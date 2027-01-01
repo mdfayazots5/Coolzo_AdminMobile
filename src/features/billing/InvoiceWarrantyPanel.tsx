@@ -7,6 +7,7 @@ import { AdminTextField } from "@/components/shared/AdminTextField"
 import { SectionHeader } from "@/components/shared/Layout"
 import { apiClient } from "@/core/network/api-client"
 import { getApiErrorMessage } from "@/core/network/api-error"
+import { formatDate } from "@/lib/utils"
 
 interface WarrantyClaim {
   warrantyClaimId: number
@@ -23,7 +24,6 @@ interface WarrantyStatus {
   claims: WarrantyClaim[]
 }
 
-const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("en-IN") : "")
 
 export function InvoiceWarrantyPanel({ invoiceId }: { invoiceId: string }) {
   const [status, setStatus] = React.useState<WarrantyStatus | null>(null)

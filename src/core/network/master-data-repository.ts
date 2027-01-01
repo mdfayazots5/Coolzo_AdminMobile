@@ -127,6 +127,8 @@ export interface MasterDataRepository {
   saveBusinessHours(records: BusinessHourRecord[]): Promise<BusinessHourRecord[]>
   getHolidays(options?: ConfigurationQueryOptions): Promise<HolidayRecord[]>
   createHoliday(input: HolidayRecordInput): Promise<HolidayRecord>
+  updateHoliday(id: string, input: HolidayRecordInput): Promise<HolidayRecord>
+  deleteHoliday(id: string): Promise<void>
   invalidateMasterData(slug?: MasterDataSlug): void
   invalidateConfiguration(slug?: ConfigurationGroupSlug | "business-hours" | "holidays"): void
 }
@@ -436,6 +438,16 @@ class MockMasterDataRepository implements MasterDataRepository {
     return created
   }
 
+  async updateHoliday(id: string, input: HolidayRecordInput): Promise<HolidayRecord> {
+    const updated: HolidayRecord = { ...input, id }
+    this.holidays = this.holidays.map((holiday) => (holiday.id === id ? updated : holiday))
+    return updated
+  }
+
+  async deleteHoliday(id: string): Promise<void> {
+    this.holidays = this.holidays.filter((holiday) => holiday.id !== id)
+  }
+
   invalidateMasterData(): void {}
   invalidateConfiguration(): void {}
 }
@@ -614,6 +626,22 @@ class LiveMasterDataRepository implements MasterDataRepository {
     })
     this.invalidateConfiguration("holidays")
     return mapHolidayRecord(response.data)
+  }
+
+  async updateHoliday(id: string, input: HolidayRecordInput): Promise<HolidayRecord> {
+    const response = await apiClient.put<BackendHolidayRecord>(`/api/holidays/${id}`, {
+      holidayDate: input.holidayDate,
+      holidayName: input.holidayName,
+      isRecurringAnnually: input.isRecurringAnnually,
+      isActive: input.isActive,
+    })
+    this.invalidateConfiguration("holidays")
+    return mapHolidayRecord(response.data)
+  }
+
+  async deleteHoliday(id: string): Promise<void> {
+    await apiClient.delete(`/api/holidays/${id}`)
+    this.invalidateConfiguration("holidays")
   }
 
   invalidateMasterData(slug?: MasterDataSlug): void {

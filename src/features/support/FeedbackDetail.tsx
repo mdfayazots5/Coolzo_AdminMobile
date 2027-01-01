@@ -11,7 +11,7 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { Feedback, supportRepository } from "@/core/network/support-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { useBookingNumbers } from "./bookingNumbers"
 
 export default function FeedbackDetail() {
@@ -96,20 +96,12 @@ export default function FeedbackDetail() {
             <SectionHeader title="Service Context" icon={<ExternalLink size={18} />} />
             <div className="mt-4 space-y-4">
               <InfoRow label="Booking" value={bookingNumber(feedback.id, feedback.srNumber)} />
-              <InfoRow label="Technician" value={feedback.technicianName === "Unassigned" ? "Not recorded" : feedback.technicianName} />
-              <InfoRow label="Date" value={new Date(feedback.date).toLocaleDateString()} />
+              {feedback.technicianName !== "Unassigned" && <InfoRow label="Technician" value={feedback.technicianName} />}
+              <InfoRow label="Date" value={formatDate(feedback.date)} />
               <InfoRow label="Status" value={feedback.status} />
             </div>
           </AdminCard>
 
-          <AdminCard className="p-6">
-            <SectionHeader title="Sub Ratings" icon={<Star size={18} />} />
-            <div className="mt-4 space-y-4">
-              <RatingRow label="Punctuality" rating={feedback.subRatings.punctuality} />
-              <RatingRow label="Professionalism" rating={feedback.subRatings.professionalism} />
-              <RatingRow label="Work Quality" rating={feedback.subRatings.workQuality} />
-            </div>
-          </AdminCard>
         </div>
 
         <div className="space-y-6 xl:col-span-2">
@@ -124,7 +116,7 @@ export default function FeedbackDetail() {
                 {feedback.rating} / 5
               </span>
             </div>
-            <div className="rounded-3xl bg-brand-navy/5 p-6 italic text-brand-navy">"{feedback.reviewText}"</div>
+            <div className="rounded-3xl bg-brand-navy/5 p-6 italic text-brand-navy">"<span className="[overflow-wrap:anywhere]">{feedback.reviewText}</span>"</div>
           </AdminCard>
 
           <AdminCard className="p-8">
@@ -152,19 +144,6 @@ function InfoRow({ label, value }: { label: string; value: string }) {
     <div className="flex items-center justify-between gap-4">
       <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">{label}</span>
       <span className="text-right text-sm font-bold capitalize text-brand-navy">{value}</span>
-    </div>
-  )
-}
-
-function RatingRow({ label, rating }: { label: string; rating: number }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">{label}</span>
-      <div className="flex gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star key={star} size={10} className={cn(star <= rating ? "fill-brand-gold text-brand-gold" : "text-border")} />
-        ))}
-      </div>
     </div>
   )
 }

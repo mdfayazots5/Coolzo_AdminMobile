@@ -20,7 +20,7 @@ import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { Payment, PaymentMethod, PaymentStatus, paymentRepository } from "@/core/network/payment-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { EmptyState, money, Pager, paymentMethodLabel, usePaged } from "@/features/billing/shared"
 
 export default function PaymentListScreen() {
@@ -193,7 +193,7 @@ export default function PaymentListScreen() {
                         <CreditCard size={18} />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-brand-navy">{receiptNumbers[payment.id] ?? payment.invoiceNumber}</p>
+                        <p className="whitespace-nowrap text-sm font-bold text-brand-navy">{receiptNumbers[payment.id] ?? payment.invoiceNumber}</p>
                         <p className="text-xs text-brand-muted">
                           {receiptNumbers[payment.id] ? `${payment.invoiceNumber} • ` : ""}
                           {payment.customerName}
@@ -216,7 +216,7 @@ export default function PaymentListScreen() {
                   <td className="p-6">
                     <div className="flex items-center gap-2">
                       <Clock size={14} className="text-brand-muted" />
-                      <span className="text-xs font-bold text-brand-navy">{new Date(payment.date).toLocaleDateString()}</span>
+                      <span className="text-xs font-bold text-brand-navy">{formatDate(payment.date)}</span>
                     </div>
                   </td>
                   <td className="p-6">

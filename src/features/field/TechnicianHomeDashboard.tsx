@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { AdminCard } from "@/components/shared/Cards";
 import { AdminButton } from "@/components/shared/AdminButton";
+import { StatusBadge } from "@/components/shared/Badges";
 import { InlineLoader } from "@/components/shared/Layout";
 import {
   FieldAttendanceRecord,
@@ -26,7 +27,7 @@ import {
   fieldWorkflowRepository,
 } from "@/core/network/field-workflow-repository";
 import { UserRole, useAuthStore } from "@/store/auth-store";
-import { cn } from "@/lib/utils";
+import { useRBAC } from "@/core/auth/RBACProvider";
 import { FieldStaffOnly, isFieldStaff } from "./fieldStaff";
 
 const isTodayRecord = (attendance?: FieldAttendanceRecord | null) =>
@@ -58,6 +59,7 @@ export default function TechnicianHomeDashboard() {
 function FieldDashboard() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const { canView } = useRBAC();
   const isHelper = user?.role === UserRole.HELPER;
   const [isLoading, setIsLoading] = React.useState(true);
   const [jobs, setJobs] = React.useState<FieldJobListItem[]>([]);
@@ -170,49 +172,36 @@ function FieldDashboard() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-brand-navy">{user?.name || "Field Team"}</h1>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-muted">
-              Technician field dashboard
-            </p>
+            <p className="text-sm text-brand-muted">Technician</p>
           </div>
         </div>
-        <AdminButton variant="secondary" onClick={() => navigate("/attendance")}>
-          Attendance
-        </AdminButton>
+        {canView("attendance") && (
+          <AdminButton variant="secondary" onClick={() => navigate("/attendance")}>
+            Attendance
+          </AdminButton>
+        )}
       </div>
 
       <AdminCard className="overflow-hidden border-none bg-brand-navy p-6 text-white">
-        <div className="grid gap-5 md:grid-cols-[1.2fr_0.8fr] md:items-start">
-          <div className="space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/55">Shift readiness</p>
-            <h2 className="text-2xl font-bold">
-              {isCheckedIn ? "Field shift is active." : "Check in before you head to the first job."}
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold">
+              {isCheckedIn ? "You are checked in." : "Check in before your first job."}
             </h2>
-            <p className="max-w-xl text-sm text-white/70">
-              After you check in, open each job to record your arrival, photos, report and payment.
+            <p className="max-w-xl text-sm text-white/80">
+              Open each job to record your arrival, photos, report and payment.
             </p>
           </div>
-          <div className="rounded-[28px] bg-white/8 p-5">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.24em] text-white/45">Today&apos;s status</p>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-white/65">Attendance</span>
-                <span className="font-semibold">{isCheckedIn ? "Checked in" : "Not checked in"}</span>
-              </div>
-            </div>
-            <div className="mt-5 flex gap-3">
-              <AdminButton
-                className="flex-1"
-                isLoading={isSubmittingAttendance}
-                onClick={() => handleTechnicianAttendance(isCheckedIn ? "check-out" : "check-in")}
-              >
-                {isCheckedIn ? "Check Out" : "Check In"}
-              </AdminButton>
-            </div>
-          </div>
+          <AdminButton
+            isLoading={isSubmittingAttendance}
+            onClick={() => handleTechnicianAttendance(isCheckedIn ? "check-out" : "check-in")}
+          >
+            {isCheckedIn ? "Check Out" : "Check In"}
+          </AdminButton>
         </div>
       </AdminCard>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 md:gap-4">
         <KpiCard label="Assigned jobs" value={jobs.length} icon={<ClipboardList size={18} />} />
         <KpiCard label="Open jobs" value={openJobs.length} icon={<Navigation size={18} />} />
         <KpiCard label="Completed" value={completedCount} icon={<ShieldCheck size={18} />} />
@@ -232,9 +221,9 @@ function FieldDashboard() {
         <AdminCard className="rounded-[32px] border-brand-gold/25 bg-brand-gold/10 p-6">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-navy/50">Next job</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-muted">Next job</p>
               <div>
-                <h3 className="text-2xl font-bold text-brand-navy">{nextJob.serviceRequestNumber}</h3>
+                <h3 className="break-words text-lg font-bold text-brand-navy md:text-2xl">{nextJob.serviceRequestNumber}</h3>
                 <p className="text-sm text-brand-navy/70">{nextJob.serviceName}</p>
               </div>
               <div className="space-y-2 text-sm text-brand-navy/80">
@@ -313,7 +302,7 @@ function HelperDashboard(props: {
     <div className="space-y-6 pb-24">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-brand-navy">Helper field dashboard</h1>
+          <h1 className="text-xl font-bold text-brand-navy">My work</h1>
           <p className="text-sm text-brand-muted">Your attendance, job and tasks.</p>
         </div>
         <AdminButton variant="secondary" onClick={() => void onRefresh()}>
@@ -324,7 +313,7 @@ function HelperDashboard(props: {
       <AdminCard className="rounded-[32px] border-brand-gold/25 bg-brand-navy p-6 text-white">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/50">Attendance</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/75">Attendance</p>
             <h2 className="mt-2 text-2xl font-bold">
               {isCheckedIn ? "Checked in with the field team." : "Check in before helper tasks begin."}
             </h2>
@@ -388,30 +377,13 @@ function HelperDashboard(props: {
 
 function KpiCard(props: { label: string; value: number; icon: React.ReactNode }) {
   return (
-    <AdminCard className="rounded-[28px] border p-5">
-      <div className="mb-4 flex size-11 items-center justify-center rounded-2xl bg-brand-navy text-brand-gold">
+    <AdminCard className="border p-3 md:p-5">
+      <div className="mb-4 hidden size-11 items-center justify-center rounded-2xl bg-brand-navy text-brand-gold md:flex">
         {props.icon}
       </div>
       <p className="text-2xl font-bold text-brand-navy">{props.value}</p>
-      <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-muted">{props.label}</p>
+      <p className="text-xs text-brand-muted">{props.label}</p>
     </AdminCard>
   );
 }
 
-function StatusBadge(props: { status: FieldJobListItem["status"]; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em]",
-        props.status === "completed" && "bg-status-completed/10 text-status-completed",
-        props.status === "in-progress" && "bg-status-pending/10 text-status-pending",
-        props.status === "arrived" && "bg-brand-gold/15 text-brand-navy",
-        props.status === "en-route" && "bg-brand-navy/10 text-brand-navy",
-        props.status === "assigned" && "bg-brand-gold/20 text-brand-navy",
-        props.status === "cancelled" && "bg-status-emergency/10 text-status-emergency",
-      )}
-    >
-      {props.children}
-    </span>
-  );
-}

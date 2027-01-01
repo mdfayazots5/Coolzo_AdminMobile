@@ -30,7 +30,8 @@ import {
   Clock,
   Calendar
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { PageHeader } from "@/components/shared/PageHeader"
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -71,24 +72,18 @@ export default function DashboardScreen() {
   }))
   const hasBookingData = chartData.some((point) => point.bookings > 0)
   const jobStatusTotal = stats.jobStatusDistribution.reduce((total, item) => total + item.count, 0)
-  const snapshotLabel = new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date())
-
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Global Dashboard</h1>
-          <p className="text-sm text-brand-muted">Bookings, jobs, money and support at a glance</p>
-        </div>
-        <div className="flex items-center gap-2 px-4 py-2 bg-white border border-border rounded-xl shadow-sm">
-          <Calendar size={16} className="text-brand-muted" />
-          <span className="text-xs font-bold text-brand-navy uppercase tracking-widest">{snapshotLabel}</span>
-        </div>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        subtitle="Bookings, jobs, money and support at a glance"
+        actions={
+          <div className="flex items-center gap-2 px-4 py-2 bg-white border border-border rounded-xl shadow-sm">
+            <Calendar size={16} className="text-brand-muted" />
+            <span className="text-xs font-bold text-brand-navy">{formatDate(new Date())}</span>
+          </div>
+        }
+      />
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -306,9 +301,9 @@ function InsightItem({
   } as const;
 
   return (
-    <div className={cn("p-4 rounded-xl border", colors[type])}>
-      <h4 className="text-xs font-bold uppercase tracking-widest mb-1">{title}</h4>
-      <p className="text-xs opacity-80 leading-relaxed">{description}</p>
+    <div className={cn("flex items-center justify-between gap-3 p-4 rounded-xl border", colors[type])}>
+      <h4 className="text-sm font-semibold text-brand-navy">{title}</h4>
+      <p className="text-base font-bold text-brand-navy">{description}</p>
     </div>
   )
 }

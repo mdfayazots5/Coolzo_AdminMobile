@@ -11,7 +11,8 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { inventoryRepository, Part, Supplier } from "@/core/network/inventory-repository"
-import { money } from "@/features/billing/shared"
+import { EmptyState, money, Req } from "@/features/billing/shared"
+import { formatDate } from "@/lib/utils"
 
 type DraftPurchaseOrderItem = {
   id: string
@@ -158,14 +159,6 @@ export default function PurchaseOrderCreateScreen() {
             <p className="text-sm text-brand-muted">Create a supplier order for incoming inventory stock.</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" onClick={() => navigate("/inventory/orders")}>
-            Cancel
-          </AdminButton>
-          <AdminButton icon={<PackagePlus size={18} />} onClick={() => void handleSubmit()} disabled={isSubmitting}>
-            {isSubmitting ? "Creating..." : "Create PO"}
-          </AdminButton>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -174,7 +167,7 @@ export default function PurchaseOrderCreateScreen() {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <label className="space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Supplier</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Supplier<Req /></span>
               <select
                 value={supplierId}
                 onChange={(event) => setSupplierId(event.target.value)}
@@ -210,6 +203,7 @@ export default function PurchaseOrderCreateScreen() {
           </div>
 
           <div className="space-y-4">
+            {items.length === 0 && <EmptyState message="No order lines yet. Add at least one with Add Line." />}
             {items.map((line) => {
               const selectedPart = parts.find((part) => part.id === line.partId)
               const lineTotal = line.orderedQty * line.unitPrice
@@ -217,7 +211,7 @@ export default function PurchaseOrderCreateScreen() {
               return (
                 <div key={line.id} className="grid grid-cols-1 gap-4 rounded-3xl border border-border bg-brand-navy/[0.02] p-4 md:grid-cols-[minmax(0,2fr)_140px_160px_auto]">
                   <label className="space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Part</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Part<Req /></span>
                     <select
                       value={line.partId}
                       onChange={(event) => handleItemChange(line.id, "partId", event.target.value)}
@@ -231,7 +225,7 @@ export default function PurchaseOrderCreateScreen() {
                   </label>
 
                   <label className="space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Qty</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Qty<Req /></span>
                     <input
                       type="number"
                       min="0"
@@ -259,8 +253,7 @@ export default function PurchaseOrderCreateScreen() {
                     <button
                       type="button"
                       onClick={() => handleRemoveLine(line.id)}
-                      disabled={items.length === 1}
-                      className="rounded-2xl border border-border bg-white p-3 text-brand-muted transition-colors hover:border-status-emergency hover:text-status-emergency disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="rounded-2xl border border-border bg-white p-3 text-brand-muted transition-colors hover:border-status-emergency hover:text-status-emergency disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Trash2 size={18} />
                     </button>
@@ -279,7 +272,7 @@ export default function PurchaseOrderCreateScreen() {
           <SectionHeader title="Summary" icon={<PackagePlus size={18} />} />
           <div className="space-y-4">
             <SummaryRow label="Supplier" value={suppliers.find((supplier) => supplier.id === supplierId)?.name ?? "Unassigned"} />
-            <SummaryRow label="Expected" value={expectedDeliveryDate || "Not set"} />
+            <SummaryRow label="Expected" value={expectedDeliveryDate ? formatDate(expectedDeliveryDate) : "Not set"} />
             <SummaryRow label="Line Items" value={String(totals.totalLines)} />
             <SummaryRow label="Subtotal" value={money(totals.subtotal)} />
           </div>
@@ -287,6 +280,21 @@ export default function PurchaseOrderCreateScreen() {
             Receipt confirmation stays on the PO detail view. Stock increments only when the receive action is completed.
           </p>
         </AdminCard>
+      </div>
+
+      <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white p-4 shadow-lg lg:bottom-4">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Order total</p>
+          <p className="text-xl font-bold text-brand-navy">{money(totals.subtotal)}</p>
+        </div>
+        <div className="flex gap-2">
+          <AdminButton variant="outline" onClick={() => navigate("/inventory/orders")}>
+            Cancel
+          </AdminButton>
+          <AdminButton icon={<PackagePlus size={18} />} onClick={() => void handleSubmit()} disabled={isSubmitting}>
+            {isSubmitting ? "Creating..." : "Create PO"}
+          </AdminButton>
+        </div>
       </div>
     </div>
   )

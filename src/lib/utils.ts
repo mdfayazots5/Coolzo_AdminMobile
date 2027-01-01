@@ -19,6 +19,10 @@ export const formatDate = (value?: Date | string | null) => formatWith(value, DA
 export const formatDateTime = (value?: Date | string | null) => formatWith(value, { ...DATE, ...TIME });
 export const formatTime = (value?: Date | string | null) => formatWith(value, TIME);
 
+// A long zone list shows the first two names and a count.
+export const zoneSummary = (zones: string[]) =>
+  zones.length > 2 ? `${zones.slice(0, 2).join(', ')} +${zones.length - 2} more` : zones.join(', ');
+
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',

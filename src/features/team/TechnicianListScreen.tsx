@@ -10,13 +10,14 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminCard } from "@/components/shared/Cards"
 import { StatusBadge } from "@/components/shared/Badges"
 import { AdminTextField } from "@/components/shared/AdminTextField"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { InlineLoader } from "@/components/shared/Layout"
 import { AdminDropdown } from "@/components/shared/Pickers"
 import { bookingLookupRepository, BookingZoneLookup } from "@/core/network/booking-lookup-repository"
 import { useRBAC } from "@/core/auth/RBACProvider"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { Technician, technicianRepository, TechnicianStatus } from "@/core/network/technician-repository"
-import { cn } from "@/lib/utils"
+import { cn, zoneSummary } from "@/lib/utils"
 import { ratingLabel, slaScore } from "./labels"
 
 type ViewMode = "grid" | "list"
@@ -136,14 +137,10 @@ export default function TechnicianListScreen() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Technician Management</h1>
-          <p className="text-sm text-brand-muted">
-            Zones, skills and availability of your technicians.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Team"
+        subtitle="Zones, skills and availability of your technicians."
+        actions={<>
           <div className="hidden rounded-lg border border-brand-navy/10 bg-brand-navy/5 p-1 md:flex">
             <button
               onClick={() => setViewMode("grid")}
@@ -171,8 +168,8 @@ export default function TechnicianListScreen() {
               Add Technician
             </AdminButton>
           )}
-        </div>
-      </div>
+        </>}
+      />
 
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
@@ -296,7 +293,7 @@ function TechnicianRow({ technician, onClick }: { key?: string; technician: Tech
           </StatusBadge>
         </div>
         <p className="truncate text-xs text-brand-muted">
-          {technician.zones.join(", ")} · {technician.todayJobCount} job{technician.todayJobCount === 1 ? "" : "s"} today
+          {zoneSummary(technician.zones)} ·{technician.todayJobCount} job{technician.todayJobCount === 1 ? "" : "s"} today
         </p>
         <p className="flex flex-wrap items-center gap-x-3 text-xs">
           <span className="flex items-center gap-1 text-brand-navy">

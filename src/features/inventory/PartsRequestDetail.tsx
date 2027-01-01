@@ -17,7 +17,7 @@ import {
   AlertTriangle
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDateTime } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
@@ -84,14 +84,14 @@ export default function PartsRequestDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Parts Request: {request.srNumber}</h1>
-            <p className="text-sm text-brand-muted">Submitted by {request.technicianName} • {new Date(request.submittedAt).toLocaleString()}</p>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <h1 className="text-2xl font-bold text-brand-navy">Parts Request</h1>
+            <p className="text-sm text-brand-muted">{request.srNumber} • submitted by {request.technicianName}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -122,7 +122,7 @@ export default function PartsRequestDetail() {
                   {request.urgency}
                 </span>
               </div>
-              <InfoRow label="Submitted" value={new Date(request.submittedAt).toLocaleTimeString()} />
+              <InfoRow label="Submitted" value={formatDateTime(request.submittedAt)} />
             </div>
           </AdminCard>
 

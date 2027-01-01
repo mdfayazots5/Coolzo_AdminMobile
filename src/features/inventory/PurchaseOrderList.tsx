@@ -20,7 +20,7 @@ import {
   Calendar
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
 import { money } from "@/features/billing/shared"
 
@@ -165,7 +165,7 @@ function POCard({ po, onClick }: { po: PurchaseOrder, onClick: () => void }) {
             </div>
             <div>
               <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Expected Delivery</p>
-              <p className="text-xs font-bold text-brand-navy">{new Date(po.expectedDeliveryDate).toLocaleDateString()}</p>
+              <p className="text-xs font-bold text-brand-navy">{formatDate(po.expectedDeliveryDate)}</p>
             </div>
           </div>
         </div>

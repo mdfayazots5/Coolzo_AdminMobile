@@ -14,9 +14,8 @@ import {
 } from "@/core/network/operations-dashboard-repository"
 import { serviceRequestRepository } from "@/core/network/service-request-repository"
 import { technicianRepository, type Technician } from "@/core/network/technician-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDateTime, zoneSummary } from "@/lib/utils"
 import {
-  ArrowLeft,
   Clock,
   Filter,
   MapPin,
@@ -27,6 +26,7 @@ import {
   Zap,
 } from "lucide-react"
 import { formatDay } from "../format"
+import { PageHeader } from "@/components/shared/PageHeader";
 import { toast } from "sonner"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
@@ -153,25 +153,21 @@ export default function DispatchManagementScreen() {
 
   return (
     <div className="flex flex-col gap-6 pb-20">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button type="button" onClick={() => navigate(-1)} className="rounded-full p-2 transition-colors hover:bg-brand-navy/5">
-            <ArrowLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Dispatch Management</h1>
-            <p className="text-sm text-brand-muted">Assign waiting service requests to available technicians.</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminButton variant="secondary" size="sm" onClick={handleRefresh} iconLeft={<RefreshCw size={14} className={isRefreshing ? "animate-spin" : undefined} />}>
-            Refresh
-          </AdminButton>
-          <AdminButton size="sm" onClick={() => navigate("/operations/map")}>
-            Open Map
-          </AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(-1)}
+        title="Dispatch Management"
+        subtitle="Assign waiting service requests to available technicians."
+        actions={
+          <>
+            <AdminButton variant="secondary" size="sm" onClick={handleRefresh} iconLeft={<RefreshCw size={14} className={isRefreshing ? "animate-spin" : undefined} />}>
+              Refresh
+            </AdminButton>
+            <AdminButton size="sm" onClick={() => navigate("/operations/map")}>
+              Open Map
+            </AdminButton>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:col-span-4">
@@ -240,7 +236,7 @@ export default function DispatchManagementScreen() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold text-brand-navy">{request.srNumber}</span>
+                        <span className="whitespace-nowrap text-xs font-bold text-brand-navy">{request.srNumber}</span>
                         <StatusBadge status={getPriorityBadge(request.priority)}>{request.priority}</StatusBadge>
                       </div>
                       <p className="mt-1 text-sm font-semibold text-brand-navy">{request.customerName}</p>
@@ -272,7 +268,7 @@ export default function DispatchManagementScreen() {
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold">{selectedRequest.srNumber}</h2>
+                        <h2 className="whitespace-nowrap text-base font-bold md:text-lg">{selectedRequest.srNumber}</h2>
                         <StatusBadge status={getPriorityBadge(selectedRequest.priority)}>{selectedRequest.priority}</StatusBadge>
                       </div>
                       <p className="mt-1 text-sm text-white/80">{selectedRequest.customerName}</p>
@@ -294,7 +290,7 @@ export default function DispatchManagementScreen() {
                     </div>
                     <div className="rounded-2xl bg-white/10 p-3">
                       <div className="text-[10px] font-bold uppercase tracking-widest text-white/60">Created</div>
-                      <div className="mt-2 text-sm font-semibold">{new Date(selectedRequest.createdAt).toLocaleString()}</div>
+                      <div className="mt-2 text-sm font-semibold">{formatDateTime(selectedRequest.createdAt)}</div>
                     </div>
                   </div>
                 </div>
@@ -339,7 +335,7 @@ export default function DispatchManagementScreen() {
                                   <User size={22} />
                                 )}
                               </div>
-                              <h3 className="text-sm font-bold text-brand-navy">{technician.name}</h3>
+                              <h3 className="min-w-0 break-words text-sm font-bold text-brand-navy">{technician.name}</h3>
                             </div>
                             <StatusBadge status={getTechnicianBadge(technician.status)}>{technician.status.replace("-", " ")}</StatusBadge>
                           </div>
@@ -349,7 +345,7 @@ export default function DispatchManagementScreen() {
                               <ShieldCheck size={12} className={isZoneMatch ? "text-status-completed" : "text-brand-muted"} />
                               {isZoneMatch ? "Zone aligned" : "Cross-zone dispatch"}
                             </p>
-                            <p>Zones: {technician.zones.join(", ")}</p>
+                            <p>Zones: {zoneSummary(technician.zones)}</p>
                             <p>Skills: {skillPreview || "No mapped skills"}</p>
                             <p>Jobs on {formatDay(selectedRequest.slotDate)}: {technician.todayJobCount} • Rating {technician.rating.toFixed(1)}</p>
                             {technician.nextFreeSlot && <p>{technician.nextFreeSlot}</p>}

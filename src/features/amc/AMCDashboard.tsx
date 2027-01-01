@@ -21,8 +21,9 @@ import {
   User,
   AlertCircle
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 import { money } from "@/features/billing/shared"
+import { AdminButton } from "@/components/shared/AdminButton"
 
 export default function AMCDashboard() {
   const [stats, setStats] = React.useState<AMCDashboardStats | null>(null)
@@ -58,7 +59,7 @@ export default function AMCDashboard() {
       <div className="space-y-6">
         <h1 className="text-2xl font-bold text-brand-navy">AMC Performance Dashboard</h1>
       <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">
-        AMC figures are not available: the server does not provide them yet.
+        AMC figures are not available yet.
       </div>
       </div>
     )
@@ -66,9 +67,12 @@ export default function AMCDashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-navy">AMC Performance Dashboard</h1>
-        <p className="text-sm text-brand-muted">Real-time metrics for recurring maintenance contracts</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-brand-navy">AMC Performance Dashboard</h1>
+          <p className="text-sm text-brand-muted">Contracts, renewals and visits</p>
+        </div>
+        <AdminButton onClick={() => navigate('/amc/enroll')}>Enrol customer</AdminButton>
       </div>
 
       {/* KPI Grid */}
@@ -147,7 +151,7 @@ export default function AMCDashboard() {
                 </div>
               </div>
             ))}
-            {recentEnrollments.length === 0 && <p className="text-center text-xs text-brand-muted py-4">No recent enrollments</p>}
+            {recentEnrollments.length === 0 && <p className="text-center text-xs text-brand-muted py-4">No contracts yet.</p>}
           </div>
         </AdminCard>
 
@@ -175,7 +179,7 @@ export default function AMCDashboard() {
                   </div>
                   <div>
                     <p className="text-sm font-bold text-brand-navy">{c.contractNumber}</p>
-                    <p className="text-[10px] text-brand-muted uppercase tracking-widest">Expires {c.endDate}</p>
+                    <p className="text-[10px] text-brand-muted uppercase tracking-widest">Expires {formatDate(c.endDate)}</p>
                   </div>
                 </div>
                 <ChevronRight size={18} className="text-brand-muted group-hover:text-brand-gold transition-colors" />

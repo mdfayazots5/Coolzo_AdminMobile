@@ -32,7 +32,8 @@ interface MasterDataContextValue {
   loadBusinessHours: (forceRefresh?: boolean) => Promise<BusinessHourRecord[]>
   saveBusinessHours: (records: BusinessHourRecord[]) => Promise<BusinessHourRecord[]>
   loadHolidays: (forceRefresh?: boolean) => Promise<HolidayRecord[]>
-  saveHoliday: (input: HolidayRecordInput) => Promise<HolidayRecord>
+  saveHoliday: (input: HolidayRecordInput, id?: string) => Promise<HolidayRecord>
+  removeHoliday: (id: string) => Promise<void>
 }
 
 const MasterDataContext = React.createContext<MasterDataContextValue | null>(null)
@@ -102,11 +103,19 @@ export function MasterDataProvider({ children }: { children: React.ReactNode }) 
     return records
   }, [])
 
-  const saveHoliday = React.useCallback(async (input: HolidayRecordInput) => {
-    const record = await masterDataRepository.createHoliday(input)
+  const saveHoliday = React.useCallback(async (input: HolidayRecordInput, id?: string) => {
+    const record = id
+      ? await masterDataRepository.updateHoliday(id, input)
+      : await masterDataRepository.createHoliday(input)
     const records = await masterDataRepository.getHolidays({ forceRefresh: true })
     setHolidays(records)
     return record
+  }, [])
+
+  const removeHoliday = React.useCallback(async (id: string) => {
+    await masterDataRepository.deleteHoliday(id)
+    const records = await masterDataRepository.getHolidays({ forceRefresh: true })
+    setHolidays(records)
   }, [])
 
   const value = React.useMemo<MasterDataContextValue>(() => ({
@@ -124,6 +133,7 @@ export function MasterDataProvider({ children }: { children: React.ReactNode }) 
     saveBusinessHours,
     loadHolidays,
     saveHoliday,
+    removeHoliday,
   }), [
     businessHours,
     configurations,
@@ -137,6 +147,7 @@ export function MasterDataProvider({ children }: { children: React.ReactNode }) 
     saveBusinessHours,
     saveConfiguration,
     saveHoliday,
+    removeHoliday,
     saveMasterData,
     masterData,
   ])

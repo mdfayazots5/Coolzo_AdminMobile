@@ -17,7 +17,8 @@ import {
   MoreVertical,
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { EmptyState } from "@/features/billing/shared"
 import { toast } from "sonner"
 
 export default function AMCVisitManagement() {
@@ -130,6 +131,7 @@ export default function AMCVisitManagement() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
+        {filteredVisits.length === 0 && <EmptyState message={visits.length === 0 ? "No AMC visits yet. Visits appear after a customer is enrolled." : "No visit matches this search or filter."} />}
         {filteredVisits.map((visit, idx) => (
           <motion.div
             key={visit.id}
@@ -201,7 +203,7 @@ function VisitCard({
               </span>
             </div>
             <div className="flex items-center gap-3 text-xs text-brand-muted">
-              <span className="flex items-center gap-1 font-bold text-brand-navy"><Clock size={12} /> {visit.scheduledDate}</span>
+              <span className="flex items-center gap-1 font-bold text-brand-navy"><Clock size={12} /> {formatDate(visit.scheduledDate)}</span>
               <span className="size-1 bg-border rounded-full" />
               <span>{visit.scheduledSlot}</span>
               {visit.contractNumber ? (

@@ -29,9 +29,10 @@ interface AdminDropdownProps {
   onChange: (value: string) => void
   placeholder?: string
   className?: string
+  required?: boolean
 }
 
-export function AdminDropdown({ label, options, value, onChange, placeholder = "Select option", className }: AdminDropdownProps) {
+export function AdminDropdown({ label, options, value, onChange, placeholder = "Select option", className, required }: AdminDropdownProps) {
   const selectedOption = options.find(opt => opt.value === value)
   
   return (
@@ -39,6 +40,7 @@ export function AdminDropdown({ label, options, value, onChange, placeholder = "
       {label && (
         <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
           {label}
+          {required && <span aria-hidden="true" className="text-status-emergency"> *</span>}
         </label>
       )}
       <DropdownMenu>

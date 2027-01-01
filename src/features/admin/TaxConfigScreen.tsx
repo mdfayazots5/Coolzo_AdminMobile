@@ -132,7 +132,7 @@ export default function TaxConfigScreen() {
         resetInvoiceForm(loadedInvoiceRecords[0])
       } catch (error) {
         console.error(error)
-        toast.error("Unable to load tax configuration")
+        toast.error("Unable to load tax settings")
       } finally {
         setIsLoading(false)
       }

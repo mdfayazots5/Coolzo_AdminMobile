@@ -21,7 +21,8 @@ import {
   XCircle
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { EmptyState, Pager, usePaged } from "@/features/billing/shared"
 import { useNavigate } from "react-router-dom"
 
 export default function AMCContractList() {
@@ -52,6 +53,8 @@ export default function AMCContractList() {
     return matchesSearch && matchesStatus;
   });
 
+  const paged = usePaged<AMCContract>(filteredContracts, 10);
+
   if (isLoading) return <InlineLoader className="h-screen" />;
 
   return (
@@ -59,8 +62,9 @@ export default function AMCContractList() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">AMC Contracts</h1>
-          <p className="text-sm text-brand-muted">Manage recurring maintenance service contracts</p>
+          <p className="text-sm text-brand-muted">Yearly maintenance contracts</p>
         </div>
+        <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/amc/enroll')}>Enrol customer</AdminButton>
       </div>
 
       <div className="flex flex-col md:flex-row gap-4">
@@ -84,7 +88,7 @@ export default function AMCContractList() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {filteredContracts.map((contract, idx) => (
+        {paged.pageItems.map((contract, idx) => (
           <motion.div
             key={contract.id}
             initial={{ opacity: 0, y: 20 }}
@@ -95,11 +99,11 @@ export default function AMCContractList() {
           </motion.div>
         ))}
         {filteredContracts.length === 0 && (
-          <div className="text-center py-20 bg-white rounded-[40px] border border-dashed border-border">
-            <FileText size={48} className="mx-auto text-brand-muted mb-4 opacity-20" />
-            <p className="text-brand-muted">No contracts found matching your filters.</p>
-          </div>
+          contracts.length === 0
+            ? <EmptyState message="No contracts yet." actionLabel="Enrol customer" onAction={() => navigate('/amc/enroll')} />
+            : <EmptyState message="No contract matches this search or filter." />
         )}
+        {filteredContracts.length > 0 && <Pager {...paged} noun="contract" />}
       </div>
     </div>
   )
@@ -145,8 +149,8 @@ function ContractCard({ contract, onClick }: { contract: AMCContract, onClick: (
             <FileText size={24} />
           </div>
           <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h3 className="font-bold text-brand-navy">{contract.contractNumber}</h3>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
+              <h3 className="whitespace-nowrap text-sm font-bold text-brand-navy sm:text-base">{contract.contractNumber}</h3>
               <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold uppercase flex items-center gap-1", config.color)}>
                 {config.icon}
                 {config.label}
@@ -193,8 +197,4 @@ function sortContracts(contracts: AMCContract[]) {
   return [...contracts].sort(
     (left, right) => new Date(left.endDate).getTime() - new Date(right.endDate).getTime()
   );
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString();
 }

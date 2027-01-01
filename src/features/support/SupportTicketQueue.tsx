@@ -11,9 +11,9 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader } from "@/components/shared/Layout"
 import { SupportTicket, TicketPriority, TicketStatus, supportRepository } from "@/core/network/support-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDateTime } from "@/lib/utils"
 import { slaState } from "./sla"
-import { EmptyState } from "@/features/billing/shared"
+import { EmptyState, Pager, usePaged } from "@/features/billing/shared"
 
 export default function SupportTicketQueue() {
   const navigate = useNavigate()
@@ -54,6 +54,8 @@ export default function SupportTicketQueue() {
       return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
     })
 
+  const paged = usePaged<SupportTicket>(filtered, 10)
+
   if (isLoading) {
     return <InlineLoader className="h-screen" />
   }
@@ -76,7 +78,10 @@ export default function SupportTicketQueue() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
+            onChange={(event) => {
+              setSearchQuery(event.target.value)
+              paged.setPage(1)
+            }}
             placeholder="Search by ticket, customer, or subject..."
             className="w-full rounded-2xl border border-border bg-white py-3 pl-12 pr-4 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
           />
@@ -104,11 +109,12 @@ export default function SupportTicketQueue() {
 
       <div className="grid grid-cols-1 gap-4">
         {filtered.length === 0 && <EmptyState message={tickets.length === 0 ? "No support tickets yet." : "No tickets match this search or filter."} />}
-        {filtered.map((ticket, index) => (
+        {paged.pageItems.map((ticket, index) => (
           <motion.div key={ticket.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
             <TicketCard ticket={ticket} onClick={() => navigate(`/support/tickets/${ticket.id}`)} />
           </motion.div>
         ))}
+        {filtered.length > 0 && <Pager {...paged} noun="ticket" />}
       </div>
     </div>
   )
@@ -135,13 +141,13 @@ function TicketCard({ ticket, onClick }: { ticket: SupportTicket; onClick: () =>
   return (
     <AdminCard onClick={onClick} className={cn("cursor-pointer p-6 transition-all hover:shadow-xl", ticket.status === "escalated" && "border-l-4 border-l-status-emergency")}>
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-4">
-          <div className={cn("flex size-12 items-center justify-center rounded-2xl", statusConfig[ticket.status].className)}>
+        <div className="flex min-w-0 items-start gap-4">
+          <div className={cn("hidden size-12 shrink-0 sm:flex items-center justify-center rounded-2xl", statusConfig[ticket.status].className)}>
             <MessageSquare size={24} />
           </div>
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-brand-navy">{ticket.ticketNumber}</span>
+              <span className="whitespace-nowrap text-sm font-bold text-brand-navy">{ticket.ticketNumber}</span>
               <span className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", statusConfig[ticket.status].className)}>
                 {statusConfig[ticket.status].icon}
                 {statusConfig[ticket.status].label}
@@ -150,7 +156,7 @@ function TicketCard({ ticket, onClick }: { ticket: SupportTicket; onClick: () =>
                 {ticket.priority}
               </span>
             </div>
-            <p className="text-sm font-bold text-brand-navy">{ticket.subject}</p>
+            <p className="line-clamp-2 text-sm font-bold text-brand-navy">{ticket.subject}</p>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-brand-muted">
               <span className="font-bold text-brand-navy">{ticket.customerName}</span>
               <span className="flex items-center gap-1"><Tag size={12} /> {ticket.category.replace("_", " ")}</span>
@@ -163,7 +169,7 @@ function TicketCard({ ticket, onClick }: { ticket: SupportTicket; onClick: () =>
             <p className={cn("mb-2 text-xs font-bold", sla.overdue ? "text-status-emergency" : "text-status-completed")}>{sla.label}</p>
           )}
           <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Last Activity</p>
-          <p className="text-xs font-bold text-brand-navy">{new Date(ticket.lastReplyAt).toLocaleString()}</p>
+          <p className="text-xs font-bold text-brand-navy">{formatDateTime(ticket.lastReplyAt)}</p>
         </div>
       </div>
     </AdminCard>

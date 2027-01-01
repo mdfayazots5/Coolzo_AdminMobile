@@ -10,6 +10,8 @@ import { AlertTriangle, ChevronRight, Plus, Search } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminCard } from "@/components/shared/Cards"
+import { PageHeader } from "@/components/shared/PageHeader"
+import { formatDate } from "@/lib/utils"
 import { getApiErrorMessage } from "@/core/network/api-error"
 
 const PAGE_SIZE = 25
@@ -86,15 +88,15 @@ export default function CustomerListScreen() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Customer Management</h1>
-          <p className="text-sm text-brand-muted">View and manage all customer records and history</p>
-        </div>
-        <AdminButton onClick={() => navigate("/customers/create")} iconLeft={<Plus size={18} />}>
-          Add Customer
-        </AdminButton>
-      </div>
+      <PageHeader
+        title="Customers"
+        subtitle="Customer records and their history"
+        actions={
+          <AdminButton onClick={() => navigate("/customers/create")} iconLeft={<Plus size={18} />}>
+            Add Customer
+          </AdminButton>
+        }
+      />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <label className="relative block flex-1">
@@ -194,7 +196,7 @@ export default function CustomerListScreen() {
                       )}
                     </td>
                     <td className="p-3 text-brand-navy">{customer.phone}</td>
-                    <td className="p-3 text-brand-muted">{customer.customerSince}</td>
+                    <td className="whitespace-nowrap p-3 text-brand-muted">{formatDate(customer.customerSince)}</td>
                     <td className="p-3 text-right text-brand-navy">{customer.totalServices}</td>
                     <td className="p-3 text-status-completed">{customer.amcStatus === "active" ? "Active" : ""}</td>
                     <td className="p-3 text-xs font-bold text-status-emergency">{riskReason(customer)}</td>

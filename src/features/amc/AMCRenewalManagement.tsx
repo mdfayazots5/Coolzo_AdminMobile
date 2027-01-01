@@ -19,7 +19,8 @@ import {
   FileText
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { EmptyState } from "@/features/billing/shared"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
@@ -29,6 +30,7 @@ export default function AMCRenewalManagement() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [selectedIds, setSelectedIds] = React.useState<string[]>([])
   const [searchTerm, setSearchTerm] = React.useState("")
+  const [windowDays, setWindowDays] = React.useState<number | null>(null)
   const [isUnavailable, setIsUnavailable] = React.useState(false)
 
   React.useEffect(() => {
@@ -78,6 +80,7 @@ export default function AMCRenewalManagement() {
   if (isLoading) return <InlineLoader className="h-screen" />;
 
   const filteredQueue = queue.filter((contract) =>
+    (windowDays === null || daysUntil(contract.endDate) <= windowDays) &&
     [contract.customerName, contract.contractNumber, contract.customerPhone]
       .filter(Boolean)
       .some((value) => value!.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -88,13 +91,13 @@ export default function AMCRenewalManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">AMC Renewal Management</h1>
-          <p className="text-sm text-brand-muted">Proactively manage contracts expiring in the next 30-90 days</p>
+          <p className="text-sm text-brand-muted">Contracts that are about to end</p>
         </div>
       </div>
 
       {isUnavailable && (
       <div role="status" className="rounded-2xl border border-status-pending/30 bg-status-pending/10 p-4 text-sm font-semibold text-brand-navy">
-        The renewal queue is not available: the server does not provide it yet.
+        The renewal list is not available yet.
       </div>
       )}
 
@@ -127,12 +130,14 @@ export default function AMCRenewalManagement() {
           />
         </div>
         <div className="flex gap-2">
-          <FilterButton active label="Next 30 Days" />
-          <FilterButton label="Next 60 Days" />
+          {([[null, "All"], [30, "Next 30 Days"], [60, "Next 60 Days"]] as const).map(([days, label]) => (
+            <FilterButton key={label} active={windowDays === days} label={label} onClick={() => setWindowDays(days)} />
+          ))}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4">
+        {!isUnavailable && filteredQueue.length === 0 && <EmptyState message={queue.length === 0 ? "No contracts are due for renewal." : "No contract matches this search or period."} actionLabel="View all contracts" onAction={() => navigate('/amc/contracts')} />}
         {filteredQueue.map((contract, idx) => (
           <motion.div
             key={contract.id}
@@ -175,9 +180,11 @@ function KPIBlock({ label, value, icon, color }: any) {
   )
 }
 
-function FilterButton({ active, label }: any) {
+const daysUntil = (date: string) => Math.ceil((new Date(date).getTime() - Date.now()) / 86400000);
+
+function FilterButton({ active, label, onClick }: any) {
   return (
-    <button className={cn(
+    <button onClick={onClick} className={cn(
       "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap",
       active ? "bg-brand-navy text-brand-gold" : "bg-white text-brand-muted border border-border hover:border-brand-gold"
     )}>
@@ -207,13 +214,13 @@ function RenewalCard({ contract, selected, onSelect, onRenew, onDisposition }: a
                 <div className="flex items-center gap-3 mb-1">
               <h3 className="font-bold text-brand-navy">{contract.customerName}</h3>
               <span className="px-2 py-0.5 bg-status-pending/10 text-status-pending rounded-full text-[10px] font-bold uppercase">
-                Expires in 12 Days
+                {daysUntil(contract.endDate) < 0 ? "Ended" : `Expires in ${daysUntil(contract.endDate)} day${daysUntil(contract.endDate) === 1 ? "" : "s"}`}
               </span>
             </div>
             <div className="flex items-center gap-3 text-xs text-brand-muted">
               <span className="flex items-center gap-1"><FileText size={12} /> {contract.contractNumber}</span>
               <span className="size-1 bg-border rounded-full" />
-              <span className="flex items-center gap-1"><Calendar size={12} /> Ends {contract.endDate}</span>
+              <span className="flex items-center gap-1"><Calendar size={12} /> Ends {formatDate(contract.endDate)}</span>
             </div>
           </div>
         </div>

@@ -13,6 +13,7 @@ import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { SupportLookupItem, supportRepository } from "@/core/network/support-repository"
 import { Customer } from "@/core/network/customer-repository"
 import { CustomerPicker, useCustomerServiceRequests } from "@/features/billing/CustomerPicker"
+import { Req } from "@/features/billing/shared"
 
 export default function SupportTicketCreateScreen() {
   const navigate = useNavigate()
@@ -38,7 +39,7 @@ export default function SupportTicketCreateScreen() {
         setCategories(categoryItems)
         setPriorities(priorityItems)
         setCategoryId(categoryItems[0]?.value ?? null)
-        setPriorityId(priorityItems[0]?.value ?? null)
+        setPriorityId((priorityItems.find((item) => /^medium$/i.test(item.label)) ?? priorityItems[0])?.value ?? null)
       } finally {
         setIsLoading(false)
       }
@@ -126,8 +127,9 @@ export default function SupportTicketCreateScreen() {
           <Field label="Subject" value={subject} onChange={setSubject} placeholder="Short customer-facing issue summary" maxLength={128} />
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Description</label>
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Description<Req /></label>
             <textarea
+              required
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Full issue details"
@@ -153,8 +155,10 @@ export default function SupportTicketCreateScreen() {
 function Field({ label, value, onChange, placeholder, maxLength }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; maxLength?: number }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">{label}</label>
+      <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">{label}<Req /></label>
       <input
+        required
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
@@ -178,8 +182,9 @@ function SelectField({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">{label}</label>
+      <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">{label}<Req /></label>
       <select
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="flex h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 py-2 text-sm outline-none focus-visible:border-brand-navy focus-visible:ring-1 focus-visible:ring-brand-navy"

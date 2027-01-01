@@ -92,7 +92,7 @@ export default function InventoryDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Inventory Dashboard</h1>
-          <p className="text-sm text-brand-muted">Real-time warehouse and parts management</p>
+          <p className="text-sm text-brand-muted">Parts in stock, requests and orders</p>
         </div>
         <div className="flex gap-2">
           <AdminButton 
@@ -174,10 +174,10 @@ export default function InventoryDashboard() {
             {!errorMessage && lowStockAlerts.length === 0 && <EmptyState message="No parts are low or out of stock." />}
             {lowStockAlerts.slice(0, 3).map((item) => (
               <div key={item.id} className="p-4 bg-white border border-border rounded-2xl hover:border-brand-gold transition-all group cursor-pointer">
-                <div className="flex justify-between items-start mb-2">
-                  <p className="text-sm font-bold text-brand-navy">{item.name}</p>
+                <div className="flex justify-between items-start gap-2 mb-2">
+                  <p className="min-w-0 line-clamp-2 text-sm font-bold text-brand-navy [overflow-wrap:anywhere]">{item.name}</p>
                   <span className={cn(
-                    "px-2 py-0.5 rounded-full text-[8px] font-bold uppercase",
+                    "shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[8px] font-bold uppercase",
                     item.stockQuantity === 0 ? "bg-status-emergency/10 text-status-emergency" : "bg-status-pending/10 text-status-pending"
                   )}>
                     {item.stockQuantity === 0 ? 'Out of Stock' : 'Low Stock'}

@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { AdminCard } from "@/components/shared/Cards";
 import { AdminButton } from "@/components/shared/AdminButton";
 import { InlineLoader } from "@/components/shared/Layout";
+import { StatusBadge } from "@/components/shared/Badges";
+import { PageHeader } from "@/components/shared/PageHeader";
 import {
   FieldJobListItem,
   HelperJobView,
@@ -84,18 +86,7 @@ function FieldJobs() {
 
   return (
     <div className="space-y-6 pb-24">
-      <div className="flex items-center gap-3">
-        <button
-          className="rounded-xl p-2 transition hover:bg-brand-navy/5"
-          onClick={() => navigate(-1)}
-        >
-          <ChevronLeft size={20} className="text-brand-navy" />
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-brand-navy">My field jobs</h1>
-          <p className="text-sm text-brand-muted">Visits assigned to you.</p>
-        </div>
-      </div>
+      <PageHeader title="My jobs" subtitle="Visits assigned to you." onBack={() => navigate(-1)} />
 
       <div className="grid gap-4 md:grid-cols-[auto_1fr_auto]">
         <div className="inline-flex rounded-2xl bg-brand-navy/5 p-1">
@@ -138,8 +129,8 @@ function FieldJobs() {
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
-                    <h3 className="text-base font-bold text-brand-navy">{job.customerName}</h3>
-                    <span className={badgeClass(job.status)}>{job.currentStatus}</span>
+                    <h3 className="min-w-0 break-words text-base font-bold text-brand-navy">{job.customerName}</h3>
+                    <StatusBadge status={job.status}>{job.currentStatus}</StatusBadge>
                   </div>
                   <p className="text-sm text-brand-muted">
                     {job.serviceRequestNumber} • {job.serviceName}
@@ -228,17 +219,5 @@ function TabButton(props: { active: boolean; label: string; onClick: () => void 
     >
       {props.label}
     </button>
-  );
-}
-
-function badgeClass(status: FieldJobListItem["status"]) {
-  return cn(
-    "rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em]",
-    status === "completed" && "bg-status-completed/10 text-status-completed",
-    status === "in-progress" && "bg-status-pending/10 text-status-pending",
-    status === "arrived" && "bg-brand-gold/15 text-brand-navy",
-    status === "en-route" && "bg-brand-navy/10 text-brand-navy",
-    status === "assigned" && "bg-brand-gold/20 text-brand-navy",
-    status === "cancelled" && "bg-status-emergency/10 text-status-emergency",
   );
 }

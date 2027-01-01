@@ -72,6 +72,8 @@ export default function SupportDashboard() {
   const resolved = tickets.length - openTickets.length
   const resolutionRate = tickets.length > 0 ? Math.round((resolved / tickets.length) * 100) : null
   const hasRatings = analytics.technicianRanking.length > 0
+  // Reviews with no technician on record are not a person to rank.
+  const ranked = analytics.technicianRanking.filter((technician) => technician.technicianName !== "Unassigned")
   const volumeTrend = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day, index) => ({
     day,
     count: tickets.filter((ticket) => new Date(ticket.createdAt).getDay() === index).length,
@@ -193,8 +195,8 @@ export default function SupportDashboard() {
         <AdminCard className="p-8">
           <SectionHeader title="Technician Review Ranking" icon={<Star size={18} />} />
           <div className="mt-6 space-y-4">
-            {!hasRatings && <EmptyState message="No customer reviews yet." />}
-            {analytics.technicianRanking.map((technician) => (
+            {ranked.length === 0 && <EmptyState message={hasRatings ? "Reviews are not linked to a technician yet." : "No customer reviews yet."} />}
+            {ranked.map((technician) => (
               <div key={technician.technicianName} className="flex items-center justify-between rounded-2xl bg-brand-gold/10 p-4">
                 <div>
                   <p className="text-sm font-bold text-brand-navy">{technician.technicianName}</p>

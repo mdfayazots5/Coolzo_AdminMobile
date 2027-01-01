@@ -12,12 +12,12 @@ import { InlineLoader } from "@/components/shared/Layout";
 import { getApiErrorMessage } from "@/core/network/api-error";
 import { AttendanceRecord, Technician, technicianRepository } from "@/core/network/technician-repository";
 import { plainLabel } from "@/features/team/labels";
-import { cn } from "@/lib/utils";
+import { cn, formatTime } from "@/lib/utils";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 type Row = { technician: Technician; record?: AttendanceRecord; failed: boolean };
 
-const time = (value?: string) =>
-  value ? new Date(value).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
+const time = (value?: string) => (value ? formatTime(value) : "");
 
 const describe = ({ record, failed }: Row) => {
   if (failed) return { text: "Could not load", tone: "text-status-emergency" };
@@ -68,17 +68,16 @@ export function TeamAttendance() {
 
   return (
     <div className="space-y-4 pb-24">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-brand-navy">Team attendance</h1>
-          <p className="text-sm text-brand-muted">
-            {isLoading || errorMessage ? "Today" : `Today: ${checkedIn} of ${rows.length} technicians checked in`}
-          </p>
-        </div>
-        <AdminButton variant="outline" size="sm" onClick={() => void load()}>
-          Refresh
-        </AdminButton>
-      </div>
+      <PageHeader
+        title="Team attendance"
+        subtitle={isLoading || errorMessage ? "Today" : `Today: ${checkedIn} of ${rows.length} technicians checked in`}
+        onBack={() => navigate(-1)}
+        actions={
+          <AdminButton variant="outline" size="sm" onClick={() => void load()}>
+            Refresh
+          </AdminButton>
+        }
+      />
 
       {isLoading ? (
         <InlineLoader />

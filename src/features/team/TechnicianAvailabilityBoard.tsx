@@ -21,6 +21,8 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { StatusBadge } from "@/components/shared/Badges"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminTextField } from "@/components/shared/AdminTextField"
+import { PageHeader } from "@/components/shared/PageHeader"
+import { zoneSummary } from "@/lib/utils"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminDropdown, AdminBottomSheet } from "@/components/shared/Pickers"
 import { ratingLabel, slaScore } from "./labels"
@@ -171,25 +173,17 @@ export default function TechnicianAvailabilityBoard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Availability Board</h1>
-          <p className="text-sm text-brand-muted">
-            See who is free, where they work and who is paired with a helper.
-          </p>
-          {serviceRequestId && (
-            <p className="mt-2 text-xs font-bold uppercase tracking-widest text-brand-gold">
-              Showing technicians for service request #{serviceRequestId}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader
+        title="Availability Board"
+        subtitle={serviceRequestId ? "Technicians for the chosen service request." : "See who is free, where they work and who has a helper."}
+        onBack={() => navigate(-1)}
+        actions={
           <AdminButton variant="outline" size="sm" onClick={() => setRefreshKey((current) => current + 1)}>
             <RefreshCw size={16} className="mr-2" />
-            Refresh Board
+            Refresh
           </AdminButton>
-        </div>
-      </div>
+        }
+      />
 
       <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div className="md:w-72">
@@ -230,17 +224,17 @@ export default function TechnicianAvailabilityBoard() {
                   if (window.innerWidth < 768) navigate(`/team/${technician.id}`)
                 }}
               >
-                <div className="mb-2 flex items-center justify-between gap-2 md:mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-9 items-center justify-center overflow-hidden rounded-lg border border-brand-navy/10 bg-brand-navy/5 text-brand-navy">
+                <div className="mb-1 flex items-center justify-between gap-2 md:mb-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-brand-navy/10 bg-brand-navy/5 text-brand-navy">
                       {technician.photo ? (
                         <img src={technician.photo} alt={technician.name} className="size-full object-cover" referrerPolicy="no-referrer" />
                       ) : (
                         <User size={16} />
                       )}
                     </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-brand-navy">{technician.name}</h4>
+                    <div className="min-w-0">
+                      <h4 className="line-clamp-2 break-words text-sm font-bold text-brand-navy">{technician.name}</h4>
                       <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">{technician.employeeId}</p>
                     </div>
                   </div>
@@ -250,12 +244,14 @@ export default function TechnicianAvailabilityBoard() {
                 </div>
 
                 <div className="space-y-1 text-[11px] md:space-y-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1 text-brand-muted">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="flex shrink-0 items-center gap-1 text-brand-muted">
                       <MapPin size={12} />
                       Coverage
                     </span>
-                    <span className="font-bold text-brand-navy">{technician.zones.join(", ")}</span>
+                    <span className="min-w-0 text-right font-bold text-brand-navy" title={technician.zones.join(", ")}>
+                      {zoneSummary(technician.zones) || "Not set"}
+                    </span>
                   </div>
                   <div className="hidden items-center justify-between md:flex">
                     <span className="flex items-center gap-1 text-brand-muted">
@@ -264,7 +260,7 @@ export default function TechnicianAvailabilityBoard() {
                     </span>
                     <span className="font-bold text-brand-gold">{technician.nextFreeSlot || "Unspecified"}</span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="hidden items-center justify-between md:flex">
                     <span className="flex items-center gap-1 text-brand-muted">
                       <ShieldCheck size={12} />
                       SLA / Rating
@@ -279,8 +275,8 @@ export default function TechnicianAvailabilityBoard() {
                 </div>
 
                 {technician.currentJobId && (
-                  <div className="mt-4 rounded-lg border border-brand-navy/10 bg-brand-navy/5 p-3">
-                    <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-brand-muted">Active Job</p>
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 md:mt-4 md:block md:p-3">
+                    <p className="text-[11px] text-brand-muted md:mb-1">Active job</p>
                     <p className="text-[11px] font-bold text-brand-navy">{technician.currentJobId}</p>
                   </div>
                 )}

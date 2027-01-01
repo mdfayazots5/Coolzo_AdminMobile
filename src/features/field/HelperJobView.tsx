@@ -24,7 +24,7 @@ import {
   HelperTask,
   fieldWorkflowRepository,
 } from "@/core/network/field-workflow-repository";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 const fileToDataUrl = async (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -249,7 +249,7 @@ export default function HelperJobView() {
                 </div>
                 <div className="text-sm text-brand-navy/70">
                   {task.respondedOnUtc
-                    ? `Updated ${new Date(task.respondedOnUtc).toLocaleString()}`
+                    ? `Updated ${formatDateTime(task.respondedOnUtc)}`
                     : "No response saved yet"}
                 </div>
               </div>

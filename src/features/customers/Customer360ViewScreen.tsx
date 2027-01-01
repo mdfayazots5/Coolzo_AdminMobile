@@ -32,7 +32,7 @@ import {
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { toast } from "sonner"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
 
 // The server writes "completed" on a job card before the work is done, so follow the status instead.
 const historyDetail = (item: CustomerServiceHistoryItem) =>
@@ -102,9 +102,9 @@ export default function Customer360ViewScreen() {
             <ArrowLeft size={20} className="text-brand-navy" />
           </button>
           <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-2xl font-bold text-brand-navy">{customer.name}</h1>
-              <div className="px-2 py-0.5 bg-brand-navy/5 text-brand-navy text-[10px] font-bold rounded uppercase tracking-widest border border-brand-navy/10">
+            <div className="flex flex-wrap items-center gap-3 mb-1">
+              <h1 className="min-w-0 break-words text-2xl font-bold text-brand-navy">{customer.name}</h1>
+              <div className="px-2 py-0.5 bg-brand-navy/5 text-brand-navy text-[10px] font-bold rounded uppercase tracking-widest border border-brand-navy/10 capitalize">
                 {customer.type}
               </div>
               {customer.riskLevel !== 'low' && (
@@ -117,7 +117,7 @@ export default function Customer360ViewScreen() {
                 </div>
               )}
             </div>
-            <p className="text-xs text-brand-muted">Customer ID: {customer.id} • Since {customer.customerSince}</p>
+            <p className="text-xs text-brand-muted">Customer ID: {customer.id} • Since {formatDate(customer.customerSince)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -200,7 +200,7 @@ export default function Customer360ViewScreen() {
                     />
                   </div>
                   <p className="text-[10px] text-brand-muted text-center mt-2">
-                    {customer.amcSummary?.currentPlanName ?? 'Active plan'} • Next visit {customer.amcSummary?.nextVisitDate ? new Date(customer.amcSummary.nextVisitDate).toLocaleDateString() : 'TBD'}
+                    {customer.amcSummary?.currentPlanName ?? 'Active plan'} • Next visit {customer.amcSummary?.nextVisitDate ? formatDate(customer.amcSummary.nextVisitDate) : 'not set'}
                   </p>
                 </div>
               )}
@@ -279,7 +279,7 @@ export default function Customer360ViewScreen() {
               {activeTab === 'history' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <SectionHeader title="Service & Lifecycle History" className="mb-0" />
+                    <SectionHeader title="Service History" className="mb-0" />
                     <AdminButton 
                       variant="outline" 
                       size="sm"
@@ -291,20 +291,20 @@ export default function Customer360ViewScreen() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {customer.serviceHistory.length === 0 && (
                       <AdminCard className="p-6 md:col-span-2">
-                        <p className="text-sm text-brand-muted">No service lifecycle history is available for this customer yet.</p>
+                        <p className="text-sm text-brand-muted">No service history yet.</p>
                       </AdminCard>
                     )}
                     {customer.serviceHistory.map((item) => (
                       <AdminCard key={item.id} className="p-4">
                         <div className="flex justify-between mb-2">
-                          <span className="text-xs font-bold text-brand-navy">{item.referenceNumber}</span>
-                          <StatusBadge status={item.status.toLowerCase().includes('complete') || item.status.toLowerCase().includes('paid') ? 'completed' : 'processing'}>
+                          <span className="min-w-0 truncate text-xs font-bold text-brand-navy">{item.referenceNumber}</span>
+                          <StatusBadge status={item.status}>
                             {plainLabel(item.status)}
                           </StatusBadge>
                         </div>
                         <h4 className="text-sm font-bold text-brand-navy mb-1">{item.title}</h4>
                         <p className="text-[10px] text-brand-muted uppercase tracking-widest mb-3">
-                          {plainLabel(item.historyType)} • {new Date(item.eventDate).toLocaleDateString()}
+                          {plainLabel(item.historyType)} • {formatDate(item.eventDate)}
                         </p>
                         <p className="text-xs text-brand-muted leading-relaxed">{historyDetail(item)}</p>
                         {typeof item.amount === 'number' && (
@@ -338,7 +338,7 @@ export default function Customer360ViewScreen() {
                         <div className="flex items-center gap-6">
                           <div className="text-right">
                             <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Last Service</p>
-                            <p className="text-xs font-bold text-brand-navy">{eq.lastServiceDate || 'Never'}</p>
+                            <p className="text-xs font-bold text-brand-navy">{eq.lastServiceDate ? formatDate(eq.lastServiceDate) : 'Never'}</p>
                           </div>
                           <div className="flex items-center gap-2">
                             <AdminButton variant="outline" size="sm">History</AdminButton>
@@ -407,7 +407,7 @@ export default function Customer360ViewScreen() {
                         {customer.invoices.map(inv => (
                           <tr key={inv.id} className="border-t border-border hover:bg-brand-navy/[0.02] transition-colors">
                             <td className="p-4 text-xs font-bold text-brand-navy">{inv.invoiceNumber}</td>
-                            <td className="p-4 text-xs text-brand-muted">{new Date(inv.issueDate).toLocaleDateString()}</td>
+                            <td className="p-4 text-xs text-brand-muted">{formatDate(inv.issueDate)}</td>
                             <td className="p-4 text-xs font-bold text-brand-navy">₹{inv.amount}</td>
                             <td className="p-4">
                               <StatusBadge status={inv.balanceAmount <= 0 ? 'completed' : 'urgent'}>
@@ -442,7 +442,7 @@ export default function Customer360ViewScreen() {
                     <div key={note.id} className="p-3 bg-brand-navy/5 rounded-xl text-xs">
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-bold text-brand-navy">{note.author}</span>
-                        <span className="text-[10px] text-brand-muted">{new Date(note.timestamp).toLocaleDateString()}</span>
+                        <span className="text-[10px] text-brand-muted">{formatDate(note.timestamp)}</span>
                       </div>
                       <p className="text-brand-navy leading-relaxed">{note.content}</p>
                     </div>
@@ -481,7 +481,7 @@ export default function Customer360ViewScreen() {
                       </StatusBadge>
                     </div>
                     <p className="mt-2 text-[10px] font-bold text-brand-muted uppercase tracking-widest">
-                      {ticket.priority} priority • {new Date(ticket.createdAt).toLocaleDateString()} {ticket.assignedOwnerName ? `• ${ticket.assignedOwnerName}` : ''}
+                      {ticket.priority} priority • {formatDate(ticket.createdAt)} {ticket.assignedOwnerName ? `• ${ticket.assignedOwnerName}` : ''}
                     </p>
                   </div>
                 ))}

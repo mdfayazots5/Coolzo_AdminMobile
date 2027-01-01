@@ -20,6 +20,9 @@ export default function RoleManagementListScreen() {
   const [errorMessage, setErrorMessage] = React.useState("")
   const navigate = useNavigate()
   const { canCreate } = useRBAC()
+  const [search, setSearch] = React.useState("")
+  const [limit, setLimit] = React.useState(8)
+  const matching = roles.filter((role) => `${role.name} ${role.description}`.toLowerCase().includes(search.trim().toLowerCase()))
 
   const loadRoles = React.useCallback(async () => {
     setIsLoading(true)
@@ -44,7 +47,7 @@ export default function RoleManagementListScreen() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Role Management</h1>
-          <p className="text-sm text-brand-muted">Configure permissions and access matrices</p>
+          <p className="text-sm text-brand-muted">What each role can see and do.</p>
         </div>
         {canCreate("settings") && (
           <AdminButton
@@ -56,7 +59,16 @@ export default function RoleManagementListScreen() {
         )}
       </div>
 
-      <SectionHeader title="System & Custom Roles" />
+      <input
+        type="search"
+        aria-label="Search roles"
+        placeholder="Search roles"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        className="h-11 w-full rounded-[8px] border border-border bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-brand-gold"
+      />
+
+      <SectionHeader title="Roles" />
 
       {isLoading ? (
         <InlineLoader />
@@ -69,20 +81,21 @@ export default function RoleManagementListScreen() {
           <AdminButton onClick={() => void loadRoles()}>Retry</AdminButton>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {roles.map((role, index) => (
+        <>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
+          {matching.slice(0, limit).map((role, index) => (
             <motion.div
               key={role.id}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.1 }}
+              transition={{ delay: (index % 8) * 0.05 }}
             >
               <AdminCard 
                 onClick={() => navigate(`/settings/roles/${role.id}`)}
-                className="p-6 hover:border-brand-gold transition-all cursor-pointer group h-full flex flex-col"
+                className="p-4 md:p-6 hover:border-brand-gold transition-all cursor-pointer group h-full flex flex-col"
               >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="p-3 bg-brand-navy/5 rounded-2xl text-brand-navy group-hover:bg-brand-navy group-hover:text-brand-gold transition-colors">
+                <div className="flex items-start justify-between md:mb-4">
+                  <div className="hidden md:block p-3 bg-brand-navy/5 rounded-2xl text-brand-navy group-hover:bg-brand-navy group-hover:text-brand-gold transition-colors">
                     <Shield size={24} />
                   </div>
                   {role.isSystem && (
@@ -93,10 +106,10 @@ export default function RoleManagementListScreen() {
                   )}
                 </div>
                 
-                <h3 className="text-lg font-bold text-brand-navy mb-2">{role.name}</h3>
-                <p className="text-sm text-brand-muted mb-6 flex-1">{role.description}</p>
-                
-                <div className="flex items-center justify-between pt-4 border-t border-border">
+                <h3 className="break-words text-base md:text-lg font-bold text-brand-navy mb-1 md:mb-2">{role.name}</h3>
+                <p className="text-sm text-brand-muted mb-3 md:mb-6 flex-1 line-clamp-2 md:line-clamp-none">{role.description}</p>
+
+                <div className="flex items-center justify-between pt-3 md:pt-4 border-t border-border">
                   <div className="flex items-center gap-2">
                     <Users size={16} className="text-brand-muted" />
                     <span className="text-sm font-bold text-brand-navy">{role.userCount} Users</span>
@@ -109,6 +122,13 @@ export default function RoleManagementListScreen() {
             </motion.div>
           ))}
         </div>
+        {matching.length === 0 && <p className="text-sm text-brand-muted">No role matches your search.</p>}
+        {matching.length > limit && (
+          <AdminButton variant="outline" size="lg" fullWidth onClick={() => setLimit(limit + 8)}>
+            Show more ({matching.length - limit} left)
+          </AdminButton>
+        )}
+        </>
       )}
     </div>
   )

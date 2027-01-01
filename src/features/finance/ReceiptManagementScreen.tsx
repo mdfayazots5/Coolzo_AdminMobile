@@ -10,6 +10,7 @@ import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { apiClient } from "@/core/network/api-client"
+import { formatDate } from "@/lib/utils"
 import { Receipt, paymentRepository } from "@/core/network/payment-repository"
 import { EmptyState, money, Pager, paymentMethodLabel, usePaged } from "@/features/billing/shared"
 
@@ -124,7 +125,7 @@ export default function ReceiptManagementScreen() {
                           {receipt.invoiceNumber} • {receipt.customerName}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap p-3 text-xs text-brand-navy">{new Date(receipt.generatedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                      <td className="whitespace-nowrap p-3 text-xs text-brand-navy">{formatDate(receipt.generatedAt)}</td>
                       <td className="p-3 text-xs text-brand-navy">{methods[receipt.paymentId] ? paymentMethodLabel(methods[receipt.paymentId]) : "-"}</td>
                       <td className="whitespace-nowrap p-3 text-right text-sm font-bold text-brand-navy">{money(receipt.amount)}</td>
                       <td className="p-3 text-right">

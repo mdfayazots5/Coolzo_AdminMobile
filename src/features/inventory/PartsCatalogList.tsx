@@ -21,7 +21,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import { money } from "@/features/billing/shared"
+import { EmptyState, money, Pager, usePaged } from "@/features/billing/shared"
 
 export default function PartsCatalogList() {
   const navigate = useNavigate();
@@ -62,6 +62,8 @@ export default function PartsCatalogList() {
     return matchesFilter && matchesSearch;
   });
 
+  const paged = usePaged<Part>(filteredParts, 10);
+
   if (isLoading) return <InlineLoader className="h-screen" />;
 
   return (
@@ -84,7 +86,7 @@ export default function PartsCatalogList() {
             type="text" 
             placeholder="Search by part name or code..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); paged.setPage(1); }}
             className="w-full pl-12 pr-4 py-3 bg-white border border-border rounded-2xl text-sm focus:ring-2 focus:ring-brand-gold outline-none transition-all"
           />
         </div>
@@ -97,7 +99,8 @@ export default function PartsCatalogList() {
       </div>
 
       <AdminCard className="overflow-hidden">
-        <div className="overflow-x-auto">
+        {filteredParts.length === 0 && <EmptyState className="m-4" message={parts.length === 0 ? "No parts yet." : "No part matches this search or filter."} />}
+        <div className={cn("overflow-x-auto", filteredParts.length === 0 && "hidden")}>
           <table className="w-full">
             <thead>
               <tr className="text-left border-b border-border bg-brand-navy/[0.02]">
@@ -110,7 +113,7 @@ export default function PartsCatalogList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filteredParts.map((part, idx) => (
+              {paged.pageItems.map((part, idx) => (
                 <motion.tr
                   key={part.id}
                   initial={{ opacity: 0, y: 10 }}
@@ -123,8 +126,8 @@ export default function PartsCatalogList() {
                       <div className="size-10 bg-brand-navy/5 rounded-xl flex items-center justify-center text-brand-navy shrink-0">
                         <Package size={20} />
                       </div>
-                      <div>
-                        <p className="text-sm font-bold text-brand-navy">{part.name}</p>
+                      <div className="min-w-[10rem] max-w-md [overflow-wrap:anywhere]">
+                        <p className="line-clamp-2 text-sm font-bold text-brand-navy">{part.name}</p>
                         <p className="text-[10px] text-brand-muted uppercase tracking-widest">{part.partCode}</p>
                       </div>
                     </div>
@@ -190,6 +193,7 @@ export default function PartsCatalogList() {
             </tbody>
           </table>
         </div>
+        {filteredParts.length > 0 && <Pager {...paged} noun="part" />}
       </AdminCard>
     </div>
   )
@@ -220,7 +224,7 @@ function StatusBadge({ status }: { status: StockStatus }) {
 
   return (
     <span className={cn(
-      "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase flex items-center gap-1 w-fit",
+      "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase flex items-center gap-1 w-fit whitespace-nowrap",
       config.color
     )}>
       {config.icon} {config.text}

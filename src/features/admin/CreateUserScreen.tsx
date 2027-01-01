@@ -12,7 +12,8 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { roleRepository, Role } from "@/core/network/role-repository"
 import { CreateUserInput, UpdateUserInput, userRepository } from "@/core/network/user-repository"
 import { branchRepository, Branch } from "@/core/network/branch-repository"
-import { ArrowLeft, UserPlus, Mail, Shield, Save, Edit3, AtSign } from "lucide-react"
+import { UserPlus, Mail, Shield, Save, Edit3, AtSign } from "lucide-react"
+import { BackLink } from "./BackLink"
 import { toast } from "sonner"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { useRBAC } from "@/core/auth/RBACProvider"
@@ -231,13 +232,10 @@ export default function CreateUserScreen() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <button
+      <BackLink
+        label={isEditMode ? "Profile" : "Staff list"}
         onClick={() => navigate(isEditMode && id ? detailPath(id) : listPath)}
-        className="flex items-center gap-2 text-brand-muted hover:text-brand-navy transition-colors group"
-      >
-        <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-        <span className="text-xs font-bold uppercase tracking-wider">{isEditMode ? "Back to Profile" : "Back to Staff List"}</span>
-      </button>
+      />
 
       <div className="flex items-center gap-4 mb-8">
         <div className="size-12 bg-brand-gold rounded-2xl flex items-center justify-center text-brand-navy shadow-lg shadow-brand-gold/20">
@@ -266,7 +264,7 @@ export default function CreateUserScreen() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <AdminTextField
               label="Full Name"
-              placeholder="John Doe"
+              placeholder="e.g. John Doe"
               value={formData.fullName}
               onChange={(event) => updateField("fullName", event.target.value)}
               prefixIcon={<UserPlus size={18} />}
@@ -275,7 +273,7 @@ export default function CreateUserScreen() {
             />
             <AdminTextField
               label="Email Address"
-              placeholder="john@coolzo.com"
+              placeholder="e.g. john@coolzo.com"
               type="email"
               value={formData.email}
               onChange={(event) => updateField("email", event.target.value)}
@@ -285,7 +283,7 @@ export default function CreateUserScreen() {
             />
             <AdminTextField
               label="Username"
-              placeholder="john.doe"
+              placeholder="e.g. john.doe"
               value={formData.userName}
               onChange={(event) => updateField("userName", event.target.value)}
               prefixIcon={<AtSign size={18} />}
@@ -296,7 +294,7 @@ export default function CreateUserScreen() {
             />
             <div className="space-y-1.5">
               <AdminDropdown
-                label="Branch"
+                label="Branch *"
                 placeholder="Select branch"
                 options={branches.map((branch) => ({ label: branch.name, value: branch.id }))}
                 value={formData.branchId}
@@ -325,7 +323,7 @@ export default function CreateUserScreen() {
           <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Roles</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Roles<span aria-hidden="true" className="text-status-emergency"> *</span></p>
                 <p className="text-xs text-brand-muted mt-1">Choose one or more roles.</p>
               </div>
               <label className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy">

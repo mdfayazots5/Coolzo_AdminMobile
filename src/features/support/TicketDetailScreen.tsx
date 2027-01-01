@@ -19,7 +19,8 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { SupportTicket, TicketStatus, supportRepository } from "@/core/network/support-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDateTime } from "@/lib/utils"
+import { userRepository, User as StaffUser } from "@/core/network/user-repository"
 import { apiClient } from "@/core/network/api-client"
 import { slaState } from "./sla"
 
@@ -30,6 +31,7 @@ export default function TicketDetailScreen() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [replyText, setReplyText] = React.useState("")
   const [isInternal, setIsInternal] = React.useState(false)
+  const [staff, setStaff] = React.useState<StaffUser[] | null>(null)
 
   React.useEffect(() => {
     const loadTicket = async () => {
@@ -97,16 +99,36 @@ export default function TicketDetailScreen() {
     }
   }
 
+  // Agents are office users; customers and technicians do not answer tickets.
+  const openAssign = async () => {
+    try {
+      const users = await userRepository.getUsers({ pageNumber: 1, pageSize: 100 })
+      setStaff(users.filter((user) => user.status === "active" && !user.roles.some((role) => /customer|technician|helper/i.test(role))))
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "The list of staff could not be loaded."))
+    }
+  }
+
+  const handleAssign = async (userId: string) => {
+    try {
+      setTicket(await supportRepository.assignTicket(ticket.id, userId))
+      setStaff(null)
+      toast.success("Ticket assigned")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "The ticket could not be assigned."))
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
+        <div className="flex min-w-0 items-center gap-4">
+          <button aria-label="Back" onClick={() => navigate(-1)} className="rounded-xl p-2 transition-colors hover:bg-brand-navy/5">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-brand-navy">{ticket.ticketNumber}</h1>
-            <p className="text-sm text-brand-muted">{ticket.subject}</p>
+            <h1 className="whitespace-nowrap text-xl font-bold text-brand-navy sm:text-2xl">{ticket.ticketNumber}</h1>
+            <p className="text-sm text-brand-muted [overflow-wrap:anywhere]">{ticket.subject}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -125,13 +147,25 @@ export default function TicketDetailScreen() {
             <option value="resolved">Resolved</option>
             <option value="closed">Closed</option>
           </select>
-          <AdminButton variant="outline" icon={<User size={18} />} onClick={async () => {
-            const updated = await supportRepository.assignTicket(ticket.id, "101")
-            setTicket(updated)
-            toast.success("Ticket assigned")
-          }}>
-            Assign
-          </AdminButton>
+          {staff ? (
+            <select
+              aria-label="Assign to"
+              autoFocus
+              value=""
+              onChange={(event) => void handleAssign(event.target.value)}
+              onBlur={() => setStaff(null)}
+              className="max-w-full rounded-xl border border-border bg-white px-4 py-2 text-sm font-bold text-brand-navy outline-none focus:ring-2 focus:ring-brand-gold"
+            >
+              <option value="" disabled>{staff.length === 0 ? "No staff found" : "Assign to..."}</option>
+              {staff.map((user) => (
+                <option key={user.id} value={user.id}>{user.name}</option>
+              ))}
+            </select>
+          ) : (
+            <AdminButton variant="outline" icon={<User size={18} />} onClick={() => void openAssign()}>
+              Assign
+            </AdminButton>
+          )}
           <AdminButton icon={<ShieldAlert size={18} />} onClick={async () => {
             const updated = await supportRepository.escalateTicket(ticket.id, "OperationsManager", "Escalated from admin mobile")
             setTicket(updated)
@@ -164,7 +198,7 @@ export default function TicketDetailScreen() {
               <InfoRow label="Category" value={ticket.category.replace("_", " ")} />
               <InfoRow label="Priority" value={ticket.priority} />
               <InfoRow label="Assigned" value={ticket.assignedAgentName ?? "Unassigned"} />
-              <InfoRow label="Respond by" value={new Date(ticket.slaDeadline).toLocaleString()} />
+              <InfoRow label="Respond by" value={formatDateTime(ticket.slaDeadline)} plain />
               {sla && (
                 <p className={cn("text-right text-sm font-bold", sla.overdue ? "text-status-emergency" : "text-status-completed")}>{sla.label}</p>
               )}
@@ -191,7 +225,7 @@ export default function TicketDetailScreen() {
                 <div key={message.id} className={cn("flex flex-col", message.senderRole === "customer" ? "items-start" : "items-end")}>
                   <div className="mb-1 flex items-center gap-2 px-2 text-[10px] uppercase tracking-widest text-brand-muted">
                     <span className="font-bold text-brand-navy">{message.senderName}</span>
-                    <span>{new Date(message.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    <span>{formatDateTime(message.timestamp)}</span>
                   </div>
                   <div
                     className={cn(
@@ -204,7 +238,7 @@ export default function TicketDetailScreen() {
                     )}
                   >
                     {message.isInternal && <span className="mb-1 block text-[8px] font-bold uppercase tracking-widest text-brand-gold">Internal Note</span>}
-                    {message.text}
+                    <span className="[overflow-wrap:anywhere]">{message.text}</span>
                   </div>
                 </div>
               ))}
@@ -260,11 +294,11 @@ export default function TicketDetailScreen() {
   )
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value, plain }: { label: string; value: string; plain?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="shrink-0 text-xs font-bold uppercase tracking-widest text-brand-muted">{label}</span>
-      <span className="min-w-0 text-right text-sm font-bold capitalize text-brand-navy [overflow-wrap:anywhere]">{value}</span>
+      <span className={cn("min-w-0 text-right text-sm font-bold text-brand-navy [overflow-wrap:anywhere]", !plain && "capitalize")}>{value}</span>
     </div>
   )
 }

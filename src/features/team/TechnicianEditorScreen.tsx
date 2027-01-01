@@ -5,7 +5,8 @@
 
 import * as React from "react"
 import { Navigate, useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, Plus, Save, Trash2, UserCog } from "lucide-react"
+import { Plus, Save, Trash2 } from "lucide-react"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { toast } from "sonner"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -249,27 +250,11 @@ export default function TechnicianEditorScreen() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-20">
-      <button
-        onClick={() => navigate(isEditMode && id ? `/team/${id}` : "/team")}
-        className="flex items-center gap-2 text-brand-muted hover:text-brand-navy transition-colors group"
-      >
-        <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-        <span className="text-xs font-bold uppercase tracking-wider">{isEditMode ? "Back to Technician" : "Back to Team"}</span>
-      </button>
-
-      <div className="flex items-center gap-4">
-        <div className="size-12 rounded-2xl bg-brand-gold text-brand-navy flex items-center justify-center shadow-lg shadow-brand-gold/20">
-          <UserCog size={24} />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit Technician Profile" : "Create Technician Profile"}</h1>
-          <p className="text-sm text-brand-muted">
-            {isEditMode
-              ? "Update technician identity, zone coverage, activation state, and skill tags."
-              : "Create a technician profile with initial zone assignments and skill tags."}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={isEditMode ? "Edit Technician" : "New Technician"}
+        subtitle={isEditMode ? "Change details, zones and skills." : "Add a technician with their zones and skills."}
+        onBack={() => navigate(isEditMode && id ? `/team/${id}` : "/team")}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <AdminCard className="p-5 md:p-8 space-y-6">
@@ -321,6 +306,7 @@ export default function TechnicianEditorScreen() {
                 setSelectedZoneIds((current) => current.includes(value) ? current : [...current, value])
               }}
               placeholder="Select primary zone"
+              required
             />
 
             <div className="space-y-1.5">
@@ -342,8 +328,8 @@ export default function TechnicianEditorScreen() {
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <AdminCard className="p-5 md:p-8 space-y-5">
             <div>
-              <h2 className="text-lg font-bold text-brand-navy">Zone Assignment Manager</h2>
-              <p className="text-sm text-brand-muted">Technicians can cover more than one service zone, with one primary dispatch base.</p>
+              <h2 className="text-lg font-bold text-brand-navy">Service Zones</h2>
+              <p className="text-sm text-brand-muted">Choose every zone the technician covers. One of them is the main zone.</p>
             </div>
             <AdminTextField
               label={`Search zones (${selectedZoneIds.length} selected)`}
@@ -381,8 +367,8 @@ export default function TechnicianEditorScreen() {
 
           <AdminCard className="p-5 md:p-8 space-y-5">
             <div>
-              <h2 className="text-lg font-bold text-brand-navy">Skill Tag Manager</h2>
-              <p className="text-sm text-brand-muted">Capture brand, equipment, and special-service skills used in availability and dispatch views.</p>
+              <h2 className="text-lg font-bold text-brand-navy">Skills</h2>
+              <p className="text-sm text-brand-muted">Add brand, equipment and special skills. They help when assigning jobs.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-[1.2fr,1fr] gap-3 items-end">
@@ -390,7 +376,7 @@ export default function TechnicianEditorScreen() {
                 label="Skill Name"
                 value={newSkillName}
                 onChange={(event) => setNewSkillName(event.target.value)}
-                placeholder="Daikin Certified"
+                placeholder="e.g. Daikin Certified"
               />
               <AdminDropdown
                 label="Category"
@@ -404,7 +390,7 @@ export default function TechnicianEditorScreen() {
               label="Skill Code" helperText="Short unique code, capital letters and no spaces"
               value={newSkillCode}
               onChange={(event) => setNewSkillCode(event.target.value)}
-              placeholder="Optional short code"
+              placeholder="e.g. DAIKIN"
             />
 
             <AdminButton type="button" onClick={addSkill} iconLeft={<Plus size={16} />}>

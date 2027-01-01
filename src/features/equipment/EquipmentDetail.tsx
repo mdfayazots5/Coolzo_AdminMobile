@@ -23,7 +23,8 @@ import {
   Plus
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { unitName } from "./EquipmentRegisterList"
 import { useParams, useNavigate } from "react-router-dom"
 
 export default function EquipmentDetail() {
@@ -59,7 +60,7 @@ export default function EquipmentDetail() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">{eq.equipmentId}</h1>
-            <p className="text-sm text-brand-muted">{eq.brand} {eq.model} • {eq.locationLabel}</p>
+            <p className="text-sm text-brand-muted">{[unitName(eq), eq.locationLabel].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -79,7 +80,7 @@ export default function EquipmentDetail() {
               <InfoRow label="Type" value={eq.type.toUpperCase()} />
               <InfoRow label="Capacity" value={eq.capacity} />
               <InfoRow label="Serial #" value={eq.serialNumber} />
-              <InfoRow label="Installed" value={eq.installationYear.toString()} />
+              <InfoRow label="Installed" value={eq.installationYear ? String(eq.installationYear) : ""} />
             </div>
           </AdminCard>
 
@@ -96,7 +97,7 @@ export default function EquipmentDetail() {
             </div>
             <div className="flex items-start gap-2 text-xs text-brand-navy/80 p-3 bg-brand-navy/5 rounded-xl">
               <MapPin size={14} className="shrink-0 mt-0.5 text-brand-gold" />
-              <span>{eq.locationLabel}</span>
+              <span>{eq.locationLabel || "Location not recorded"}</span>
             </div>
             <AdminButton variant="outline" className="w-full mt-4" size="sm" onClick={() => navigate(`/customers/${eq.customerId}`)}>
               View Customer 360
@@ -128,7 +129,7 @@ export default function EquipmentDetail() {
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-brand-muted font-bold uppercase tracking-widest">Warranty Expiry</span>
-                <span className="text-brand-navy font-bold">{eq.warrantyExpiry || 'Expired'}</span>
+                <span className="text-brand-navy font-bold">{!eq.warrantyExpiry ? "Not recorded" : new Date(eq.warrantyExpiry).getTime() < Date.now() ? `Expired ${formatDate(eq.warrantyExpiry)}` : formatDate(eq.warrantyExpiry)}</span>
               </div>
             </div>
           </AdminCard>
@@ -147,7 +148,7 @@ export default function EquipmentDetail() {
                   <div className="ml-12 flex-1">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
                       <div>
-                        <span className="text-[10px] font-bold text-brand-muted uppercase tracking-widest block mb-1">{history.date}</span>
+                        <span className="text-[10px] font-bold text-brand-muted uppercase tracking-widest block mb-1">{formatDate(history.date)}</span>
                         <h4 className="text-sm font-bold text-brand-navy">{history.type}</h4>
                       </div>
                       <span className="px-2 py-0.5 bg-status-completed/10 text-status-completed rounded-full text-[10px] font-bold uppercase">
@@ -162,7 +163,7 @@ export default function EquipmentDetail() {
                         </div>
                         <div className="size-1 bg-border rounded-full" />
                         <button onClick={() => navigate(`/jobs/${history.srId}`)} className="text-brand-gold font-bold hover:underline">
-                          View SR: {history.srId}
+                          View request
                         </button>
                       </div>
                     </div>
@@ -186,7 +187,7 @@ function InfoRow({ label, value }: { label: string, value: string }) {
   return (
     <div className="flex justify-between items-center">
       <span className="text-xs text-brand-muted font-bold uppercase tracking-widest">{label}</span>
-      <span className="text-sm font-bold text-brand-navy">{value}</span>
+      <span className="min-w-0 text-right text-sm font-bold text-brand-navy [overflow-wrap:anywhere]">{value || "Not recorded"}</span>
     </div>
   )
 }

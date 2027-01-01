@@ -204,6 +204,7 @@ export default function ZoneManagementScreen() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <AdminTextField
+              required
               label="Zone Name"
               value={form.label}
               onChange={(event) => setForm((current) => ({ ...current, label: event.target.value }))}

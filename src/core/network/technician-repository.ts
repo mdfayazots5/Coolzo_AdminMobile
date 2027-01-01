@@ -67,7 +67,7 @@ export interface Technician {
   photo?: string;
   phone: string;
   email: string;
-  designation: "Senior Technician" | "Junior Technician" | "Helper";
+  designation: "Technician" | "Senior Technician" | "Junior Technician" | "Helper";
   branch: string;
   zones: string[];
   zoneAssignments: TechnicianZoneAssignment[];
@@ -297,14 +297,6 @@ const normalizeStatus = (status?: string | null): TechnicianStatus => {
   return "available";
 };
 
-const resolveDesignation = (skills: TechnicianSkill[], maxDailyAssignments: number, todayJobCount: number): Technician["designation"] => {
-  if (maxDailyAssignments >= 5 || skills.length >= 3 || todayJobCount >= 3) {
-    return "Senior Technician";
-  }
-
-  return "Junior Technician";
-};
-
 const mapSkillCategory = (category?: string | null): TechnicianSkillCategory => {
   const normalized = (category || "").trim().toLowerCase();
   if (normalized === "brand" || normalized === "equipment" || normalized === "special") {
@@ -411,7 +403,8 @@ const buildBaseTechnician = (
     name: source.technicianName,
     phone: source.mobileNumber,
     email: source.emailAddress,
-    designation: resolveDesignation(skillList, maxDailyAssignments, "todayJobCount" in source ? source.todayJobCount : 0),
+    // the server keeps no job level, so none is shown
+    designation: "Technician",
     branch: source.baseZoneName?.trim() || zoneNames[0] || "Unassigned",
     zones: zoneNames.length > 0 ? zoneNames : ["Unassigned"],
     zoneAssignments,

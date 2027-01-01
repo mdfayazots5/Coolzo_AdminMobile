@@ -4,6 +4,7 @@
  */
 
 import * as React from "react"
+import { formatDate } from "@/lib/utils"
 import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader } from "@/components/shared/Layout"
 import { governanceRepository, Coupon, CouponAnalytics } from "@/core/network/governance-repository"
@@ -212,7 +213,7 @@ export default function CouponManager() {
                     <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1">Expiry Date</p>
                     <div className="flex items-center gap-2 text-xs font-bold text-brand-navy">
                       <Calendar size={14} className="text-brand-muted" />
-                      {new Date(coupon.expiryDate).toLocaleDateString()}
+                      {formatDate(coupon.expiryDate)}
                     </div>
                   </div>
                 </div>

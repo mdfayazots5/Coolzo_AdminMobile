@@ -10,9 +10,9 @@ import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { AdminButton } from "@/components/shared/AdminButton"
+import { PageHeader } from "@/components/shared/PageHeader"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { 
-  ArrowLeft, 
   User, 
   MapPin, 
   Save,
@@ -115,23 +115,16 @@ export default function CreateCustomerScreen() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
-      <div className="flex items-center gap-4">
-        <button 
-          onClick={() => navigate(-1)}
-          className="p-2 hover:bg-brand-navy/5 rounded-full transition-colors"
-        >
-          <ArrowLeft size={20} className="text-brand-navy" />
-        </button>
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? 'Edit Customer' : 'Register New Customer'}</h1>
-          <p className="text-sm text-brand-muted">{isEditMode ? 'Update customer identity and preferences' : 'Onboard a new customer to the Coolzo platform'}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={isEditMode ? 'Edit Customer' : 'New Customer'}
+        subtitle={isEditMode ? "Change the customer's details" : 'Add a customer and their service address'}
+        onBack={() => navigate(-1)}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Identity */}
         <AdminCard className="p-6">
-          <SectionHeader title="Customer Identity" icon={<User size={18} />} />
+          <SectionHeader title="Customer Details" icon={<User size={18} />} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
             <AdminTextField 
               label="Full Name" 
@@ -143,7 +136,7 @@ export default function CreateCustomerScreen() {
             <AdminTextField 
               label="Mobile Number" 
               required
-              placeholder="10-digit mobile number"
+              helperText="10 digits, without spaces"
               inputMode="tel"
               pattern="\+?[0-9]{10,13}"
               title="10 to 13 digits, without spaces"

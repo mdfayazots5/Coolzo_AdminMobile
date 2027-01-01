@@ -81,7 +81,7 @@ export default function BranchManagementListScreen() {
         />
       </div>
 
-      <SectionHeader title="Operational Branches" />
+      <SectionHeader title="Branches" />
 
       {isLoading ? (
         <div className="space-y-3" role="status" aria-label="Loading branches">

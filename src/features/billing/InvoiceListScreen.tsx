@@ -8,20 +8,18 @@ import { motion } from "motion/react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import {
-  AlertCircle,
   Building2,
   Calendar,
   ChevronRight,
   Download,
   FileText,
-  Filter,
   MessageSquare,
   Plus,
   Search,
   User,
 } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
-import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
+import { InlineLoader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import {
   AccountsReceivableDashboard,
@@ -30,8 +28,8 @@ import {
   invoiceRepository,
 } from "@/core/network/invoice-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
-import { cn } from "@/lib/utils"
-import { money } from "@/features/billing/shared"
+import { cn, formatDate } from "@/lib/utils"
+import { EmptyState, money, Pager, usePaged } from "@/features/billing/shared"
 
 export default function InvoiceListScreen() {
   const navigate = useNavigate()
@@ -136,6 +134,8 @@ export default function InvoiceListScreen() {
     })
     .sort((left, right) => new Date(right.issueDate).getTime() - new Date(left.issueDate).getTime())
 
+  const paged = usePaged<Invoice>(filteredInvoices, 10)
+
   if (isLoading) {
     return <InlineLoader className="h-screen" />
   }
@@ -145,7 +145,7 @@ export default function InvoiceListScreen() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Invoices & Billing</h1>
-          <p className="text-sm text-brand-muted">Billing operations, reminders, exports, and receivable follow-up</p>
+          <p className="text-sm text-brand-muted">Invoices raised and what is still unpaid</p>
         </div>
 
         <AdminCard className="p-8 space-y-4 border-destructive/20 bg-destructive/5">
@@ -167,9 +167,12 @@ export default function InvoiceListScreen() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Invoices & Billing</h1>
-          <p className="text-sm text-brand-muted">Billing operations, reminders, exports, and receivable follow-up</p>
+          <p className="text-sm text-brand-muted">Invoices raised and what is still unpaid</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <AdminButton variant="outline" onClick={() => navigate("/billing/dashboard")}>
+            Money still owed
+          </AdminButton>
           <AdminButton variant="outline" icon={<Download size={18} />} onClick={() => handleBulkExport("csv")}>
             Export CSV
           </AdminButton>
@@ -185,51 +188,6 @@ export default function InvoiceListScreen() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
-        <AdminCard className="xl:col-span-3 p-8 bg-brand-navy text-white">
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Outstanding Collection Watch</p>
-          <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-4xl font-bold">{money(dashboard.totalOutstanding)}</p>
-              <p className="mt-2 text-sm text-white/70">Total outstanding across current AR buckets</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {dashboard.aging.map((bucket) => (
-                <div key={bucket.label} className="rounded-3xl bg-white/10 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/70">{bucket.label}</p>
-                  <p className="mt-2 text-lg font-bold">{money(bucket.amount)}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-white/60">{bucket.count} invoices</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </AdminCard>
-
-        <AdminCard className="p-6 border-status-emergency/20 bg-status-emergency/5">
-          <SectionHeader title="Reminder Queue" icon={<AlertCircle size={18} />} />
-          <div className="mt-4 space-y-4">
-            {dashboard.overdueInvoices.slice(0, 2).map((invoice) => (
-              <div key={invoice.id} className="rounded-2xl bg-white p-4 shadow-sm">
-                <p className="text-sm font-bold text-brand-navy">{invoice.customerName}</p>
-                <p className="text-[10px] uppercase tracking-widest text-brand-muted">{invoice.invoiceNumber}</p>
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-sm font-bold text-status-emergency">{money(invoice.balanceDue)}</span>
-                  <button
-                    onClick={async () => {
-                      await invoiceRepository.sendPaymentReminder(invoice.id)
-                      toast.success(`Reminder sent for ${invoice.invoiceNumber}`)
-                    }}
-                    className="rounded-xl bg-brand-navy px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-brand-gold"
-                  >
-                    Remind
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </AdminCard>
-      </div>
-
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="relative flex-1">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
@@ -240,6 +198,7 @@ export default function InvoiceListScreen() {
             onChange={(event) => {
               const nextSearch = event.target.value
               setSearchQuery(nextSearch)
+              paged.setPage(1)
               setSearchParams(buildInvoiceSearchParams(filter, nextSearch), { replace: true })
             }}
             className="w-full rounded-2xl border border-border bg-white py-3 pl-12 pr-4 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
@@ -253,9 +212,9 @@ export default function InvoiceListScreen() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
-        <AdminCard className="overflow-hidden xl:col-span-3">
-          <div className="overflow-x-auto">
+      <AdminCard className="overflow-hidden">
+          {filteredInvoices.length === 0 && <EmptyState className="m-4" message={invoices.length === 0 ? "No invoices in this view." : "No invoice matches this search."} />}
+          <div className={cn("overflow-x-auto", filteredInvoices.length === 0 && "hidden")}>
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-brand-navy/[0.02] text-left">
@@ -268,7 +227,7 @@ export default function InvoiceListScreen() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filteredInvoices.map((invoice, index) => (
+                {paged.pageItems.map((invoice, index) => (
                   <motion.tr
                     key={invoice.id}
                     initial={{ opacity: 0, y: 8 }}
@@ -307,7 +266,7 @@ export default function InvoiceListScreen() {
                       <div className="flex items-center gap-2">
                         <Calendar size={14} className="text-brand-muted" />
                         <span className={cn("text-xs font-bold", invoice.status === "overdue" ? "text-status-emergency" : "text-brand-navy")}>
-                          {new Date(invoice.dueDate).toLocaleDateString()}
+                          {formatDate(invoice.dueDate)}
                         </span>
                       </div>
                     </td>
@@ -337,24 +296,8 @@ export default function InvoiceListScreen() {
               </tbody>
             </table>
           </div>
-        </AdminCard>
-
-        <AdminCard className="p-6">
-          <SectionHeader title="Top Outstanding" icon={<Filter size={18} />} />
-          <div className="mt-4 space-y-4">
-            {dashboard.topOutstandingCustomers.map((customer) => (
-              <div key={customer.customerId} className="rounded-2xl bg-brand-navy/5 p-4">
-                <p className="text-sm font-bold text-brand-navy">{customer.customerName}</p>
-                <p className="text-[10px] uppercase tracking-widest text-brand-muted">{customer.customerType}</p>
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-sm font-bold text-status-emergency">{money(customer.outstandingAmount)}</span>
-                  <span className="text-[10px] uppercase tracking-widest text-brand-muted">{customer.overdueInvoices} overdue</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </AdminCard>
-      </div>
+          {filteredInvoices.length > 0 && <Pager {...paged} noun="invoice" />}
+      </AdminCard>
     </div>
   )
 }

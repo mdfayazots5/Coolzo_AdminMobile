@@ -34,7 +34,7 @@ import {
   PaymentMethod,
   invoiceRepository,
 } from "@/core/network/invoice-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDate, formatDateTime } from "@/lib/utils"
 import { actorName, EmptyState, money, paymentMethodLabel } from "@/features/billing/shared"
 import { estimateRepository } from "@/core/network/estimate-repository"
 
@@ -329,7 +329,7 @@ export default function InvoiceDetailScreen() {
               <InfoRow label="Net Payable" value={money(invoice.netPayable)} />
               <InfoRow label="Amount Paid" value={money(invoice.amountPaid)} />
               <InfoRow label="Balance" value={money(invoice.balanceDue)} />
-              <InfoRow label="Due Date" value={new Date(invoice.dueDate).toLocaleDateString()} />
+              <InfoRow label="Due Date" value={formatDate(invoice.dueDate)} />
             </div>
           </AdminCard>
 
@@ -427,7 +427,7 @@ export default function InvoiceDetailScreen() {
                       {paymentMethodLabel(payment.method)}{/seed/i.test(payment.reference) || payment.reference === "N/A" ? "" : ` • ${payment.reference}`}
                     </p>
                     <p className="mt-1 text-[10px] uppercase tracking-widest text-brand-muted">
-                      {new Date(payment.date).toLocaleString()}
+                      {formatDateTime(payment.date)}
                     </p>
                   </div>
                 ))}
@@ -442,7 +442,7 @@ export default function InvoiceDetailScreen() {
                   <motion.div key={entry.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border p-4">
                     <p className="text-sm font-bold text-brand-navy">{historyText(entry.changeReason, entry.summary)}</p>
                     <p className="mt-1 text-xs text-brand-muted">
-                      {actorName(entry.changedBy)} • {new Date(entry.changedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                      {actorName(entry.changedBy)} • {formatDate(entry.changedAt)}
                     </p>
                   </motion.div>
                 ))}
@@ -584,6 +584,7 @@ export default function InvoiceDetailScreen() {
 /** Server history notes in everyday words; test data wording is replaced by the status. */
 function historyText(reason: string, summary: string) {
   const text = /seed/i.test(reason) ? summary : reason
+  if (/seed/i.test(text)) return "Recorded at setup"
   return text.replace(/\bupi\b/gi, "online").replace(/\bcod\b/gi, "cash").replace(/PartiallyPaid/g, "Partially paid")
 }
 

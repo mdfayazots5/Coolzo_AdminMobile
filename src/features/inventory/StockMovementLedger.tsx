@@ -4,171 +4,172 @@
  */
 
 import * as React from "react"
-import { motion } from "motion/react"
 import { AdminCard } from "@/components/shared/Cards"
-import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
+import { InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository, StockMovement } from "@/core/network/inventory-repository"
-import { 
-  Search, 
-  Download, 
-  ArrowUpRight, 
-  ArrowDownRight,
-  Calendar
-} from "lucide-react"
+import { userRepository } from "@/core/network/user-repository"
+import { Search, Download } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
+import { actorName, downloadCsv, EmptyState, Pager, usePaged } from "@/features/billing/shared"
+import { movementLabel, movementQuantity, movementReference, movementTime } from "./movements"
+
+type Filter = "all" | "IN" | "OUT" | "ADJ" | "RET"
 
 export default function StockMovementLedger() {
   const [movements, setMovements] = React.useState<StockMovement[]>([])
+  const [partCodes, setPartCodes] = React.useState<Record<string, string>>({})
+  const [people, setPeople] = React.useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = React.useState(true)
-  const [filter, setFilter] = React.useState<'all' | 'IN' | 'OUT' | 'ADJ' | 'RET'>('all')
+  const [filter, setFilter] = React.useState<Filter>("all")
   const [searchTerm, setSearchTerm] = React.useState("")
 
   React.useEffect(() => {
     const fetchMovements = async () => {
       try {
-        const data = await inventoryRepository.getStockMovements({});
-        setMovements(data);
+        setMovements(await inventoryRepository.getStockMovements({}))
       } catch (error) {
-        console.error(error);
+        console.error(error)
       } finally {
-        setIsLoading(false);
+        setIsLoading(false)
       }
     }
-    fetchMovements();
+    void fetchMovements()
+    // Names and part codes are extras: the ledger still shows without them (not every role may read users).
+    void inventoryRepository
+      .getParts({})
+      .then((parts) => setPartCodes(Object.fromEntries(parts.map((part) => [part.id, part.partCode]))))
+      .catch(() => {})
+    void userRepository
+      .getUsers({ pageNumber: 1, pageSize: 100 })
+      .then((users) => setPeople(Object.fromEntries(users.map((user) => [user.userName, user.name]))))
+      .catch(() => {})
   }, [])
 
-  const filteredMovements = movements.filter((movement) => {
-    const matchesFilter = filter === 'all' || movement.type === filter;
-    const matchesSearch = [movement.partName, movement.referenceId, movement.actor]
-      .some((value) => value.toLowerCase().includes(searchTerm.toLowerCase()));
-    return matchesFilter && matchesSearch;
-  });
+  const person = (actor: string) => people[actor] || actorName(actor)
+  const query = searchTerm.trim().toLowerCase()
+  const filtered = movements.filter(
+    (movement) =>
+      (filter === "all" || movement.type === filter) &&
+      [movement.partName, partCodes[movement.partId], movement.referenceId, person(movement.actor), movement.notes]
+        .some((value) => (value ?? "").toLowerCase().includes(query)),
+  )
+  const paged = usePaged<StockMovement>(filtered, 20)
 
-  if (isLoading) return <InlineLoader className="h-screen" />;
+  if (isLoading) return <InlineLoader className="h-screen" />
+
+  const exportLedger = () =>
+    downloadCsv("stock-ledger.csv", [
+      ["Date", "Part code", "Part", "Type", "Quantity", "Balance", "Reference", "Reason", "By"],
+      ...filtered.map((move) => [
+        movementTime(move.timestamp),
+        partCodes[move.partId] ?? "",
+        move.partName,
+        movementLabel(move.type),
+        movementQuantity(move),
+        move.balanceAfter,
+        movementReference(move),
+        move.notes ?? "",
+        person(move.actor),
+      ]),
+    ])
+
+  const columns = "lg:grid lg:grid-cols-[150px_1.4fr_1.4fr_60px_70px_1fr] lg:items-center lg:gap-4"
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Stock Movement Ledger</h1>
-          <p className="text-sm text-brand-muted">Complete chronological log of all inventory transactions</p>
+          <p className="text-sm text-brand-muted">Every change to stock, newest first</p>
         </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<Download size={18} />}>Export Ledger</AdminButton>
-        </div>
+        <AdminButton variant="outline" icon={<Download size={18} />} disabled={filtered.length === 0} onClick={exportLedger}>
+          Export Ledger
+        </AdminButton>
       </div>
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
-          <input 
-            type="text" 
-            placeholder="Search by Part Name, Ref ID or Actor..."
+          <input
+            type="text"
+            placeholder="Search by part, reference, reason or person..."
             className="w-full pl-12 pr-4 py-3 bg-white border border-border rounded-2xl text-sm focus:ring-2 focus:ring-brand-gold outline-none transition-all"
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={(event) => {
+              setSearchTerm(event.target.value)
+              paged.setPage(1)
+            }}
           />
         </div>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 md:pb-0">
-          <FilterButton active={filter === 'all'} onClick={() => setFilter('all')} label="All Movements" />
-          <FilterButton active={filter === 'IN'} onClick={() => setFilter('IN')} label="Stock In" />
-          <FilterButton active={filter === 'OUT'} onClick={() => setFilter('OUT')} label="Stock Out" />
-          <FilterButton active={filter === 'ADJ'} onClick={() => setFilter('ADJ')} label="Adjustments" />
-          <FilterButton active={filter === 'RET'} onClick={() => setFilter('RET')} label="Returns" />
+          {([["all", "All"], ["IN", "Stock In"], ["OUT", "Stock Out"], ["ADJ", "Adjustments"], ["RET", "Returns"]] as const).map(([value, label]) => (
+            <button
+              key={value}
+              onClick={() => {
+                setFilter(value)
+                paged.setPage(1)
+              }}
+              className={cn(
+                "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                filter === value ? "bg-brand-navy text-brand-gold" : "bg-white text-brand-muted border border-border hover:border-brand-gold",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <AdminCard className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="text-left border-b border-border bg-brand-navy/[0.02]">
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Date & Time</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Part Info</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Type</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest text-center">Qty</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest text-center">Balance</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Reference</th>
-                <th className="p-6 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Actor</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filteredMovements.map((move, idx) => (
-                <motion.tr
-                  key={move.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.02 }}
-                  className="group hover:bg-brand-navy/[0.01] transition-colors"
+      {filtered.length === 0 ? (
+        <EmptyState message={movements.length === 0 ? "No stock movements yet." : "No movement matches this search or filter."} />
+      ) : (
+        <AdminCard className="overflow-hidden p-0">
+          <div className={cn("hidden border-b border-border px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-brand-muted", columns)}>
+            <span>Date</span>
+            <span>Part</span>
+            <span>What happened</span>
+            <span className="text-right">Qty</span>
+            <span className="text-right">Balance</span>
+            <span>By</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {paged.pageItems.map((move) => (
+              <li key={move.id} className={cn("px-4 py-3 [overflow-wrap:anywhere]", columns)}>
+                <span className="block text-xs text-brand-muted lg:text-sm lg:text-brand-navy">{movementTime(move.timestamp)}</span>
+                <span className="block min-w-0">
+                  <span className="block text-sm font-bold text-brand-navy">{move.partName}</span>
+                  {partCodes[move.partId] && <span className="block text-xs text-brand-muted">{partCodes[move.partId]}</span>}
+                </span>
+                <span className="block min-w-0">
+                  <span className="block text-sm text-brand-navy">
+                    {movementLabel(move.type)}
+                    {movementReference(move) ? ` · ${movementReference(move)}` : ""}
+                  </span>
+                  <span className="block text-xs text-brand-muted">
+                    {move.notes ? `Reason: ${move.notes}` : move.type === "ADJ" ? "Reason not recorded" : ""}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "block text-sm font-bold lg:text-right",
+                    move.type === "IN" ? "text-status-completed" : move.type === "OUT" ? "text-status-emergency" : "text-brand-navy",
+                  )}
                 >
-                  <td className="p-6">
-                    <div className="flex items-center gap-2">
-                      <Calendar size={14} className="text-brand-muted" />
-                      <div>
-                        <p className="text-sm font-bold text-brand-navy">{new Date(move.timestamp).toLocaleDateString()}</p>
-                        <p className="text-[10px] text-brand-muted uppercase tracking-widest">{new Date(move.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="p-6">
-                    <p className="text-sm font-bold text-brand-navy">{move.partName}</p>
-                    <p className="text-[10px] text-brand-muted uppercase tracking-widest">ID: {move.partId}</p>
-                  </td>
-                  <td className="p-6">
-                    <div className={cn(
-                      "px-2 py-1 rounded-lg text-[10px] font-bold uppercase flex items-center gap-1 w-fit",
-                      move.type === 'IN' ? "bg-status-completed/10 text-status-completed" : 
-                      move.type === 'OUT' ? "bg-status-emergency/10 text-status-emergency" : "bg-brand-navy/5 text-brand-navy"
-                    )}>
-                      {move.type === 'IN' ? <ArrowDownRight size={12} /> : move.type === 'OUT' ? <ArrowUpRight size={12} /> : <RefreshCw size={12} />}
-                      {move.type}
-                    </div>
-                  </td>
-                  <td className="p-6 text-center">
-                    <span className={cn(
-                      "text-sm font-bold",
-                      move.type === 'IN' ? "text-status-completed" : move.type === 'OUT' ? "text-status-emergency" : "text-brand-navy"
-                    )}>
-                      {move.type === 'IN' ? '+' : '-'}{move.quantity}
-                    </span>
-                  </td>
-                  <td className="p-6 text-center">
-                    <span className="text-sm font-bold text-brand-navy">{move.balanceAfter}</span>
-                  </td>
-                  <td className="p-6">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-brand-navy bg-brand-navy/5 px-2 py-1 rounded-lg">
-                        {move.referenceId}
-                      </span>
-                      <span className="text-[10px] text-brand-muted uppercase tracking-widest">{move.referenceType}</span>
-                    </div>
-                  </td>
-                  <td className="p-6 text-sm text-brand-navy">{move.actor}</td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </AdminCard>
+                  <span className="text-xs font-normal text-brand-muted lg:hidden">Qty </span>
+                  {movementQuantity(move)}
+                </span>
+                <span className="block text-sm text-brand-navy lg:text-right">
+                  <span className="text-xs text-brand-muted lg:hidden">Balance </span>
+                  {move.balanceAfter}
+                </span>
+                <span className="block text-xs text-brand-muted lg:text-sm lg:text-brand-navy">{person(move.actor)}</span>
+              </li>
+            ))}
+          </ul>
+          <Pager {...paged} noun="movement" />
+        </AdminCard>
+      )}
     </div>
   )
-}
-
-function FilterButton({ active, onClick, label }: any) {
-  return (
-    <button 
-      onClick={onClick}
-      className={cn(
-        "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap",
-        active ? "bg-brand-navy text-brand-gold" : "bg-white text-brand-muted border border-border hover:border-brand-gold"
-      )}
-    >
-      {label}
-    </button>
-  )
-}
-
-function RefreshCw({ size, className }: { size: number, className?: string }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
 }

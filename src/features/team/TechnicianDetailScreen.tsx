@@ -54,7 +54,7 @@ import {
   TechnicianSkillInput,
   technicianRepository,
 } from "@/core/network/technician-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDate, formatDateTime, formatTime } from "@/lib/utils"
 import {
   CartesianGrid,
   Line,
@@ -103,40 +103,9 @@ const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const getCurrentMonthValue = () => new Date().toISOString().slice(0, 7)
 const getCurrentDateValue = () => new Date().toISOString().slice(0, 10)
 
-const formatDateTimeLabel = (value?: string) => {
-  if (!value) {
-    return "Not recorded"
-  }
+const formatDateTimeLabel = (value?: string) => (value ? formatDateTime(value) : "Not recorded")
 
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return date.toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-}
-
-const formatDateLabel = (value?: string) => {
-  if (!value) {
-    return "Not scheduled"
-  }
-
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  })
-}
+const formatDateLabel = (value?: string) => (value ? formatDate(value) : "Not scheduled")
 
 const formatMonthHeading = (monthValue: string) => {
   const [year, month] = monthValue.split("-").map(Number)
@@ -633,7 +602,7 @@ export default function TechnicianDetailScreen() {
           </AdminCard>
 
           <AdminCard className="p-6">
-            <SectionHeader title="Operational Snapshot" icon={<Clock size={18} />} className="mb-4 border-t-0 pt-0" />
+            <SectionHeader title="Today at a Glance" icon={<Clock size={18} />} className="mb-4 border-t-0 pt-0" />
             <div className="space-y-3">
               <div className="rounded-xl bg-brand-navy/5 p-3">
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-brand-muted">Current Job</p>
@@ -861,8 +830,8 @@ export default function TechnicianDetailScreen() {
                             {cell.attendance && (
                               <div className="mt-2 space-y-1 text-[10px]">
                                 <p className="font-bold uppercase tracking-widest">{plainLabel(cell.attendance.workflowStatus)}</p>
-                                {cell.attendance.checkIn && <p>In: {formatDateTimeLabel(cell.attendance.checkIn)}</p>}
-                                {cell.attendance.checkOut && <p>Out: {formatDateTimeLabel(cell.attendance.checkOut)}</p>}
+                                {cell.attendance.checkIn && <p>In: {formatTime(cell.attendance.checkIn)}</p>}
+                                {cell.attendance.checkOut && <p>Out: {formatTime(cell.attendance.checkOut)}</p>}
                               </div>
                             )}
                           </>
@@ -945,13 +914,13 @@ export default function TechnicianDetailScreen() {
           {activeTab === "skills" && (
             <div className="grid gap-6 xl:grid-cols-[1.45fr,1fr]">
               <AdminCard className="p-6">
-                <SectionHeader title="Skill Tag Manager" icon={<Award size={18} />} className="mb-4 border-t-0 pt-0" />
+                <SectionHeader title="Skills" icon={<Award size={18} />} className="mb-4 border-t-0 pt-0" />
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.4fr,1fr]">
                   <AdminTextField
                     label="Skill Name"
                     value={newSkillName}
                     onChange={(event) => setNewSkillName(event.target.value)}
-                    placeholder="Daikin Certified"
+                    placeholder="e.g. Daikin Certified"
                   />
                   <AdminDropdown
                     label="Category"
@@ -966,7 +935,8 @@ export default function TechnicianDetailScreen() {
                     label="Skill Code"
                     value={newSkillCode}
                     onChange={(event) => setNewSkillCode(event.target.value)}
-                    placeholder="Optional short code"
+                    helperText="Optional"
+                    placeholder="e.g. DAIKIN"
                   />
                 </div>
 
@@ -1010,7 +980,7 @@ export default function TechnicianDetailScreen() {
               </AdminCard>
 
               <AdminCard className="p-6">
-                <SectionHeader title="Capability Snapshot" icon={<ShieldCheck size={18} />} className="mb-4 border-t-0 pt-0" />
+                <SectionHeader title="Skill Summary" icon={<ShieldCheck size={18} />} className="mb-4 border-t-0 pt-0" />
                 <div className="space-y-4">
                   <div className="rounded-2xl bg-brand-navy/5 p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Current Tags</p>
@@ -1041,7 +1011,7 @@ export default function TechnicianDetailScreen() {
           {activeTab === "coverage" && (
             <div className="grid gap-6 xl:grid-cols-[1.45fr,1fr]">
               <AdminCard className="p-6">
-                <SectionHeader title="Zone Assignment Manager" icon={<MapPin size={18} />} className="mb-4 border-t-0 pt-0" />
+                <SectionHeader title="Service Zones" icon={<MapPin size={18} />} className="mb-4 border-t-0 pt-0" />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {zones.map((zone) => {
                     const isAssigned = selectedZoneIds.includes(zone.id)
@@ -1062,7 +1032,7 @@ export default function TechnicianDetailScreen() {
                           <p className="text-sm font-bold text-brand-navy">{zone.name}</p>
                           <p className="text-[11px] uppercase tracking-widest text-brand-muted">{zone.cityName || zone.code || "Zone"}</p>
                           {isPrimary && (
-                            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-brand-gold">Primary Dispatch Zone</p>
+                            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-brand-gold">Main zone</p>
                           )}
                         </div>
                       </label>
@@ -1081,7 +1051,7 @@ export default function TechnicianDetailScreen() {
                 <SectionHeader title="Primary Zone" icon={<MapPin size={18} />} className="mb-4 border-t-0 pt-0" />
                 <div className="space-y-4">
                   <AdminDropdown
-                    label="Dispatch Base"
+                    label="Main zone"
                     options={zones
                       .filter((zone) => selectedZoneIds.includes(zone.id))
                       .map((zone) => ({
@@ -1094,7 +1064,7 @@ export default function TechnicianDetailScreen() {
                   />
 
                   <div className="rounded-2xl border border-brand-navy/10 bg-brand-navy/[0.02] p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Current Dispatch Coverage</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Zones covered</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {selectedZoneIds.length > 0 ? selectedZoneIds.map((zoneId) => {
                         const zone = zones.find((item) => item.id === zoneId)

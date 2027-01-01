@@ -26,6 +26,8 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
+import { Req } from "@/features/billing/shared"
+import { movementLabel, movementQuantity, movementReference, movementTime } from "./movements"
 import { money } from "@/features/billing/shared"
 
 export default function PartDetail() {
@@ -78,12 +80,12 @@ export default function PartDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="text-2xl font-bold text-brand-navy">{part.name}</h1>
             <p className="text-sm text-brand-muted">{part.partCode} • {part.category}</p>
           </div>
@@ -144,7 +146,7 @@ export default function PartDetail() {
                 <div key={i} className="flex items-center justify-between p-4 bg-white border border-border rounded-2xl">
                   <div className="flex items-center gap-4">
                     <div className={cn(
-                      "size-10 rounded-xl flex items-center justify-center",
+                      "size-10 shrink-0 rounded-xl flex items-center justify-center",
                       move.type === 'IN' ? "bg-status-completed/10 text-status-completed" : 
                       move.type === 'OUT' ? "bg-status-emergency/10 text-status-emergency" : "bg-brand-navy/5 text-brand-navy"
                     )}>
@@ -152,19 +154,19 @@ export default function PartDetail() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-brand-navy">
-                        {move.type === 'IN' ? 'Stock Received' : move.type === 'OUT' ? 'Stock Issued' : 'Manual Adjustment'}
+                        {movementLabel(move.type)}
                       </p>
                       <p className="text-[10px] text-brand-muted uppercase tracking-widest">
-                        Ref: {move.referenceId} • {new Date(move.timestamp).toLocaleString()}
+                        {[movementReference(move), movementTime(move.timestamp), move.notes && `Reason: ${move.notes}`].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 whitespace-nowrap pl-3 text-right">
                     <p className={cn(
                       "text-sm font-bold",
                       move.type === 'IN' ? "text-status-completed" : move.type === 'OUT' ? "text-status-emergency" : "text-brand-navy"
                     )}>
-                      {move.type === 'IN' ? '+' : '-'}{move.quantity}
+                      {movementQuantity(move)}
                     </p>
                     <p className="text-[10px] text-brand-muted font-bold uppercase tracking-widest">Bal: {move.balanceAfter}</p>
                   </div>
@@ -224,7 +226,7 @@ export default function PartDetail() {
 
               <div>
                 <label className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-[0.28em] text-brand-muted">
-                  Reason for Adjustment
+                  Reason for Adjustment<Req />
                 </label>
                 <select 
                   className="w-full appearance-none rounded-2xl border-none bg-brand-navy/5 px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"

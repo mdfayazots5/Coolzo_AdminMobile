@@ -4,6 +4,7 @@
  */
 
 import * as React from "react"
+import { formatDate } from "@/lib/utils"
 import { toast } from "sonner"
 import { Clock, FileText, Globe, HelpCircle, Image as ImageIcon, Layout, MessageSquare, Plus } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
@@ -109,7 +110,7 @@ function CMSCard({ item, onSave }: { key?: React.Key; item: CMSContent; onSave: 
         </span>
         <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-brand-muted">
           <Clock size={10} />
-          {new Date(item.lastUpdated).toLocaleDateString()}
+          {formatDate(item.lastUpdated)}
         </span>
       </div>
       <div className="space-y-4">

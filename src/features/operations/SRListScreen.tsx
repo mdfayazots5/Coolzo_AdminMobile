@@ -14,6 +14,8 @@ import { useNavigate, useSearchParams } from "react-router-dom"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { toast } from "sonner"
 import { formatDay, isPastDay } from "./format"
+import { Pager, usePaged } from "./Pager"
+import { PageHeader } from "@/components/shared/PageHeader";
 
 type SortOrder = "overdue" | "soonest" | "latest"
 
@@ -70,45 +72,36 @@ export default function SRListScreen() {
   }, [srs, query, sortOrder])
 
   const overdueCount = srs.filter(isOverdue).length
+  const srPage = usePaged(visibleSrs, `${query}|${sortOrder}|${searchParams}`, 12)
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Service Requests</h1>
-          <p className="text-sm text-brand-muted">Manage and track all customer service jobs</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex bg-brand-navy/5 p-1 rounded-lg border border-brand-navy/10">
-            <button
-              aria-label="Grid view"
-              onClick={() => setViewMode('grid')}
-              className={cn(
-                "p-2 rounded-md transition-all",
-                viewMode === 'grid' ? "bg-white text-brand-navy shadow-sm" : "text-brand-muted hover:text-brand-navy"
-              )}
-            >
-              <LayoutGrid size={18} />
-            </button>
-            <button
-              aria-label="List view"
-              onClick={() => setViewMode('list')}
-              className={cn(
-                "p-2 rounded-md transition-all",
-                viewMode === 'list' ? "bg-white text-brand-navy shadow-sm" : "text-brand-muted hover:text-brand-navy"
-              )}
-            >
-              <List size={18} />
-            </button>
-          </div>
-          <AdminButton
-            onClick={() => navigate('/service-requests/create')}
-            iconLeft={<Plus size={18} />}
-          >
-            Create SR
-          </AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        title="Service Requests"
+        subtitle="Manage and track all customer service jobs"
+        actions={
+          <>
+            <div className="flex bg-brand-navy/5 p-1 rounded-lg border border-brand-navy/10">
+              {([["grid", "Grid view", LayoutGrid], ["list", "List view", List]] as const).map(([mode, label, Icon]) => (
+                <button
+                  key={mode}
+                  aria-label={label}
+                  onClick={() => setViewMode(mode)}
+                  className={cn(
+                    "p-2 rounded-md transition-all",
+                    viewMode === mode ? "bg-white text-brand-navy shadow-sm" : "text-brand-muted hover:text-brand-navy"
+                  )}
+                >
+                  <Icon size={18} />
+                </button>
+              ))}
+            </div>
+            <AdminButton onClick={() => navigate('/service-requests/create')} iconLeft={<Plus size={18} />}>
+              Create SR
+            </AdminButton>
+          </>
+        }
+      />
 
       <FilterBar
         onSearch={setQuery}
@@ -157,7 +150,7 @@ export default function SRListScreen() {
             viewMode === 'grid' ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
           )}>
             <AnimatePresence mode="popLayout">
-              {visibleSrs.map((sr, index) => (
+              {srPage.rows.map((sr, index) => (
                 <motion.div
                   key={sr.id}
                   layout
@@ -181,6 +174,7 @@ export default function SRListScreen() {
               ))}
             </AnimatePresence>
           </div>
+          <Pager {...srPage} />
         </>
       )}
     </div>

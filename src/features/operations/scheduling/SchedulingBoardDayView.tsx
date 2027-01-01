@@ -5,7 +5,6 @@
 
 import * as React from "react";
 import {
-  ArrowLeft,
   Calendar as CalendarIcon,
   CalendarDays,
   ChevronLeft,
@@ -25,6 +24,8 @@ import { toast } from "sonner";
 import { AdminCard } from "@/components/shared/Cards";
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout";
 import { AdminButton } from "@/components/shared/AdminButton";
+import { StatusBadge } from "@/components/shared/Badges";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { cn } from "@/lib/utils";
 import { useLivePolling } from "@/lib/hooks/useLivePolling";
 import { ConflictDetectionService } from "@/core/services/conflict-detection-service";
@@ -281,18 +282,7 @@ export default function SchedulingBoardDayView() {
   return (
     <div className="space-y-6 pb-20">
       <div className="space-y-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="rounded-full p-2 transition-colors hover:bg-brand-navy/5"
-          >
-            <ArrowLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Scheduling Board</h1>
-            <p className="text-sm text-brand-muted">Plan visits, assign technicians and block slots</p>
-          </div>
-        </div>
+        <PageHeader onBack={() => navigate(-1)} title="Scheduling Board" subtitle="Plan visits, assign technicians and block slots" />
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center rounded-xl border border-border bg-white p-1 shadow-sm">
@@ -305,7 +295,7 @@ export default function SchedulingBoardDayView() {
             <div className="flex items-center gap-2 px-4">
               <CalendarIcon size={16} className="text-brand-gold" />
               <span className="text-sm font-bold text-brand-navy">
-                {format(selectedDate, "EEE, MMM dd, yyyy")}
+                {format(selectedDate, "EEE, d MMM yyyy")}
               </span>
             </div>
             <button
@@ -345,7 +335,7 @@ export default function SchedulingBoardDayView() {
                   className="mb-0"
                 />
                 <div className="text-[11px] font-bold uppercase tracking-widest text-brand-muted">
-                  Last refreshed {format(lastUpdated, "hh:mm a")}
+                  Last refreshed {format(lastUpdated, "h:mm aaa")}
                 </div>
               </div>
             </div>
@@ -406,7 +396,7 @@ export default function SchedulingBoardDayView() {
                   className="cursor-grab rounded-2xl border border-border bg-white p-4 transition-colors hover:border-brand-gold"
                 >
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-bold text-brand-navy">{job.srNumber}</span>
+                    <span className="whitespace-nowrap text-xs font-bold text-brand-navy">{job.srNumber}</span>
                     <span className={PriorityBadgeClass[job.priority]}>{job.priority}</span>
                   </div>
                   <p className="text-sm font-bold text-brand-navy">{job.customerName}</p>
@@ -470,7 +460,7 @@ export default function SchedulingBoardDayView() {
           >
             <h2 className="text-base font-bold text-brand-navy">Pick a job</h2>
             <p className="mb-3 text-sm text-brand-muted">
-              {tappedCell.technician.name}, {formatTime(tappedCell.slot.startTime)}, {format(selectedDate, "dd MMM")}
+              {tappedCell.technician.name}, {formatTime(tappedCell.slot.startTime)}, {format(selectedDate, "d MMM")}
             </p>
             <div className="space-y-2">
               {[...board.unassignedJobs, ...board.jobs.filter((job) => job.technicianId !== tappedCell.technician.id || job.startTime !== tappedCell.slot.startTime)].map((job) => (
@@ -539,7 +529,7 @@ function DayGrid(props: {
           {props.technicians.map((technician) => (
             <div key={technician.id} className="min-w-0 flex-1 basis-0 border-r border-border px-3 py-4 last:border-r-0">
               <p className="text-sm font-bold text-brand-navy">{technician.name}</p>
-              <p className="text-[10px] uppercase tracking-widest text-brand-muted">{technician.status}</p>
+              <StatusBadge status={technician.status} />
             </div>
           ))}
         </div>
@@ -634,7 +624,7 @@ function WeekGrid(props: {
               className="border-l border-border px-3 py-4 text-center"
             >
               <p className="text-xs font-bold text-brand-navy">{format(day, "EEE")}</p>
-              <p className="text-[10px] uppercase tracking-widest text-brand-muted">{format(day, "dd MMM")}</p>
+              <p className="text-[10px] uppercase tracking-widest text-brand-muted">{format(day, "d MMM")}</p>
             </button>
           ))}
         </div>
@@ -643,7 +633,7 @@ function WeekGrid(props: {
           <div key={technician.id} className="grid grid-cols-[220px_repeat(7,minmax(110px,1fr))] border-b border-border last:border-b-0">
             <div className="px-4 py-4">
               <p className="text-sm font-bold text-brand-navy">{technician.name}</p>
-              <p className="text-[10px] uppercase tracking-widest text-brand-muted">{technician.status}</p>
+              <StatusBadge status={technician.status} />
             </div>
             {days.map((day) => {
               const dateLabel = format(day, "yyyy-MM-dd");
@@ -697,7 +687,7 @@ function TechnicianPanel(props: {
                 )}
               >
                 <p className="text-sm font-bold text-brand-navy">{technician.name}</p>
-                <p className="text-[10px] uppercase tracking-widest text-brand-muted">{technician.status}</p>
+                <StatusBadge status={technician.status} />
               </button>
             ))}
           </div>
@@ -732,7 +722,7 @@ function TechnicianPanel(props: {
                   <p className="mt-1 text-sm text-brand-muted">{item.address}</p>
                 </div>
                 <div className="text-left md:text-right">
-                  <p className="text-sm font-bold text-brand-navy">{item.startTime} - {item.endTime}</p>
+                  <p className="text-sm font-bold text-brand-navy">{formatTime(item.startTime)} - {formatTime(item.endTime)}</p>
                   <p className="text-[10px] uppercase tracking-widest text-brand-muted">{item.zoneName}</p>
                 </div>
               </div>
@@ -741,9 +731,7 @@ function TechnicianPanel(props: {
                   {item.serviceName}
                 </span>
                 <span className={PriorityBadgeClass[item.priority]}>{item.priority}</span>
-                <span className="rounded-full bg-brand-gold/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-brand-gold">
-                  {item.status}
-                </span>
+                <StatusBadge status={item.status} />
               </div>
             </AdminCard>
           ))}

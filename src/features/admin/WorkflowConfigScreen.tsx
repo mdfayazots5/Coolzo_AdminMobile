@@ -297,7 +297,7 @@ export default function WorkflowConfigScreen() {
         if (loadedEscalationRules.length === 0) resetEscalationForm()
       } catch (error) {
         console.error(error)
-        toast.error("Unable to load workflow configuration")
+        toast.error("Unable to load workflow rules")
       } finally {
         setIsLoading(false)
       }
@@ -539,7 +539,7 @@ export default function WorkflowConfigScreen() {
             <h3 className="text-sm font-bold text-brand-navy">{jobStatusForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Name" value={jobStatusForm.label} onChange={(event) => setJobStatusForm((current) => ({ ...current, label: event.target.value }))} />
+            <AdminTextField required label="Name" value={jobStatusForm.label} onChange={(event) => setJobStatusForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={jobStatusForm.description} onChange={(event) => setJobStatusForm((current) => ({ ...current, description: event.target.value }))} />
             <AdminTextField label="List position" helperText="Lower numbers are listed first" type="number" value={jobStatusForm.sortOrder} onChange={(event) => setJobStatusForm((current) => ({ ...current, sortOrder: event.target.value }))} />
             <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
@@ -622,7 +622,7 @@ export default function WorkflowConfigScreen() {
             <h3 className="text-sm font-bold text-brand-navy">{urgencyForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Name" value={urgencyForm.label} onChange={(event) => setUrgencyForm((current) => ({ ...current, label: event.target.value }))} />
+            <AdminTextField required label="Name" value={urgencyForm.label} onChange={(event) => setUrgencyForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={urgencyForm.description} onChange={(event) => setUrgencyForm((current) => ({ ...current, description: event.target.value }))} />
             <AdminTextField label="List position" helperText="Lower numbers are listed first" type="number" value={urgencyForm.sortOrder} onChange={(event) => setUrgencyForm((current) => ({ ...current, sortOrder: event.target.value }))} />
             <AdminTextField label="Extra charge (%)" helperText="Extra charge as a percentage" type="number" value={urgencyForm.surchargePercent} onChange={(event) => setUrgencyForm((current) => ({ ...current, surchargePercent: event.target.value }))} />
@@ -691,7 +691,7 @@ export default function WorkflowConfigScreen() {
             <h3 className="text-sm font-bold text-brand-navy">{skillForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Name" value={skillForm.label} onChange={(event) => setSkillForm((current) => ({ ...current, label: event.target.value }))} />
+            <AdminTextField required label="Name" value={skillForm.label} onChange={(event) => setSkillForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={skillForm.description} onChange={(event) => setSkillForm((current) => ({ ...current, description: event.target.value }))} />
             <AdminTextField label="List position" helperText="Lower numbers are listed first" type="number" value={skillForm.sortOrder} onChange={(event) => setSkillForm((current) => ({ ...current, sortOrder: event.target.value }))} />
           </div>
@@ -755,7 +755,7 @@ export default function WorkflowConfigScreen() {
             <h3 className="text-sm font-bold text-brand-navy">{slaForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
           </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Name" value={slaForm.label} onChange={(event) => setSlaForm((current) => ({ ...current, label: event.target.value }))} />
+              <AdminTextField required label="Name" value={slaForm.label} onChange={(event) => setSlaForm((current) => ({ ...current, label: event.target.value }))} />
               <AdminTextField label="Assign within (hours)" helperText="Hours allowed to assign a technician" type="number" value={slaForm.assignmentHours} onChange={(event) => setSlaForm((current) => ({ ...current, assignmentHours: event.target.value }))} />
               <AdminTextField label="Arrive within (hours)" helperText="Hours allowed to reach the customer" type="number" value={slaForm.arrivalHours} onChange={(event) => setSlaForm((current) => ({ ...current, arrivalHours: event.target.value }))} />
               <AdminTextField label="Finish within (hours)" helperText="Hours allowed to finish the work" type="number" value={slaForm.completionHours} onChange={(event) => setSlaForm((current) => ({ ...current, completionHours: event.target.value }))} />
@@ -810,7 +810,7 @@ export default function WorkflowConfigScreen() {
             <h3 className="text-sm font-bold text-brand-navy">{escalationForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
           </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Rule Name" value={escalationForm.ruleName} onChange={(event) => setEscalationForm((current) => ({ ...current, ruleName: event.target.value }))} />
+              <AdminTextField required label="Rule Name" value={escalationForm.ruleName} onChange={(event) => setEscalationForm((current) => ({ ...current, ruleName: event.target.value }))} />
               <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
                 When this happens
                 <select value={escalationForm.triggerEvent} onChange={(event) => setEscalationForm((current) => ({ ...current, triggerEvent: event.target.value }))} className={selectClass}>

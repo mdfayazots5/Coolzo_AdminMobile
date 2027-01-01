@@ -15,7 +15,9 @@ import {
   type OperationsTechnicianStatus,
 } from "@/core/network/operations-dashboard-repository"
 import { useLivePolling } from "@/lib/hooks/useLivePolling"
-import { cn } from "@/lib/utils"
+import { cn, formatTime } from "@/lib/utils"
+import { StatusBadge } from "@/components/shared/Badges"
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuthStore, UserRole } from "@/store/auth-store"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
@@ -241,27 +243,25 @@ export default function LiveJobMap() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Live Operations Map</h1>
-          <p className="mt-1 text-sm text-brand-muted">
-            Where technicians and visits are. Last updated {lastUpdated.toLocaleTimeString()}.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminButton variant="secondary" size="sm" onClick={manualRefresh} iconLeft={<RefreshCw size={14} />}>
-            Refresh
-          </AdminButton>
-          <AdminButton
-            variant={isLiveGpsEnabled ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => setIsLiveGpsEnabled((current) => !current)}
-            iconLeft={<Navigation size={14} />}
-          >
-            {isLiveGpsEnabled ? "Hide my location" : "Show my location"}
-          </AdminButton>
-        </div>
-      </div>
+      <PageHeader
+        title="Live Operations Map"
+        subtitle={`Where technicians and visits are. Last updated ${formatTime(lastUpdated)}.`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminButton variant="secondary" size="sm" onClick={manualRefresh} iconLeft={<RefreshCw size={14} />}>
+              Refresh
+            </AdminButton>
+            <AdminButton
+              variant={isLiveGpsEnabled ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setIsLiveGpsEnabled((current) => !current)}
+              iconLeft={<Navigation size={14} />}
+            >
+              {isLiveGpsEnabled ? "Hide my location" : "Show my location"}
+            </AdminButton>
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -315,7 +315,7 @@ export default function LiveJobMap() {
                       <div className="uppercase tracking-widest text-brand-muted">{pin.status.replace("-", " ")}</div>
                       <div>{pin.baseZone || "Unassigned"}</div>
                       {pin.currentJobId && <div>Current job {pin.currentJobId}</div>}
-                      <div>Tracked {new Date(pin.trackedOn).toLocaleTimeString()}</div>
+                      <div>Tracked {formatTime(pin.trackedOn)}</div>
                     </div>
                   </Popup>
                 </Marker>
@@ -371,9 +371,7 @@ export default function LiveJobMap() {
                         {pin.baseZone || "Unassigned"}
                       </p>
                     </div>
-                    <div className="rounded-full bg-brand-navy/5 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-brand-navy">
-                      {pin.status.replace("-", " ")}
-                    </div>
+                    <StatusBadge status={pin.status} />
                   </div>
                   {pin.currentJobId && <p className="mt-2 text-[11px] text-brand-muted">Current job {pin.currentJobId}</p>}
                 </div>
@@ -408,7 +406,7 @@ export default function LiveJobMap() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-brand-navy">{pin.srNumber}</h3>
+                        <h3 className="whitespace-nowrap text-xs font-bold text-brand-navy">{pin.srNumber}</h3>
                         {pin.priority === "emergency" ? (
                           <ShieldAlert size={14} className="text-status-emergency" />
                         ) : pin.priority === "urgent" ? (
@@ -419,9 +417,7 @@ export default function LiveJobMap() {
                       </div>
                       <p className="mt-1 text-sm text-brand-muted">{pin.customerName}</p>
                     </div>
-                    <div className="text-right text-[10px] font-bold uppercase tracking-widest text-brand-muted">
-                      {pin.status.replace("-", " ")}
-                    </div>
+                    <StatusBadge status={pin.status} />
                   </div>
                   <p className="mt-2 text-[11px] text-brand-muted">{pin.serviceName} • {pin.zoneName}</p>
                   <p className="mt-2 text-[11px] text-brand-muted">{pin.address}</p>

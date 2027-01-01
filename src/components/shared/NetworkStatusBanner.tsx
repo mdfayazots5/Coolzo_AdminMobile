@@ -7,6 +7,7 @@ import * as React from "react"
 import { motion, AnimatePresence } from "motion/react"
 import { WifiOff, AlertTriangle } from "lucide-react"
 import { useSystemUX } from "@/core/system/SystemUXProvider"
+import { formatTime } from "@/lib/utils"
 import { navigateToPath, PushNavigationIntent, resolvePushIntentPath } from "@/core/system/navigation-intents"
 
 export function NetworkStatusBanner() {
@@ -42,7 +43,7 @@ export function NetworkStatusBanner() {
           <div className="flex items-center gap-2 relative z-10">
             <WifiOff size={16} />
             <span className="text-[10px] font-bold uppercase tracking-widest">
-              Offline Mode Active {lastSyncAt ? `• Last Sync ${new Date(lastSyncAt).toLocaleTimeString()}` : "• Cached state only"}
+              Offline Mode Active {lastSyncAt ? `• Last Sync ${formatTime(lastSyncAt)}` : "• Cached state only"}
             </span>
           </div>
         </motion.div>

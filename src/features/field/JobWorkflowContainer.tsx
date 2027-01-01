@@ -33,7 +33,7 @@ import {
   FieldPaymentPayload,
   fieldWorkflowRepository,
 } from "@/core/network/field-workflow-repository";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 type ChecklistState = Record<string, { isChecked: boolean; responseRemarks: string }>;
 
@@ -609,7 +609,7 @@ export default function JobWorkflowContainer() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
               <StatusPill status={job.status}>{job.currentStatus}</StatusPill>
-              <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/45">
+              <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/75">
                 {job.slotLabel}
               </span>
             </div>
@@ -645,7 +645,7 @@ export default function JobWorkflowContainer() {
           </div>
 
           <div className="rounded-[28px] bg-white/8 p-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/45">Action rail</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/75">Next steps</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <AdminButton
                 fullWidth
@@ -658,6 +658,7 @@ export default function JobWorkflowContainer() {
               <AdminButton
                 fullWidth
                 variant="secondary"
+                className="bg-white"
                 isLoading={busyAction === "arrive"}
                 disabled={job.status !== "assigned" && job.status !== "en-route"}
                 onClick={() => void handleArrive()}
@@ -667,6 +668,7 @@ export default function JobWorkflowContainer() {
               <AdminButton
                 fullWidth
                 variant="secondary"
+                className="bg-white"
                 isLoading={busyAction === "job"}
                 disabled={job.status !== "arrived"}
                 onClick={() => void handleStartWork()}
@@ -676,6 +678,7 @@ export default function JobWorkflowContainer() {
               <AdminButton
                 fullWidth
                 variant="secondary"
+                className="bg-white"
                 isLoading={busyAction === "complete"}
                 disabled={!readyForCompletion}
                 onClick={() => void handleComplete()}
@@ -883,7 +886,7 @@ export default function JobWorkflowContainer() {
 
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
-            title="Estimate creation"
+            title="Estimate"
             description="Add labour, service and parts lines for the customer."
           />
           <div className="mt-5 space-y-4">
@@ -1023,7 +1026,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Job report"
-            description="The field report requires equipment condition, issues, action taken, and at least two photos."
+            description="Fill in equipment condition, issues and action taken, and add at least two photos."
           />
           <div className="mt-5 grid gap-4">
             <input
@@ -1082,8 +1085,8 @@ export default function JobWorkflowContainer() {
 
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
-            title="Photo capture"
-            description="Upload Before, During, After, and IssueEvidence images. Photos taken offline are sent when you are back online."
+            title="Photos"
+            description="Add before, during, after and problem photos. Photos taken offline are sent when you are back online."
           />
           <div className="mt-5 space-y-4">
             <div className="grid gap-3 md:grid-cols-[0.45fr_0.55fr]">
@@ -1097,7 +1100,7 @@ export default function JobWorkflowContainer() {
                 <option value="Before">Before</option>
                 <option value="During">During</option>
                 <option value="After">After</option>
-                <option value="IssueEvidence">IssueEvidence</option>
+                <option value="IssueEvidence">Problem photo</option>
               </select>
               <input
                 className="rounded-2xl border border-border px-4 py-3 text-sm outline-none transition focus:border-brand-gold/40"
@@ -1157,7 +1160,7 @@ export default function JobWorkflowContainer() {
             />
             <div className="flex flex-wrap gap-3">
               <AdminButton variant="secondary" onClick={() => signaturePadRef.current?.clear()}>
-                Clear Canvas
+                Clear
               </AdminButton>
               <AdminButton isLoading={busyAction === "signature"} onClick={() => void handleSaveSignature()}>
                 Save Signature
@@ -1167,7 +1170,7 @@ export default function JobWorkflowContainer() {
               <div className="rounded-[24px] border border-border p-4">
                 <p className="text-sm font-bold text-brand-navy">{job.signature.customerName}</p>
                 <p className="mb-3 text-sm text-brand-muted">
-                  Signed {new Date(job.signature.signedAtUtc).toLocaleString()}
+                  Signed {formatDateTime(job.signature.signedAtUtc)}
                 </p>
                 <img
                   alt={job.signature.customerName}
@@ -1209,7 +1212,7 @@ export default function JobWorkflowContainer() {
                 }
               >
                 <option value="Cash">Cash</option>
-                <option value="Upi">Upi</option>
+                <option value="Upi">UPI</option>
                 <option value="Card">Card</option>
               </select>
             </div>
@@ -1253,7 +1256,7 @@ export default function JobWorkflowContainer() {
       <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
-            title="Billing snapshot"
+            title="Billing"
             description="Estimate, invoice and payment for this job."
           />
           <div className="mt-5 space-y-4">
@@ -1273,7 +1276,7 @@ export default function JobWorkflowContainer() {
                       <span className="text-brand-muted">{payment.paidAmount.toFixed(2)}</span>
                     </div>
                     <p className="mt-1 text-brand-muted">
-                      {payment.referenceNumber || "No reference"} • {new Date(payment.paymentDateUtc).toLocaleString()}
+                      {payment.referenceNumber || "No reference"} • {formatDateTime(payment.paymentDateUtc)}
                     </p>
                   </div>
                 ))}
@@ -1285,7 +1288,7 @@ export default function JobWorkflowContainer() {
 
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
-            title="Execution timeline"
+            title="Job history"
             description="What has happened on this job."
           />
           <div className="mt-5 space-y-4">
@@ -1298,7 +1301,7 @@ export default function JobWorkflowContainer() {
                       <p className="font-bold text-brand-navy">{item.eventTitle}</p>
                       <p className="text-sm text-brand-muted">{item.status}</p>
                     </div>
-                    <span className="text-sm text-brand-muted">{new Date(item.eventDateUtc).toLocaleString()}</span>
+                    <span className="text-sm text-brand-muted">{formatDateTime(item.eventDateUtc)}</span>
                   </div>
                   {item.remarks && <p className="mt-3 text-sm text-brand-navy/75">{item.remarks}</p>}
                 </div>
@@ -1369,7 +1372,7 @@ function CompletionMetric(props: { label: string; value: string }) {
   return (
     <div className="rounded-[24px] bg-white/8 p-4 text-center">
       <p className="text-lg font-bold">{props.value}</p>
-      <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/50">{props.label}</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/75">{props.label}</p>
     </div>
   );
 }

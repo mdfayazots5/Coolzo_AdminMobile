@@ -18,8 +18,9 @@ import {
   Star
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDateTime } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
+import { Pager, usePaged } from "@/features/billing/shared"
 
 export default function JobReportQueue() {
   const navigate = useNavigate();
@@ -45,6 +46,8 @@ export default function JobReportQueue() {
     return [report.srNumber, report.technicianName, report.serviceType]
       .some((value) => value.toLowerCase().includes(searchTerm.toLowerCase()));
   });
+
+  const paged = usePaged<JobReport>(filteredReports, 10);
 
   if (isLoading) return <InlineLoader className="h-screen" />;
 
@@ -73,7 +76,7 @@ export default function JobReportQueue() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {filteredReports.map((report, idx) => (
+        {paged.pageItems.map((report, idx) => (
           <motion.div
             key={report.id}
             initial={{ opacity: 0, y: 20 }}
@@ -89,6 +92,7 @@ export default function JobReportQueue() {
             <p className="text-brand-muted">{reports.length === 0 ? "No job reports submitted yet." : "No reports match this search."}</p>
           </div>
         )}
+        {filteredReports.length > 0 && <Pager {...paged} noun="report" />}
       </div>
     </div>
   )
@@ -102,17 +106,17 @@ function ReportCard({ report, onClick }: { report: JobReport, onClick: () => voi
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-start gap-4">
-          <div className="size-12 rounded-2xl flex items-center justify-center shrink-0 bg-brand-navy/5 text-brand-navy">
+          <div className="hidden size-12 rounded-2xl sm:flex items-center justify-center shrink-0 bg-brand-navy/5 text-brand-navy">
             <ClipboardCheck size={24} />
           </div>
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <h3 className="font-bold text-brand-navy">{report.srNumber}</h3>
+              <h3 className="whitespace-nowrap text-sm font-bold text-brand-navy sm:text-base">{report.srNumber}</h3>
             </div>
-            <div className="flex items-center gap-3 text-xs text-brand-muted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-brand-muted">
               <span className="font-bold text-brand-navy">{report.serviceType}</span>
               <span className="size-1 bg-border rounded-full" />
-              <span>Submitted {new Date(report.submissionTime).toLocaleString()}</span>
+              <span>Submitted {formatDateTime(report.submissionTime)}</span>
             </div>
           </div>
         </div>

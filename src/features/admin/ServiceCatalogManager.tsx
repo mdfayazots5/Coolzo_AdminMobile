@@ -441,7 +441,7 @@ export default function ServiceCatalogManager() {
           }
         >
           <div className="space-y-4">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border border-border bg-brand-surface">
                 {categoryForm.imageUrl ? (
                   <img src={categoryForm.imageUrl} alt="Category" className="h-full w-full object-cover" />
@@ -485,7 +485,7 @@ export default function ServiceCatalogManager() {
               />
             </div>
 
-            <AdminTextField label="Category Name" value={categoryForm.categoryName} onChange={(event) => setCategoryForm({ ...categoryForm, categoryName: event.target.value })} />
+            <AdminTextField required label="Category Name" value={categoryForm.categoryName} onChange={(event) => setCategoryForm({ ...categoryForm, categoryName: event.target.value })} />
             <AdminTextField label="Code" value={categoryForm.categoryCode} onChange={(event) => setCategoryForm({ ...categoryForm, categoryCode: event.target.value })} helperText="Leave blank to auto-generate from the name." />
             <AdminTextField label="Description" value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} />
             <AdminTextField label="Sort Order" type="number" value={categoryForm.sortOrder} onChange={(event) => setCategoryForm({ ...categoryForm, sortOrder: event.target.value })} />
@@ -510,7 +510,7 @@ export default function ServiceCatalogManager() {
           }
         >
           <div className="space-y-4">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border border-border bg-brand-surface">
                 {serviceForm.imageUrl ? (
                   <img src={serviceForm.imageUrl} alt="Service" className="h-full w-full object-cover" />
@@ -554,10 +554,10 @@ export default function ServiceCatalogManager() {
               />
             </div>
 
-            <AdminTextField label="Service Name" value={serviceForm.serviceName} onChange={(event) => setServiceForm({ ...serviceForm, serviceName: event.target.value })} />
+            <AdminTextField required label="Service Name" value={serviceForm.serviceName} onChange={(event) => setServiceForm({ ...serviceForm, serviceName: event.target.value })} />
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Category</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Category <span aria-hidden="true" className="text-status-emergency">*</span></label>
               <select
                 title="Category"
                 value={serviceForm.serviceCategoryId}
@@ -571,7 +571,7 @@ export default function ServiceCatalogManager() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Pricing Model</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Pricing Model <span aria-hidden="true" className="text-status-emergency">*</span></label>
               <select
                 title="Pricing Model"
                 value={serviceForm.pricingModelId}

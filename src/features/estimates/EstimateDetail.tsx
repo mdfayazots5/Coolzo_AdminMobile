@@ -20,7 +20,7 @@ import {
   Send
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
-import { cn } from "@/lib/utils"
+import { cn, formatDate, formatDateTime } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { EmptyState, money } from "@/features/billing/shared"
@@ -64,12 +64,12 @@ export default function EstimateDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="text-2xl font-bold text-brand-navy">{estimate.estimateNumber}</h1>
             <p className="text-sm text-brand-muted">Service request {estimate.srNumber}</p>
           </div>
@@ -96,12 +96,12 @@ export default function EstimateDetail() {
               </div>
               <InfoRow label="Customer" value={estimate.customerName} />
               <InfoRow label="Technician" value={estimate.technicianName || "Not recorded"} />
-              <InfoRow label="Created On" value={new Date(estimate.createdAt).toLocaleDateString()} />
-              {estimate.expiryAt ? <InfoRow label="Expires On" value={new Date(estimate.expiryAt).toLocaleDateString()} /> : null}
+              <InfoRow label="Created On" value={formatDate(estimate.createdAt)} />
+              {estimate.expiryAt ? <InfoRow label="Expires On" value={formatDate(estimate.expiryAt)} /> : null}
               <InfoRow label="Customer Response" value={estimate.status === 'approved' ? 'Approved by customer' : estimate.status === 'rejected' ? 'Rejected by customer' : 'Waiting for customer'} />
               {estimate.requiresCorporateApproval ? <InfoRow label="Approval Chain" value="Corporate Threshold" /> : null}
               {estimate.respondedAt && (
-                <InfoRow label="Responded On" value={new Date(estimate.respondedAt).toLocaleDateString()} />
+                <InfoRow label="Responded On" value={formatDate(estimate.respondedAt)} />
               )}
             </div>
           </AdminCard>
@@ -222,7 +222,7 @@ export default function EstimateDetail() {
                 <TimelineItem
                   key={event.id}
                   title={formatApprovalAction(event.action)}
-                  time={new Date(event.timestamp).toLocaleString()}
+                  time={formatDateTime(event.timestamp)}
                   desc={event.note || `Handled by ${event.actorName}.`}
                   active
                   status={event.action === 'rejected' ? 'rejected' : event.action === 'override_approved' || event.action === 'approved' ? 'approved' : undefined}

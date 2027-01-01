@@ -19,6 +19,7 @@ import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { Payment, paymentRepository } from "@/core/network/payment-repository"
 import { money, paymentMethodLabel } from "@/features/billing/shared"
+import { formatDateTime } from "@/lib/utils"
 
 export default function PaymentDetailScreen() {
   const { id } = useParams()
@@ -89,7 +90,7 @@ export default function PaymentDetailScreen() {
             <InfoRow label="Amount" value={money(payment.amount)} />
             <InfoRow label="Method" value={paymentMethodLabel(payment.method)} />
             <InfoRow label="Status" value={payment.status.replace("_", " ")} />
-            <InfoRow label="Date" value={new Date(payment.date).toLocaleString()} />
+            <InfoRow label="Date" value={formatDateTime(payment.date)} />
             {payment.referenceNumber && <InfoRow label="Reference" value={payment.referenceNumber} />}
           </div>
         </AdminCard>
@@ -100,7 +101,7 @@ export default function PaymentDetailScreen() {
             <InfoRow label="Gateway" value={payment.gatewayName ?? "Not recorded"} />
             <InfoRow label="Gateway Txn" value={payment.gatewayTransactionId || "Not recorded"} />
             <InfoRow label="Verified By" value={payment.verifiedBy ?? "Not recorded"} />
-            <InfoRow label="Verification Date" value={payment.verificationDate ? new Date(payment.verificationDate).toLocaleString() : "Not recorded"} />
+            <InfoRow label="Verification Date" value={payment.verificationDate ? formatDateTime(payment.verificationDate) : "Not recorded"} />
           </div>
         </AdminCard>
 
@@ -109,13 +110,6 @@ export default function PaymentDetailScreen() {
           <div className="mt-6 space-y-3">
             <AdminButton variant="outline" className="w-full" onClick={() => navigate(`/billing/invoices/${payment.invoiceId}`)}>
               Open Invoice
-            </AdminButton>
-            <AdminButton variant="outline" className="w-full" onClick={async () => {
-              const updated = await paymentRepository.refundPayment(payment.id)
-              setPayment(updated)
-              toast.success("Refund processed")
-            }}>
-              Process Refund
             </AdminButton>
             <AdminButton variant="outline" className="w-full" onClick={() => navigate("/finance/receipts")}>
               <FileText size={16} className="mr-2" /> Receipt Management

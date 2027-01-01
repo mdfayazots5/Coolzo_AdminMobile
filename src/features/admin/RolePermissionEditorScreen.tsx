@@ -10,7 +10,8 @@ import { FullPageLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { PermissionMatrixWidget } from "@/components/shared/PermissionMatrixWidget"
-import { ArrowLeft, Shield, Info, Lock } from "lucide-react"
+import { Shield, Info, Lock } from "lucide-react"
+import { BackLink } from "./BackLink"
 import { toast } from "sonner"
 import { PermissionSet } from "@/core/auth/rbac-engine"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -107,7 +108,7 @@ export default function RolePermissionEditorScreen() {
         navigate("/settings/roles")
       }
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to save role configuration"))
+      toast.error(getApiErrorMessage(error, "Could not save the role"))
     } finally {
       setIsSaving(false)
     }
@@ -117,7 +118,7 @@ export default function RolePermissionEditorScreen() {
     return <UnauthorizedScreen />
   }
 
-  if (isLoading) return <FullPageLoader label={isCreateMode ? "Preparing role builder..." : "Loading role configuration..."} />
+  if (isLoading) return <FullPageLoader label="Loading role..." />
 
   const isRoleReadOnly = role?.name === "Super Admin" || role?.name === "Super Administrator"
   const lockFields = Boolean(role?.isSystem && !isCreateMode)
@@ -125,13 +126,7 @@ export default function RolePermissionEditorScreen() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate("/settings/roles")}
-          className="flex items-center gap-2 text-brand-muted hover:text-brand-navy transition-colors group"
-        >
-          <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-          <span className="text-xs font-bold uppercase tracking-wider">Back to Roles</span>
-        </button>
+        <BackLink label="Roles" onClick={() => navigate("/settings/roles")} />
       </div>
 
       <div className="flex items-center gap-4 mb-8">
@@ -159,7 +154,8 @@ export default function RolePermissionEditorScreen() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <AdminTextField
             label="Role Name"
-            placeholder="Operations QA"
+            placeholder="e.g. Operations QA"
+            required={!lockFields}
             value={name}
             onChange={(event) => {
               setName(event.target.value)

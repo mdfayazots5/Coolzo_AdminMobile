@@ -6,7 +6,8 @@
 import { useRBAC } from "@/core/auth/RBACProvider"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, Building2, Edit2, MapPin, Search, Users, Wrench, Map as MapIcon } from "lucide-react"
+import { BackLink } from "./BackLink"
+import { Building2, Edit2, MapPin, Search, Users, Wrench, Map as MapIcon } from "lucide-react"
 import { toast } from "sonner"
 import { branchRepository, Branch } from "@/core/network/branch-repository"
 import { userRepository, User } from "@/core/network/user-repository"
@@ -49,7 +50,7 @@ export default function BranchDetailScreen() {
         setBranch(branchData)
         setStaff(allUsers.filter((user) => user.branchId === branchData.id))
       } catch (error) {
-        toast.error(getApiErrorMessage(error, "Unable to load branch operational data"))
+        toast.error(getApiErrorMessage(error, "Unable to load this branch"))
       } finally {
         setIsLoading(false)
       }
@@ -71,7 +72,7 @@ export default function BranchDetailScreen() {
   }, [searchQuery, staff])
 
   if (isLoading) {
-    return <FullPageLoader label="Fetching branch operational data..." />
+    return <FullPageLoader label="Loading branch..." />
   }
 
   if (!branch) {
@@ -81,13 +82,7 @@ export default function BranchDetailScreen() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate("/settings/branches")}
-          className="group flex items-center gap-2 text-brand-muted transition-colors hover:text-brand-navy"
-        >
-          <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" />
-          <span className="text-xs font-bold uppercase tracking-wider">All Branches</span>
-        </button>
+        <BackLink label="Branches" onClick={() => navigate("/settings/branches")} />
         {allows("user.update") && (
           <AdminButton
             variant="secondary"
@@ -95,7 +90,7 @@ export default function BranchDetailScreen() {
             onClick={() => navigate(`/settings/branches/${branch.id}/edit`)}
             iconLeft={<Edit2 size={16} />}
           >
-            Edit Configuration
+            Edit Branch
           </AdminButton>
         )}
       </div>
@@ -127,7 +122,7 @@ export default function BranchDetailScreen() {
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-brand-navy/10 bg-brand-navy/5 px-4 py-2">
                   <Wrench size={16} className="text-brand-gold" />
-                  <span className="text-sm font-bold text-brand-navy">{branch.srCount} Active SRs</span>
+                  <span className="text-sm font-bold text-brand-navy">{branch.srCount} Open requests</span>
                 </div>
               </div>
             </div>
