@@ -161,6 +161,10 @@
 .bg-brand-navy .text-brand-muted {
   color: rgb(255 255 255 / 0.8);
 }
+/* A white card on a navy page keeps the normal grey. */
+.bg-brand-navy [class*="bg-brand-surface"] .text-brand-muted {
+  color: var(--color-brand-muted);
+}
 
 /* Map layers stay inside the map, under the fixed bottom bar. */
 .leaflet-container {
