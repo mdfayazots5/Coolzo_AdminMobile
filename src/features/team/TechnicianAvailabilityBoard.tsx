@@ -7,7 +7,6 @@ import * as React from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import {
   Clock,
-  Filter,
   MapPin,
   Phone,
   RefreshCw,
@@ -24,6 +23,7 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminDropdown, AdminBottomSheet } from "@/components/shared/Pickers"
+import { ratingLabel, slaScore } from "./labels"
 import { bookingLookupRepository, BookingZoneLookup } from "@/core/network/booking-lookup-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import {
@@ -72,6 +72,7 @@ export default function TechnicianAvailabilityBoard() {
   })
   const [isSavingHelper, setIsSavingHelper] = React.useState(false)
   const [refreshKey, setRefreshKey] = React.useState(0)
+  const [visibleCount, setVisibleCount] = React.useState(20)
   const deferredHelperSearch = React.useDeferredValue(helperSearch)
 
   React.useEffect(() => {
@@ -80,14 +81,12 @@ export default function TechnicianAvailabilityBoard() {
       setErrorMessage("")
 
       try {
-        const [technicianData, helperData, zoneData] = await Promise.all([
+        const [technicianData, zoneData] = await Promise.all([
           technicianRepository.getAvailabilityBoard(serviceRequestId),
-          technicianRepository.getHelpers(deferredHelperSearch.trim() || undefined),
           bookingLookupRepository.getZones(),
         ])
 
         setTechnicians(technicianData)
-        setHelpers(helperData)
         setZones(zoneData)
       } catch (error) {
         setErrorMessage(getApiErrorMessage(error, "Unable to load technician availability"))
@@ -97,7 +96,15 @@ export default function TechnicianAvailabilityBoard() {
     }
 
     void loadBoard()
-  }, [deferredHelperSearch, refreshKey, serviceRequestId])
+  }, [refreshKey, serviceRequestId])
+
+  // Loaded on its own so that typing a helper search does not reload the board.
+  React.useEffect(() => {
+    technicianRepository
+      .getHelpers(deferredHelperSearch.trim() || undefined)
+      .then(setHelpers)
+      .catch((error) => toast.error(getApiErrorMessage(error, "Unable to load helpers")))
+  }, [deferredHelperSearch, refreshKey])
 
   const activeZone = zones.find((zone) => zone.id === zoneFilter)
   const filteredTechnicians = zoneFilter === "all"
@@ -168,23 +175,15 @@ export default function TechnicianAvailabilityBoard() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Availability Board</h1>
           <p className="text-sm text-brand-muted">
-            Live technician dispatch posture, zone coverage, and helper assignment visibility.
+            See who is free, where they work and who is paired with a helper.
           </p>
           {serviceRequestId && (
             <p className="mt-2 text-xs font-bold uppercase tracking-widest text-brand-gold">
-              Dispatch context loaded for Service Request #{serviceRequestId}
+              Showing technicians for service request #{serviceRequestId}
             </p>
           )}
         </div>
         <div className="flex items-center gap-3">
-          <div className="rounded-xl border border-brand-navy/10 bg-brand-navy/5 px-3 py-2">
-            <div className="flex items-center gap-2">
-              <Filter size={16} className="text-brand-muted" />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-navy">
-                {filteredTechnicians.length} technicians in view
-              </span>
-            </div>
-          </div>
           <AdminButton variant="outline" size="sm" onClick={() => setRefreshKey((current) => current + 1)}>
             <RefreshCw size={16} className="mr-2" />
             Refresh Board
@@ -192,29 +191,20 @@ export default function TechnicianAvailabilityBoard() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-[1fr,1fr] xl:grid-cols-[1fr,1fr,1fr]">
-        <AdminDropdown
-          label="Zone Filter"
-          options={zoneOptions}
-          value={zoneFilter}
-          onChange={setZoneFilter}
-        />
-        <AdminTextField
-          label="Search Helpers"
-          value={helperSearch}
-          onChange={(event) => setHelperSearch(event.target.value)}
-          placeholder="Search by helper name, code, or mobile..."
-          prefixIcon={<Search size={18} />}
-        />
-        <AdminCard className="flex items-center gap-4 p-4">
-          <div className="rounded-xl bg-brand-navy p-3 text-brand-gold">
-            <Users size={20} />
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Active Helpers</p>
-            <p className="text-xl font-bold text-brand-navy">{helpers.filter((helper) => helper.activeFlag).length}</p>
-          </div>
-        </AdminCard>
+      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+        <div className="md:w-72">
+          <AdminDropdown
+            label="Zone Filter"
+            options={zoneOptions}
+            value={zoneFilter}
+            onChange={setZoneFilter}
+          />
+        </div>
+        <p className={isLoading || errorMessage ? "invisible" : "text-sm text-brand-muted"}>
+          <span className="font-bold text-brand-navy">{filteredTechnicians.length}</span> technicians
+          {" · "}
+          <span className="font-bold text-brand-navy">{helpers.filter((helper) => helper.activeFlag).length}</span> active helpers
+        </p>
       </div>
 
       {isLoading ? (
@@ -231,10 +221,16 @@ export default function TechnicianAvailabilityBoard() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {filteredTechnicians.map((technician) => (
-              <AdminCard key={technician.id} className="border-l-4 border-l-brand-gold p-4">
-                <div className="mb-3 flex items-center justify-between">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4 xl:grid-cols-4">
+            {filteredTechnicians.slice(0, visibleCount).map((technician) => (
+              <AdminCard
+                key={technician.id}
+                className="cursor-pointer border-l-4 border-l-brand-gold p-3 md:cursor-auto md:p-4"
+                onClick={() => {
+                  if (window.innerWidth < 768) navigate(`/team/${technician.id}`)
+                }}
+              >
+                <div className="mb-2 flex items-center justify-between gap-2 md:mb-3">
                   <div className="flex items-center gap-2">
                     <div className="flex size-9 items-center justify-center overflow-hidden rounded-lg border border-brand-navy/10 bg-brand-navy/5 text-brand-navy">
                       {technician.photo ? (
@@ -253,15 +249,15 @@ export default function TechnicianAvailabilityBoard() {
                   </StatusBadge>
                 </div>
 
-                <div className="space-y-2 text-[11px]">
-                  <div className="flex items-center justify-between">
+                <div className="space-y-1 text-[11px] md:space-y-2">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="flex items-center gap-1 text-brand-muted">
                       <MapPin size={12} />
                       Coverage
                     </span>
                     <span className="font-bold text-brand-navy">{technician.zones.join(", ")}</span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="hidden items-center justify-between md:flex">
                     <span className="flex items-center gap-1 text-brand-muted">
                       <Clock size={12} />
                       Next Free
@@ -274,7 +270,10 @@ export default function TechnicianAvailabilityBoard() {
                       SLA / Rating
                     </span>
                     <span className="font-bold text-brand-navy">
-                      {technician.performance.slaCompliance}% • {technician.rating.toFixed(1)}
+                      <span className={slaScore(technician.performance.slaCompliance, technician.rating).tone}>
+                        {slaScore(technician.performance.slaCompliance, technician.rating).text}
+                      </span>
+                      {" • "}{ratingLabel(technician.rating)}
                     </span>
                   </div>
                 </div>
@@ -289,7 +288,7 @@ export default function TechnicianAvailabilityBoard() {
                 <AdminButton
                   variant={technician.status === "available" ? "primary" : "secondary"}
                   size="sm"
-                  className="mt-4 w-full text-[10px] font-bold uppercase tracking-widest"
+                  className="mt-4 hidden w-full text-[10px] font-bold uppercase tracking-widest md:inline-flex"
                   onClick={() => navigate(`/team/${technician.id}`)}
                 >
                   View Profile
@@ -297,14 +296,30 @@ export default function TechnicianAvailabilityBoard() {
               </AdminCard>
             ))}
           </div>
+          {filteredTechnicians.length > visibleCount && (
+            <div className="flex justify-center">
+              <AdminButton variant="outline" onClick={() => setVisibleCount((current) => current + 20)}>
+                Show more ({filteredTechnicians.length - visibleCount} left)
+              </AdminButton>
+            </div>
+          )}
 
           <div className="pt-4">
             <SectionHeader title="Field Assistants / Helpers" icon={<Users size={18} />} className="mb-4 border-t-0 pt-0" />
+            <div className="mb-4 md:max-w-sm">
+              <AdminTextField
+                label="Search Helpers"
+                value={helperSearch}
+                onChange={(event) => setHelperSearch(event.target.value)}
+                placeholder="Search by helper name, code, or mobile..."
+                prefixIcon={<Search size={18} />}
+              />
+            </div>
             {helpers.length === 0 ? (
               <AdminCard className="p-8 text-center">
                 <h3 className="text-lg font-bold text-brand-navy">No helpers match the current search</h3>
                 <p className="mt-2 text-sm text-brand-muted">
-                  Adjust the helper search to review paired field assistants and update their profiles.
+                  Try another name, code or mobile number.
                 </p>
               </AdminCard>
             ) : (

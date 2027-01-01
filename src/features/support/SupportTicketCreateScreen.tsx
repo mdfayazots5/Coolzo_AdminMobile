@@ -11,6 +11,8 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { SupportLookupItem, supportRepository } from "@/core/network/support-repository"
+import { Customer } from "@/core/network/customer-repository"
+import { CustomerPicker, useCustomerServiceRequests } from "@/features/billing/CustomerPicker"
 
 export default function SupportTicketCreateScreen() {
   const navigate = useNavigate()
@@ -18,8 +20,8 @@ export default function SupportTicketCreateScreen() {
   const [priorities, setPriorities] = React.useState<SupportLookupItem[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
-  const [customerId, setCustomerId] = React.useState("")
-  const [customerName, setCustomerName] = React.useState("")
+  const [customer, setCustomer] = React.useState<Customer | null>(null)
+  const serviceRequests = useCustomerServiceRequests(customer?.id)
   const [linkedSrId, setLinkedSrId] = React.useState("")
   const [subject, setSubject] = React.useState("")
   const [description, setDescription] = React.useState("")
@@ -47,7 +49,7 @@ export default function SupportTicketCreateScreen() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!customerId.trim() || !customerName.trim() || !subject.trim() || !description.trim() || !categoryId || !priorityId) {
+    if (!customer ||!subject.trim() || !description.trim() || !categoryId || !priorityId) {
       toast.error("Customer, subject, category, priority, and description are required")
       return
     }
@@ -55,8 +57,8 @@ export default function SupportTicketCreateScreen() {
     setIsSaving(true)
     try {
       const ticket = await supportRepository.createTicket({
-        customerId,
-        customerName,
+        customerId: customer.id,
+        customerName: customer.name,
         subject,
         categoryId,
         priorityId,
@@ -84,17 +86,39 @@ export default function SupportTicketCreateScreen() {
         </button>
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Create Support Ticket</h1>
-          <p className="text-sm text-brand-muted">Register a support complaint with customer and SR context</p>
+          <p className="text-sm text-brand-muted">Record a customer complaint</p>
         </div>
       </div>
 
       <AdminCard className="p-8">
         <SectionHeader title="Ticket Details" icon={<MessageSquare size={18} />} />
         <form className="mt-6 space-y-6" onSubmit={handleSubmit}>
+          <CustomerPicker
+            selected={customer}
+            onSelect={(next) => {
+              setCustomer(next)
+              setLinkedSrId("")
+            }}
+          />
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Customer ID" value={customerId} onChange={setCustomerId} placeholder="Enter customer ID" />
-            <Field label="Customer Name" value={customerName} onChange={setCustomerName} placeholder="Enter customer name" />
-            <Field label="Linked SR ID" value={linkedSrId} onChange={setLinkedSrId} placeholder="Optional service request" />
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Service request (optional)</label>
+              <select
+                aria-label="Service request"
+                value={linkedSrId}
+                disabled={!customer}
+                onChange={(event) => setLinkedSrId(event.target.value)}
+                className="flex h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 py-2 text-sm outline-none focus-visible:border-brand-navy focus-visible:ring-1 focus-visible:ring-brand-navy disabled:opacity-60"
+              >
+                <option value="">{customer ? "Not linked" : "Choose a customer first"}</option>
+                {serviceRequests.map((request) => (
+                  <option key={request.id} value={request.id}>
+                    {request.number} - {request.title}
+                  </option>
+                ))}
+              </select>
+            </div>
             <SelectField label="Category" value={categoryId ?? ""} options={categories} onChange={(value) => setCategoryId(Number(value))} />
             <SelectField label="Priority" value={priorityId ?? ""} options={priorities} onChange={(value) => setPriorityId(Number(value))} />
           </div>

@@ -68,7 +68,7 @@ export default function PartsRequestQueue() {
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
           <input 
             type="text" 
-            placeholder="Search by Technician or SR #..."
+            placeholder="Search by technician or service request..."
             className="w-full pl-12 pr-4 py-3 bg-white border border-border rounded-2xl text-sm focus:ring-2 focus:ring-brand-gold outline-none transition-all"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
@@ -130,6 +130,16 @@ function FilterButton({ active, onClick, label }: any) {
   )
 }
 
+function waitingFor(since: Date) {
+  const minutes = Math.max(Math.floor((Date.now() - since.getTime()) / 60000), 1)
+  const [value, unit] =
+    minutes < 60 ? [minutes, "minute"]
+    : minutes < 1440 ? [Math.floor(minutes / 60), "hour"]
+    : minutes < 43200 ? [Math.floor(minutes / 1440), "day"]
+    : [Math.floor(minutes / 43200), "month"]
+  return `${value} ${unit}${value === 1 ? "" : "s"}`
+}
+
 function RequestCard({ request, onClick }: { request: PartsRequest, onClick: () => void }) {
   const statusConfig = {
     pending: { icon: <Clock size={14} />, class: "bg-status-pending/10 text-status-pending", label: "Pending Approval" },
@@ -139,7 +149,7 @@ function RequestCard({ request, onClick }: { request: PartsRequest, onClick: () 
   };
 
   const config = statusConfig[request.status];
-  const timeElapsed = Math.floor((new Date().getTime() - new Date(request.submittedAt).getTime()) / (1000 * 60));
+  const submitted = new Date(request.submittedAt);
 
   return (
     <AdminCard 
@@ -153,7 +163,7 @@ function RequestCard({ request, onClick }: { request: PartsRequest, onClick: () 
           </div>
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <h3 className="font-bold text-brand-navy">SR: {request.srNumber}</h3>
+              <h3 className="font-bold text-brand-navy">{request.srNumber}</h3>
               {request.urgency === 'emergency' && (
                 <span className="px-2 py-0.5 bg-status-emergency text-white rounded-full text-[8px] font-bold uppercase animate-pulse">Emergency</span>
               )}
@@ -164,27 +174,19 @@ function RequestCard({ request, onClick }: { request: PartsRequest, onClick: () 
             <div className="flex items-center gap-3 text-xs text-brand-muted">
               <span className="font-bold text-brand-navy">{request.technicianName}</span>
               <span className="size-1 bg-border rounded-full" />
-              <span>{request.items.length} items requested</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 max-w-xs">
-          <div className="flex items-center gap-3">
-            <div className="size-8 bg-brand-navy/5 rounded-full flex items-center justify-center text-brand-navy">
-              <Clock size={14} />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Time Elapsed</p>
-              <p className="text-xs font-bold text-brand-navy">{timeElapsed} minutes ago</p>
+              <span>{request.items.length} {request.items.length === 1 ? "item" : "items"} requested</span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between lg:justify-end gap-8">
-          <div className="text-right">
-            <p className="text-sm font-bold text-brand-navy">{new Date(request.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-            <p className="text-[10px] text-brand-muted font-bold uppercase tracking-widest">{new Date(request.submittedAt).toLocaleDateString()}</p>
+          <div className="lg:text-right whitespace-nowrap">
+            <p className="text-sm font-bold text-brand-navy">
+              {request.status === "pending" ? `Waiting ${waitingFor(submitted)}` : submitted.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+            </p>
+            <p className="text-xs text-brand-muted">
+              Requested {submitted.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}, {submitted.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+            </p>
           </div>
           <ChevronRight size={20} className="text-brand-gold group-hover:translate-x-1 transition-transform" />
         </div>

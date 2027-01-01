@@ -18,6 +18,7 @@ import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { Payment, paymentRepository } from "@/core/network/payment-repository"
+import { money, paymentMethodLabel } from "@/features/billing/shared"
 
 export default function PaymentDetailScreen() {
   const { id } = useParams()
@@ -61,8 +62,8 @@ export default function PaymentDetailScreen() {
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-brand-navy">{payment.paymentId}</h1>
-            <p className="text-sm text-brand-muted">{payment.invoiceNumber} • {payment.customerName}</p>
+            <h1 className="text-2xl font-bold text-brand-navy">Payment for {payment.invoiceNumber}</h1>
+            <p className="text-sm text-brand-muted">{payment.customerName}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -73,9 +74,9 @@ export default function PaymentDetailScreen() {
             <AdminButton icon={<ShieldCheck size={18} />} onClick={async () => {
               const updated = await paymentRepository.verifyCodCollection(payment.id, "billing-admin")
               setPayment(updated)
-              toast.success("COD collection verified")
+              toast.success("Cash collection checked")
             }}>
-              Verify COD
+              Check cash
             </AdminButton>
           )}
         </div>
@@ -85,8 +86,8 @@ export default function PaymentDetailScreen() {
         <AdminCard className="p-6">
           <SectionHeader title="Payment Summary" icon={<CreditCard size={18} />} />
           <div className="mt-6 space-y-4">
-            <InfoRow label="Amount" value={`₹${payment.amount.toLocaleString()}`} />
-            <InfoRow label="Method" value={payment.method.replace("_", " ")} />
+            <InfoRow label="Amount" value={money(payment.amount)} />
+            <InfoRow label="Method" value={paymentMethodLabel(payment.method)} />
             <InfoRow label="Status" value={payment.status.replace("_", " ")} />
             <InfoRow label="Date" value={new Date(payment.date).toLocaleString()} />
             {payment.referenceNumber && <InfoRow label="Reference" value={payment.referenceNumber} />}
@@ -96,10 +97,10 @@ export default function PaymentDetailScreen() {
         <AdminCard className="p-6">
           <SectionHeader title="Gateway & Verification" icon={<ShieldCheck size={18} />} />
           <div className="mt-6 space-y-4">
-            <InfoRow label="Gateway" value={payment.gatewayName ?? "N/A"} />
-            <InfoRow label="Gateway Txn" value={payment.gatewayTransactionId ?? "N/A"} />
-            <InfoRow label="Verified By" value={payment.verifiedBy ?? "Pending"} />
-            <InfoRow label="Verification Date" value={payment.verificationDate ? new Date(payment.verificationDate).toLocaleString() : "Pending"} />
+            <InfoRow label="Gateway" value={payment.gatewayName ?? "Not recorded"} />
+            <InfoRow label="Gateway Txn" value={payment.gatewayTransactionId || "Not recorded"} />
+            <InfoRow label="Verified By" value={payment.verifiedBy ?? "Not recorded"} />
+            <InfoRow label="Verification Date" value={payment.verificationDate ? new Date(payment.verificationDate).toLocaleString() : "Not recorded"} />
           </div>
         </AdminCard>
 

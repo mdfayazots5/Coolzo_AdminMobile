@@ -31,6 +31,7 @@ import {
 } from "@/core/network/invoice-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { cn } from "@/lib/utils"
+import { money } from "@/features/billing/shared"
 
 export default function InvoiceListScreen() {
   const navigate = useNavigate()
@@ -189,14 +190,14 @@ export default function InvoiceListScreen() {
           <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Outstanding Collection Watch</p>
           <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-4xl font-bold">₹{dashboard.totalOutstanding.toLocaleString()}</p>
+              <p className="text-4xl font-bold">{money(dashboard.totalOutstanding)}</p>
               <p className="mt-2 text-sm text-white/70">Total outstanding across current AR buckets</p>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {dashboard.aging.map((bucket) => (
                 <div key={bucket.label} className="rounded-3xl bg-white/10 p-4">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-white/70">{bucket.label}</p>
-                  <p className="mt-2 text-lg font-bold">₹{bucket.amount.toLocaleString()}</p>
+                  <p className="mt-2 text-lg font-bold">{money(bucket.amount)}</p>
                   <p className="text-[10px] uppercase tracking-widest text-white/60">{bucket.count} invoices</p>
                 </div>
               ))}
@@ -212,7 +213,7 @@ export default function InvoiceListScreen() {
                 <p className="text-sm font-bold text-brand-navy">{invoice.customerName}</p>
                 <p className="text-[10px] uppercase tracking-widest text-brand-muted">{invoice.invoiceNumber}</p>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-sm font-bold text-status-emergency">₹{invoice.balanceDue.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-status-emergency">{money(invoice.balanceDue)}</span>
                   <button
                     onClick={async () => {
                       await invoiceRepository.sendPaymentReminder(invoice.id)
@@ -296,8 +297,8 @@ export default function InvoiceListScreen() {
                       </div>
                     </td>
                     <td className="p-6">
-                      <p className="text-sm font-bold text-brand-navy">₹{invoice.netPayable.toLocaleString()}</p>
-                      <p className="text-[10px] uppercase tracking-widest text-brand-muted">Balance ₹{invoice.balanceDue.toLocaleString()}</p>
+                      <p className="text-sm font-bold text-brand-navy">{money(invoice.netPayable)}</p>
+                      <p className="text-[10px] uppercase tracking-widest text-brand-muted">Balance {money(invoice.balanceDue)}</p>
                     </td>
                     <td className="p-6">
                       <StatusBadge status={invoice.status} />
@@ -346,7 +347,7 @@ export default function InvoiceListScreen() {
                 <p className="text-sm font-bold text-brand-navy">{customer.customerName}</p>
                 <p className="text-[10px] uppercase tracking-widest text-brand-muted">{customer.customerType}</p>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-sm font-bold text-status-emergency">₹{customer.outstandingAmount.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-status-emergency">{money(customer.outstandingAmount)}</span>
                   <span className="text-[10px] uppercase tracking-widest text-brand-muted">{customer.overdueInvoices} overdue</span>
                 </div>
               </div>

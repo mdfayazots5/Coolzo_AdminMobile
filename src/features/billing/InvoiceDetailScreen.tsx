@@ -35,6 +35,8 @@ import {
   invoiceRepository,
 } from "@/core/network/invoice-repository"
 import { cn } from "@/lib/utils"
+import { actorName, EmptyState, money, paymentMethodLabel } from "@/features/billing/shared"
+import { estimateRepository } from "@/core/network/estimate-repository"
 
 type ModalState = "payment" | "discount" | "credit-note" | "edit" | null
 
@@ -60,6 +62,8 @@ export default function InvoiceDetailScreen() {
   const [changeReason, setChangeReason] = React.useState("")
   const [editableItems, setEditableItems] = React.useState<Invoice["items"]>([])
   const [isDownloading, setIsDownloading] = React.useState(false)
+  const [showAllHistory, setShowAllHistory] = React.useState(false)
+  const [serviceRequest, setServiceRequest] = React.useState<{ id: string; number: string } | null>(null)
 
   const loadInvoice = React.useCallback(async () => {
     if (!id) {
@@ -86,6 +90,22 @@ export default function InvoiceDetailScreen() {
   React.useEffect(() => {
     void loadInvoice()
   }, [loadInvoice])
+
+  // The invoice carries its estimate; the service request number is read from that estimate.
+  const estimateId = invoice?.srId
+  React.useEffect(() => {
+    setServiceRequest(null)
+    if (!estimateId) {
+      return
+    }
+
+    void estimateRepository
+      .getEstimateById(estimateId)
+      .then((estimate) => estimate?.srNumber && setServiceRequest({ id: estimate.srId, number: estimate.srNumber }))
+      .catch(() => {
+        // Without access to the estimate only its number is shown.
+      })
+  }, [estimateId])
 
   const handleSendInvoice = async () => {
     if (!invoice) {
@@ -224,6 +244,14 @@ export default function InvoiceDetailScreen() {
     return <div className="p-8 text-center">Invoice not found</div>
   }
 
+  const isClosed = invoice.status === "paid" || invoice.status === "bad_debt" || invoice.status === "cancelled"
+  const closedReason = invoice.status === "paid" ? "paid" : invoice.status === "cancelled" ? "cancelled" : "written off as bad debt"
+  // The server can record the same step twice; show it once.
+  const history = invoice.versionHistory
+    .filter((entry, index, all) => all.findIndex((other) => other.changeReason === entry.changeReason && other.summary === entry.summary && other.changedAt.slice(0, 16) === entry.changedAt.slice(0, 16)) === index)
+    .sort((left, right) => right.changedAt.localeCompare(left.changedAt))
+  const shownHistory = showAllHistory ? history : history.slice(0, 3)
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -233,11 +261,28 @@ export default function InvoiceDetailScreen() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">{invoice.invoiceNumber}</h1>
-            <p className="text-sm text-brand-muted">Service request {invoice.srNumber}</p>
+            <p className="text-sm text-brand-muted">
+              {invoice.srId ? (
+                <button className="underline" onClick={() => navigate(`/estimates/${invoice.srId}`)}>
+                  Estimate {invoice.srNumber}
+                </button>
+              ) : (
+                invoice.srNumber
+              )}
+              {serviceRequest && (
+                <>
+                  {" • "}
+                  <button className="underline" onClick={() => navigate(`/service-requests/${serviceRequest.id}`)}>
+                    Service request {serviceRequest.number}
+                  </button>
+                </>
+              )}
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
+            aria-label="Download PDF"
             onClick={() => void handleDownloadPdf()}
             disabled={isDownloading}
             className="rounded-2xl border border-border bg-white p-3 text-brand-navy transition-all hover:border-brand-gold disabled:cursor-not-allowed disabled:opacity-60"
@@ -247,10 +292,12 @@ export default function InvoiceDetailScreen() {
           <AdminButton variant="outline" icon={<Send size={18} />} onClick={handleSendInvoice}>
             Send
           </AdminButton>
-          <AdminButton variant="outline" icon={<Pencil size={18} />} onClick={() => setActiveModal("edit")}>
-            Edit
-          </AdminButton>
-          {invoice.status !== "paid" && invoice.status !== "bad_debt" && (
+          {!isClosed && (
+            <AdminButton variant="outline" icon={<Pencil size={18} />} onClick={() => setActiveModal("edit")}>
+              Edit
+            </AdminButton>
+          )}
+          {!isClosed && (
             <AdminButton icon={<Plus size={18} />} onClick={() => setActiveModal("payment")}>
               Mark as Paid
             </AdminButton>
@@ -258,7 +305,7 @@ export default function InvoiceDetailScreen() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6">
           <AdminCard className="p-6">
             <SectionHeader title="Payment Status" icon={<CreditCard size={18} />} />
@@ -271,7 +318,7 @@ export default function InvoiceDetailScreen() {
                     ? "bg-status-emergency/10 text-status-emergency"
                     : "bg-brand-navy/5 text-brand-navy",
               )}>
-                <span className="text-2xl font-bold">₹{invoice.balanceDue.toLocaleString()}</span>
+                <span className="text-2xl font-bold">{money(invoice.balanceDue)}</span>
                 <span className="text-[10px] font-bold uppercase tracking-widest">Balance</span>
               </div>
               <div className="mt-4">
@@ -279,9 +326,9 @@ export default function InvoiceDetailScreen() {
               </div>
             </div>
             <div className="mt-6 space-y-4 border-t border-border pt-6">
-              <InfoRow label="Net Payable" value={`₹${invoice.netPayable.toLocaleString()}`} />
-              <InfoRow label="Amount Paid" value={`₹${invoice.amountPaid.toLocaleString()}`} />
-              <InfoRow label="Balance" value={`₹${invoice.balanceDue.toLocaleString()}`} />
+              <InfoRow label="Net Payable" value={money(invoice.netPayable)} />
+              <InfoRow label="Amount Paid" value={money(invoice.amountPaid)} />
+              <InfoRow label="Balance" value={money(invoice.balanceDue)} />
               <InfoRow label="Due Date" value={new Date(invoice.dueDate).toLocaleDateString()} />
             </div>
           </AdminCard>
@@ -302,9 +349,10 @@ export default function InvoiceDetailScreen() {
           <AdminCard className="p-6">
             <SectionHeader title="Billing Actions" icon={<AlertCircle size={18} />} />
             <div className="mt-4 space-y-3">
-              <ActionButton label="Apply Discount" onClick={() => setActiveModal("discount")} />
+              {!isClosed && <ActionButton label="Apply Discount" onClick={() => setActiveModal("discount")} />}
               <ActionButton label="Issue Credit Note" onClick={() => setActiveModal("credit-note")} />
-              <ActionButton label="Mark as Bad Debt" onClick={handleMarkBadDebt} tone="danger" />
+              {!isClosed && <ActionButton label="Mark as Bad Debt" onClick={handleMarkBadDebt} tone="danger" />}
+              {isClosed && <p className="text-xs text-brand-muted">This invoice is {closedReason}, so it cannot be edited, discounted or written off.</p>}
             </div>
           </AdminCard>
 
@@ -314,7 +362,20 @@ export default function InvoiceDetailScreen() {
         <div className="min-w-0 space-y-6 xl:col-span-2">
           <AdminCard className="p-8">
             <SectionHeader title="Line Items" icon={<FileText size={18} />} />
-            <div className="mt-6 overflow-x-auto">
+            <ul className="mt-4 divide-y divide-border sm:hidden">
+              {invoice.items.map((item) => (
+                <li key={item.id} className="py-3">
+                  <p className="text-sm font-bold text-brand-navy">{item.description}</p>
+                  <div className="mt-1 flex items-center justify-between gap-3 text-sm">
+                    <span className="text-brand-muted">
+                      {item.quantity} x {money(item.unitPrice)}
+                    </span>
+                    <span className="font-bold text-brand-navy">{money(item.total)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 hidden overflow-x-auto sm:block">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border text-left">
@@ -331,8 +392,8 @@ export default function InvoiceDetailScreen() {
                       <td className="py-4 text-sm font-bold text-brand-navy">{item.description}</td>
                       <td className="py-4 text-xs uppercase tracking-widest text-brand-muted">{item.type.replace("_", " ")}</td>
                       <td className="py-4 text-right text-sm text-brand-navy">{item.quantity}</td>
-                      <td className="py-4 text-right text-sm text-brand-muted">₹{item.unitPrice.toLocaleString()}</td>
-                      <td className="py-4 text-right text-sm font-bold text-brand-navy">₹{item.total.toLocaleString()}</td>
+                      <td className="py-4 text-right text-sm text-brand-muted">{money(item.unitPrice)}</td>
+                      <td className="py-4 text-right text-sm font-bold text-brand-navy">{money(item.total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -340,19 +401,19 @@ export default function InvoiceDetailScreen() {
             </div>
             <div className="mt-8 flex justify-end">
               <div className="w-full max-w-xs space-y-3">
-                <InfoRow label="Subtotal" value={`₹${invoice.subtotal.toLocaleString()}`} />
-                <InfoRow label="Discount" value={`-₹${invoice.discountTotal.toLocaleString()}`} danger />
-                <InfoRow label="Tax" value={`₹${invoice.taxTotal.toLocaleString()}`} />
+                <InfoRow label="Subtotal" value={money(invoice.subtotal)} />
+                <InfoRow label="Discount" value={money(-invoice.discountTotal)} danger />
+                <InfoRow label="Tax" value={money(invoice.taxTotal)} />
                 <div className="h-px bg-border" />
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-brand-navy">Net Payable</span>
-                  <span className="text-2xl font-bold text-brand-navy">₹{invoice.netPayable.toLocaleString()}</span>
+                  <span className="text-2xl font-bold text-brand-navy">{money(invoice.netPayable)}</span>
                 </div>
               </div>
             </div>
           </AdminCard>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <AdminCard className="p-8">
               <SectionHeader title="Payments" icon={<Clock3 size={18} />} />
               <div className="mt-6 space-y-4">
@@ -361,9 +422,9 @@ export default function InvoiceDetailScreen() {
                 )}
                 {invoice.paymentHistory.map((payment) => (
                   <div key={payment.id} className="rounded-2xl bg-brand-navy/5 p-4">
-                    <p className="text-sm font-bold text-brand-navy">₹{payment.amount.toLocaleString()}</p>
+                    <p className="text-sm font-bold text-brand-navy">{money(payment.amount)}</p>
                     <p className="text-[10px] uppercase tracking-widest text-brand-muted">
-                      {payment.method.replace("_", " ")} • {payment.reference}
+                      {paymentMethodLabel(payment.method)}{/seed/i.test(payment.reference) || payment.reference === "N/A" ? "" : ` • ${payment.reference}`}
                     </p>
                     <p className="mt-1 text-[10px] uppercase tracking-widest text-brand-muted">
                       {new Date(payment.date).toLocaleString()}
@@ -374,19 +435,22 @@ export default function InvoiceDetailScreen() {
             </AdminCard>
 
             <AdminCard className="p-8">
-              <SectionHeader title="Version History" icon={<History size={18} />} />
+              <SectionHeader title="Invoice History" icon={<History size={18} />} />
               <div className="mt-6 space-y-4">
-                {invoice.versionHistory.map((entry) => (
+                {history.length === 0 && <EmptyState message="No changes recorded yet." />}
+                {shownHistory.map((entry) => (
                   <motion.div key={entry.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border p-4">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="text-xs font-bold uppercase tracking-widest text-brand-gold">v{entry.version}</span>
-                      <span className="text-[10px] uppercase tracking-widest text-brand-muted">{new Date(entry.changedAt).toLocaleDateString()}</span>
-                    </div>
-                    <p className="mt-2 text-sm font-bold text-brand-navy">{entry.changeReason}</p>
-                    <p className="mt-1 text-xs text-brand-muted">{entry.summary}</p>
-                    <p className="mt-2 text-[10px] uppercase tracking-widest text-brand-muted">By {entry.changedBy}</p>
+                    <p className="text-sm font-bold text-brand-navy">{historyText(entry.changeReason, entry.summary)}</p>
+                    <p className="mt-1 text-xs text-brand-muted">
+                      {actorName(entry.changedBy)} • {new Date(entry.changedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                    </p>
                   </motion.div>
                 ))}
+                {history.length > 3 && (
+                  <button className="text-xs font-bold text-brand-navy underline" onClick={() => setShowAllHistory((current) => !current)}>
+                    {showAllHistory ? "Show latest only" : `Show all ${history.length}`}
+                  </button>
+                )}
               </div>
             </AdminCard>
           </div>
@@ -398,7 +462,7 @@ export default function InvoiceDetailScreen() {
                 {invoice.creditNotes.map((creditNote) => (
                   <div key={creditNote.id} className="rounded-2xl border border-status-emergency/20 bg-status-emergency/5 p-4">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-bold text-brand-navy">₹{creditNote.amount.toLocaleString()}</p>
+                      <p className="text-sm font-bold text-brand-navy">{money(creditNote.amount)}</p>
                       <span className="text-[10px] font-bold uppercase tracking-widest text-status-emergency">{creditNote.status.replace("_", " ")}</span>
                     </div>
                     <p className="mt-2 text-xs text-brand-muted">{creditNote.reason}</p>
@@ -515,6 +579,12 @@ export default function InvoiceDetailScreen() {
       )}
     </div>
   )
+}
+
+/** Server history notes in everyday words; test data wording is replaced by the status. */
+function historyText(reason: string, summary: string) {
+  const text = /seed/i.test(reason) ? summary : reason
+  return text.replace(/\bupi\b/gi, "online").replace(/\bcod\b/gi, "cash").replace(/PartiallyPaid/g, "Partially paid")
 }
 
 function ActionButton({ label, onClick, tone = "default" }: { label: string; onClick: () => void; tone?: "default" | "danger" }) {

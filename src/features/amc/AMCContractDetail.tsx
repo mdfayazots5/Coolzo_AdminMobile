@@ -27,6 +27,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
+import { money } from "@/features/billing/shared"
 
 export default function AMCContractDetail() {
   const { id } = useParams();
@@ -190,7 +191,7 @@ export default function AMCContractDetail() {
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <span className="text-xs opacity-60">Total Fee</span>
-                <span className="text-xl font-bold">₹{contract.fee.toLocaleString()}</span>
+                <span className="text-xl font-bold">{money(contract.fee)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-xs opacity-60">Status</span>

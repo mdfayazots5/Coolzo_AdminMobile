@@ -30,6 +30,7 @@ const AdminTextField = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             {label}
+            {props.required && <span aria-hidden="true" className="text-status-emergency"> *</span>}
           </label>
         ) }
         <div className="relative group">

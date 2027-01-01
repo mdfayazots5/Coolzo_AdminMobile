@@ -10,7 +10,7 @@ import { FullPageLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { PermissionMatrixWidget } from "@/components/shared/PermissionMatrixWidget"
-import { ArrowLeft, Save, Shield, Info, Lock, Plus } from "lucide-react"
+import { ArrowLeft, Shield, Info, Lock } from "lucide-react"
 import { toast } from "sonner"
 import { PermissionSet } from "@/core/auth/rbac-engine"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -132,13 +132,6 @@ export default function RolePermissionEditorScreen() {
           <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
           <span className="text-xs font-bold uppercase tracking-wider">Back to Roles</span>
         </button>
-        <AdminButton
-          onClick={handleSave}
-          isLoading={isSaving}
-          iconLeft={isCreateMode ? <Plus size={18} /> : <Save size={18} />}
-        >
-          {isCreateMode ? "Create Role" : "Save Permissions"}
-        </AdminButton>
       </div>
 
       <div className="flex items-center gap-4 mb-8">
@@ -148,7 +141,7 @@ export default function RolePermissionEditorScreen() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">{isCreateMode ? "Create Custom Role" : name}</h1>
           <p className="text-sm text-brand-muted">
-            {isCreateMode ? "Define a live role and publish its permission matrix." : description}
+            {isCreateMode ? "Name the role and tick what it may do." : description}
           </p>
         </div>
       </div>
@@ -157,7 +150,7 @@ export default function RolePermissionEditorScreen() {
         <div className="flex items-center gap-3 p-4 bg-status-urgent/10 rounded-xl border border-status-urgent/20 mb-6">
           <Lock size={20} className="text-status-urgent" />
           <p className="text-xs text-brand-navy font-bold uppercase tracking-wider">
-            System Role: Name and description are protected. Permission edits are limited to the live backend policy.
+            Built-in role: the name and description cannot be changed.
           </p>
         </div>
       )}
@@ -186,8 +179,8 @@ export default function RolePermissionEditorScreen() {
       </AdminCard>
 
       <AdminCard className="p-0 overflow-hidden">
-        <div className="p-6 border-b border-border bg-brand-navy/[0.02] flex items-center justify-between">
-          <SectionHeader title="Permission Matrix" className="mb-0 border-t-0 pt-0" />
+        <div className="p-6 border-b border-border bg-brand-navy/[0.02] flex flex-wrap items-center justify-between gap-2">
+          <SectionHeader title="Permissions" className="mb-0 border-t-0 pt-0" />
           <div className="flex items-center gap-2 text-[10px] font-bold text-brand-muted uppercase tracking-widest">
             <Info size={14} />
             Changes take effect on next login
@@ -206,18 +199,20 @@ export default function RolePermissionEditorScreen() {
         </div>
       </AdminCard>
 
-      <div className="flex justify-end gap-4">
+      <div className="sticky bottom-16 md:bottom-0 z-20 -mx-4 flex justify-end gap-3 border-t border-border bg-brand-surface px-4 py-3 md:mx-0">
         <AdminButton
+          size="lg"
           variant="secondary"
           onClick={() => navigate("/settings/roles")}
         >
           Cancel
         </AdminButton>
         <AdminButton
+          size="lg"
           onClick={handleSave}
           isLoading={isSaving}
         >
-          {isCreateMode ? "Create Role" : "Apply Changes"}
+          {isCreateMode ? "Create Role" : "Save Permissions"}
         </AdminButton>
       </div>
     </div>

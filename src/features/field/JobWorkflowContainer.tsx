@@ -242,7 +242,7 @@ export default function JobWorkflowContainer() {
     try {
       const location = await captureLocation();
       const nextJob = await fieldWorkflowRepository.depart(job.id, {
-        remarks: "Departed from the field workflow screen.",
+        remarks: "Technician is on the way.",
         latitude: location.latitude,
         longitude: location.longitude,
       });
@@ -272,7 +272,7 @@ export default function JobWorkflowContainer() {
       }
 
       const result = await fieldWorkflowRepository.arrive(job.id, {
-        remarks: "Arrived from the field workflow screen.",
+        remarks: "Technician arrived.",
         latitude: location.latitude,
         longitude: location.longitude,
         overrideReason,
@@ -307,7 +307,7 @@ export default function JobWorkflowContainer() {
       return;
     }
 
-    await applyJobUpdate(() => fieldWorkflowRepository.startWork(job.id, "Work started from the field workflow screen."));
+    await applyJobUpdate(() => fieldWorkflowRepository.startWork(job.id, "Work started."));
     toast.success("Work started.");
   };
 
@@ -324,7 +324,7 @@ export default function JobWorkflowContainer() {
           isChecked: checklistState[item.id]?.isChecked ?? false,
           responseRemarks: checklistState[item.id]?.responseRemarks ?? "",
         })),
-        remarks: "Checklist progress saved from field workflow.",
+        remarks: "Checklist progress saved.",
       };
       const nextJob = await fieldWorkflowRepository.saveProgress(job.id, payload);
       if (nextJob) {
@@ -535,13 +535,13 @@ export default function JobWorkflowContainer() {
     try {
       const nextJob = await fieldWorkflowRepository.complete(
         job.id,
-        reportDraft.actionTaken || "Completed from the field workflow screen.",
+        reportDraft.actionTaken || "Job completed.",
       );
       if (nextJob) {
         setJob(nextJob);
       }
       await loadJob();
-      toast.success("Field completion submitted.");
+      toast.success("Job completed.");
     } catch (error) {
       console.error(error);
       toast.error("Unable to complete the field job.");
@@ -562,7 +562,7 @@ export default function JobWorkflowContainer() {
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-brand-navy">Field workflow</h1>
+            <h1 className="text-xl font-bold text-brand-navy">Job</h1>
             <p className="text-sm text-brand-muted">Job detail is not available.</p>
           </div>
         </div>
@@ -708,7 +708,7 @@ export default function JobWorkflowContainer() {
       <AdminCard className="rounded-[32px] border p-6">
         <SectionHeading
           title="Work progress checklist"
-          description="Save service-type checklist responses through `/progress` before the report and completion steps."
+          description="Tick each item and save before you complete the job."
         />
         <div className="mt-5 space-y-4">
           {job.checklist.length === 0 && (
@@ -773,7 +773,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Parts request"
-            description="Raise a job-linked parts request without leaving the workflow."
+            description="Ask for parts for this job."
           />
           <div className="mt-5 space-y-4">
             <div className="grid gap-3 md:grid-cols-2">
@@ -884,7 +884,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Estimate creation"
-            description="Send labour, service, and parts lines to the field estimate endpoint."
+            description="Add labour, service and parts lines for the customer."
           />
           <div className="mt-5 space-y-4">
             {estimateDraft.lines.map((line, index) => (
@@ -1083,7 +1083,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Photo capture"
-            description="Upload Before, During, After, and IssueEvidence images. Offline submissions stay visible in the sync queue."
+            description="Upload Before, During, After, and IssueEvidence images. Photos taken offline are sent when you are back online."
           />
           <div className="mt-5 space-y-4">
             <div className="grid gap-3 md:grid-cols-[0.45fr_0.55fr]">
@@ -1139,7 +1139,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Customer signature"
-            description="Capture the customer signature on canvas and save it against the field job."
+            description="Ask the customer to sign, then save."
           />
           <div className="mt-5 space-y-4">
             <input
@@ -1182,7 +1182,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Payment collection"
-            description="Record COD, UPI, or card collections directly against the field invoice."
+            description="Record cash, UPI or card payments."
           />
           <div className="mt-5 space-y-4">
             <div className="grid gap-3 md:grid-cols-2">
@@ -1254,7 +1254,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Billing snapshot"
-            description="Estimate, invoice, and payment state stay visible during field execution."
+            description="Estimate, invoice and payment for this job."
           />
           <div className="mt-5 space-y-4">
             <InfoRow label="Estimate" value={job.quotation ? `${job.quotation.quotationNumber} • ${job.quotation.currentStatus}` : "Not created"} />
@@ -1286,7 +1286,7 @@ export default function JobWorkflowContainer() {
         <AdminCard className="rounded-[32px] border p-6">
           <SectionHeading
             title="Execution timeline"
-            description="Live event stream from the technician job detail and Phase 10 workflow updates."
+            description="What has happened on this job."
           />
           <div className="mt-5 space-y-4">
             {job.timeline.map((item) => (

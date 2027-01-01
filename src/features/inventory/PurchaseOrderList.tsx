@@ -22,6 +22,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
+import { money } from "@/features/billing/shared"
 
 export default function PurchaseOrderList() {
   const navigate = useNavigate();
@@ -171,7 +172,7 @@ function POCard({ po, onClick }: { po: PurchaseOrder, onClick: () => void }) {
 
         <div className="flex items-center justify-between lg:justify-end gap-8">
           <div className="text-right">
-            <p className="text-lg font-bold text-brand-navy">₹{po.total.toLocaleString()}</p>
+            <p className="text-lg font-bold text-brand-navy">{money(po.total)}</p>
             <p className="text-[10px] text-brand-muted font-bold uppercase tracking-widest">Total Value</p>
           </div>
           <ChevronRight size={20} className="text-brand-gold group-hover:translate-x-1 transition-transform" />

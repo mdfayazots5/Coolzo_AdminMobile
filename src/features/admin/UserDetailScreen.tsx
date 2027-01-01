@@ -31,7 +31,7 @@ import {
 import { TimelineItem } from "@/components/shared/Timeline"
 import { toast } from "sonner"
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog"
-import { formatDate } from "@/lib/utils"
+import { formatDate, formatDateTime } from "@/lib/utils"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { useRBAC } from "@/core/auth/RBACProvider"
 
@@ -299,7 +299,7 @@ export default function UserDetailScreen() {
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Last Login</p>
                   <p className="text-sm font-bold text-brand-navy">
-                    {user.lastLogin ? formatDate(user.lastLogin) : "No login recorded"}
+                    {user.lastLogin ? formatDateTime(user.lastLogin) : "No login recorded"}
                   </p>
                 </div>
               </div>
@@ -383,7 +383,7 @@ export default function UserDetailScreen() {
                   <React.Fragment key={activity.id}>
                     <TimelineItem
                       title={activity.action.replace(/([a-z])([A-Z])/g, "$1 $2")}
-                      timestamp={formatDate(activity.timestamp)}
+                      timestamp={formatDateTime(activity.timestamp)}
                       description={activity.details}
                       actor={activity.performedBy}
                       isLast={index === user.recentActivity!.length - 1}

@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
+import { money } from "@/features/billing/shared"
 
 export default function WorkOrderList() {
   const navigate = useNavigate();
@@ -163,7 +164,7 @@ function WorkOrderCard({ wo, onClick }: { wo: WorkOrder, onClick: () => void }) 
 
         <div className="flex items-center justify-between lg:justify-end gap-8">
           <div className="text-right">
-            <p className="text-lg font-bold text-brand-navy">₹{wo.totalValue.toLocaleString()}</p>
+            <p className="text-lg font-bold text-brand-navy">{money(wo.totalValue)}</p>
             <p className="text-[10px] text-brand-muted font-bold uppercase tracking-widest">Total Value</p>
           </div>
           <ChevronRight size={20} className="text-brand-gold group-hover:translate-x-1 transition-transform" />

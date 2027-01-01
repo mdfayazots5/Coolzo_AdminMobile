@@ -31,15 +31,6 @@ export function SRCard({ sr, onClick, className }: SRCardProps) {
     emergency: 'bg-status-emergency/10 text-status-emergency'
   };
 
-  const statusColors = {
-    pending: 'urgent',
-    assigned: 'processing',
-    'on-site': 'processing',
-    completed: 'completed',
-    closed: 'closed',
-    cancelled: 'closed'
-  } as const;
-
   return (
     <AdminCard 
       onClick={onClick}
@@ -56,19 +47,18 @@ export function SRCard({ sr, onClick, className }: SRCardProps) {
         </div>
       )}
 
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-brand-navy">{sr.srNumber}</span>
+      {/* The number has its own line so it never splits. */}
+      <div className={cn("mb-3 space-y-1.5", sr.isEscalated && "mt-3")}>
+        <p className="truncate text-xs font-bold text-brand-navy" title={sr.srNumber}>{sr.srNumber}</p>
+        <div className="flex flex-wrap items-center gap-2">
           <div className={cn(
-            "text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full",
+            "whitespace-nowrap text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full",
             priorityColors[sr.priority]
           )}>
             {sr.priority}
           </div>
+          <StatusBadge status={sr.status} />
         </div>
-        <StatusBadge status={statusColors[sr.status]}>
-          {sr.status}
-        </StatusBadge>
       </div>
 
       <div className="space-y-3">
@@ -93,11 +83,11 @@ export function SRCard({ sr, onClick, className }: SRCardProps) {
         </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-border">
-          <div className="flex items-center gap-2">
-            <div className="size-6 bg-brand-navy/5 rounded-full flex items-center justify-center text-brand-navy">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="size-6 shrink-0 bg-brand-navy/5 rounded-full flex items-center justify-center text-brand-navy">
               <User size={12} />
             </div>
-            <span className="text-[11px] font-bold text-brand-navy truncate max-w-[100px]">
+            <span className="text-[11px] font-bold text-brand-navy truncate">
               {sr.scheduling.assignedTechnicianName || 'Unassigned'}
             </span>
           </div>

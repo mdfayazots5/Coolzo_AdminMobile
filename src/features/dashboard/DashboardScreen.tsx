@@ -38,13 +38,6 @@ const currencyFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 })
 
-const compactCurrencyFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  notation: "compact",
-  maximumFractionDigits: 1,
-})
-
 const wholeNumberFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 })
@@ -71,10 +64,12 @@ export default function DashboardScreen() {
   if (isLoading) return <InlineLoader className="h-screen" />;
   if (!stats) return <div className="p-8 text-center">Failed to load dashboard data</div>;
 
-  const chartData = stats.bookingTrend.map((point) => ({
-    label: point.label,
-    bookings: point.value,
+  // The API names the field periodLabel.
+  const chartData = stats.bookingTrend.map((point: { label?: string; periodLabel?: string; value: number }) => ({
+    label: point.periodLabel || point.label || "",
+    bookings: Number(point.value),
   }))
+  const hasBookingData = chartData.some((point) => point.bookings > 0)
   const jobStatusTotal = stats.jobStatusDistribution.reduce((total, item) => total + item.count, 0)
   const snapshotLabel = new Intl.DateTimeFormat("en-US", {
     month: "long",
@@ -87,7 +82,7 @@ export default function DashboardScreen() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Global Dashboard</h1>
-          <p className="text-sm text-brand-muted">Live executive summary wired to the admin analytics APIs</p>
+          <p className="text-sm text-brand-muted">Bookings, jobs, money and support at a glance</p>
         </div>
         <div className="flex items-center gap-2 px-4 py-2 bg-white border border-border rounded-xl shadow-sm">
           <Calendar size={16} className="text-brand-muted" />
@@ -99,27 +94,31 @@ export default function DashboardScreen() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard 
           label="Total Revenue" 
-          value={compactCurrencyFormatter.format(stats.totalRevenue)}
-          hint="All time"
+          value={currencyFormatter.format(stats.totalRevenue)}
+          period="All time"
+          hint="All invoices"
           icon={<DollarSign size={20} />}
           colorClass="bg-brand-gold/10 text-brand-gold"
         />
         <KPICard 
-          label="Total Jobs" 
+          label="Job Cards"
+          period="All time"
           value={wholeNumberFormatter.format(stats.totalJobs)}
           hint={`${wholeNumberFormatter.format(stats.totalServiceRequests)} service requests`}
           icon={<Wrench size={20} />}
           colorClass="bg-brand-navy/10 text-brand-navy"
         />
         <KPICard 
-          label="Total Bookings" 
+          label="Total Bookings"
+          period="All time"
           value={wholeNumberFormatter.format(stats.totalBookings)}
           hint={`${wholeNumberFormatter.format(stats.totalAmcCustomers)} AMC customers`}
           icon={<ClipboardList size={20} />}
           colorClass="bg-status-pending/10 text-status-pending"
         />
         <KPICard 
-          label="Open Tickets" 
+          label="Open Tickets"
+          period="Last 30 days"
           value={wholeNumberFormatter.format(stats.supportOverview.openTickets)}
           hint={`${wholeNumberFormatter.format(stats.supportOverview.escalationCount)} escalated`}
           icon={<Ticket size={20} />}
@@ -131,7 +130,7 @@ export default function DashboardScreen() {
         {/* Live Booking Trend */}
         <AdminCard className="lg:col-span-2 p-6">
           <div className="flex items-center justify-between mb-6">
-            <SectionHeader title="Booking Trend" icon={<TrendingUp size={18} />} className="mb-0" />
+            <SectionHeader title="Bookings, Last 30 Days" icon={<TrendingUp size={18} />} className="mb-0" />
             <div className="flex items-center gap-2 rounded-xl bg-brand-navy/5 px-3 py-2">
               <BadgePercent size={14} className="text-brand-navy" />
               <div className="text-right">
@@ -145,6 +144,9 @@ export default function DashboardScreen() {
             </div>
           </div>
           <div className="h-[300px] w-full rounded-2xl border border-border bg-brand-navy/[0.02] px-2 py-4">
+            {!hasBookingData ? (
+              <div className="flex h-full items-center justify-center text-sm text-brand-muted">No bookings in the last 30 days.</div>
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>
@@ -168,10 +170,11 @@ export default function DashboardScreen() {
                 />
                 <Tooltip
                   formatter={(value) => [wholeNumberFormatter.format(Number(value)), "Bookings"]}
-                  labelFormatter={(label) => `Period: ${label}`}
                 />
                 <Area
                   type="monotone"
+                  dot={{ r: 4, fill: "#1A2B44" }}
+                  isAnimationActive={false}
                   dataKey="bookings"
                   stroke="#1A2B44"
                   strokeWidth={3}
@@ -180,13 +183,17 @@ export default function DashboardScreen() {
                 />
               </AreaChart>
             </ResponsiveContainer>
+            )}
           </div>
         </AdminCard>
 
         {/* Job Distribution */}
         <AdminCard className="p-6">
-          <SectionHeader title="Job Status" icon={<Clock size={18} />} />
+          <SectionHeader title="Booking Status, Last 30 Days" icon={<Clock size={18} />} />
           <div className="space-y-4 mt-6">
+            {stats.jobStatusDistribution.length === 0 && (
+              <p className="text-sm text-brand-muted">No bookings in the last 30 days.</p>
+            )}
             {stats.jobStatusDistribution.map((item) => (
               <div key={item.status} className="space-y-2">
                 <div className="flex justify-between text-xs font-bold">
@@ -229,7 +236,7 @@ export default function DashboardScreen() {
 
         {/* Support Overview */}
         <AdminCard className="p-6">
-          <SectionHeader title="Support Overview" icon={<FileText size={18} />} />
+          <SectionHeader title="Support, Last 30 Days" icon={<FileText size={18} />} />
           <div className="mt-4 space-y-4">
             <InsightItem type="success" title="Total Tickets" description={wholeNumberFormatter.format(stats.supportOverview.totalTickets)} />
             <InsightItem type="warning" title="Average Resolution" description={`${stats.supportOverview.averageResolutionHours.toFixed(1)} hours`} />
@@ -244,12 +251,14 @@ export default function DashboardScreen() {
 function KPICard({
   label,
   value,
+  period,
   hint,
   icon,
   colorClass,
 }: {
   label: string
   value: string
+  period: string
   hint: string
   icon: React.ReactNode
   colorClass: string
@@ -261,7 +270,7 @@ function KPICard({
           {icon}
         </div>
         <div className="rounded-full bg-brand-navy/5 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-brand-muted">
-          Live
+          {period}
         </div>
       </div>
       <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1">{label}</p>

@@ -23,6 +23,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
+import { money } from "@/features/billing/shared"
 
 export default function EstimateList() {
   const navigate = useNavigate();
@@ -71,7 +72,7 @@ export default function EstimateList() {
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
           <input 
             type="text" 
-            placeholder="Search by Estimate #, SR # or Customer..."
+            placeholder="Search by estimate, service request or customer..."
             className="w-full pl-12 pr-4 py-3 bg-white border border-border rounded-2xl text-sm focus:ring-2 focus:ring-brand-gold outline-none transition-all"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
@@ -150,7 +151,7 @@ function EstimateCard({ estimate, onClick }: { estimate: Estimate, onClick: () =
               </span>
             </div>
             <div className="flex items-center gap-3 text-xs text-brand-muted">
-              <span className="font-bold text-brand-navy">SR: {estimate.srNumber}</span>
+              <span className="font-bold text-brand-navy">{estimate.srNumber}</span>
               <span className="size-1 bg-border rounded-full" />
               <span>{estimate.customerName}</span>
               {estimate.expiryAt ? (
@@ -163,7 +164,7 @@ function EstimateCard({ estimate, onClick }: { estimate: Estimate, onClick: () =
           </div>
         </div>
 
-        <div className="flex-1 max-w-xs">
+        {estimate.technicianName && (
           <div className="flex items-center gap-3">
             <div className="size-8 bg-brand-navy/5 rounded-full flex items-center justify-center text-brand-navy">
               <User size={14} />
@@ -173,11 +174,11 @@ function EstimateCard({ estimate, onClick }: { estimate: Estimate, onClick: () =
               <p className="text-xs font-bold text-brand-navy">{estimate.technicianName}</p>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="flex items-center justify-between lg:justify-end gap-8">
           <div className="text-right">
-            <p className="text-lg font-bold text-brand-navy">₹{estimate.total.toLocaleString()}</p>
+            <p className="text-lg font-bold text-brand-navy">{money(estimate.total)}</p>
             <p className="text-[10px] text-brand-muted font-bold uppercase tracking-widest">Total Amount</p>
           </div>
           <ChevronRight size={20} className="text-brand-gold group-hover:translate-x-1 transition-transform" />

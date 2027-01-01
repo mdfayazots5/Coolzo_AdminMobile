@@ -13,6 +13,7 @@ import { InlineLoader } from "@/components/shared/Layout";
 import ImageCropModal, { type CroppedImage } from "@/components/shared/ImageCropModal";
 import ImagePromptStudio from "@/components/shared/ImagePromptStudio";
 import { composeSlotPrompt } from "@/lib/image-prompts";
+import { formatDateTime } from "@/lib/utils";
 import {
   cmsDeliveryRepository,
   CmsBlock,
@@ -26,13 +27,6 @@ import {
 } from "@/core/network/cms-delivery-repository";
 
 type TabKey = "theme" | "content" | "images" | "publish";
-
-const LOGO_RECOMMENDATION = {
-  dimensions: "Crop to a wide header lockup (3:1); SVG scales untouched",
-  format: "SVG preferred (scales perfectly); raster ~64 px tall",
-  background: "Transparent PNG / WebP / SVG",
-  maxSize: "5 MB",
-};
 
 // Raster logo crop export size — a wide header lockup (3:1) that suits the portal's fixed-height,
 // auto-width logo slot. PNG output preserves transparency.
@@ -77,8 +71,8 @@ const EMPTY_BLOCK: CmsBlockUpsert = {
 };
 
 const TOKEN_LABELS: Record<string, string> = {
-  "theme.color.primary": "Primary (Deep Navy)",
-  "theme.color.accent": "Accent (Warm Gold)",
+  "theme.color.primary": "Primary (navy)",
+  "theme.color.accent": "Accent (gold)",
   "theme.color.background": "Background",
   "theme.color.surface": "Surface",
   "theme.color.border": "Border / Divider",
@@ -89,7 +83,7 @@ const TOKEN_LABELS: Record<string, string> = {
   "theme.color.error": "Error / Urgent",
   "theme.font.family": "Font Family",
   "theme.font.weights": "Font Weights",
-  "theme.logoUrl": "Logo URL",
+  "theme.logoUrl": "Logo",
 };
 
 /**
@@ -121,6 +115,20 @@ const KNOWN_BLOCK_KEYS: Record<string, { label: string; defaultTitle: string; pl
 };
 
 const CUSTOM_KEY_OPTION = "__custom__";
+
+// The public website's own look (Coolzo_WebSite/src/index.css). It reads only these theme values.
+const WEBSITE_THEME: ThemeTokens = {
+  "theme.color.primary": "#0A192F",
+  "theme.color.accent": "#D4AF37",
+  "theme.color.background": "#FDFCFB",
+  "theme.color.textPrimary": "#050505",
+  "theme.font.family": "Inter",
+};
+
+const FONT_OPTIONS: Record<string, string[]> = {
+  "theme.font.family": ["Inter", "Cormorant Garamond"],
+  "theme.font.weights": ["400,500", "400,600", "400,700"],
+};
 
 /** Valid block key: lowercase alphanumeric words joined by dots or hyphens (e.g. home.hero.tagline). */
 const BLOCK_KEY_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -361,7 +369,7 @@ export default function CmsDeliveryManager() {
 
   const copyPrompt = async (prompt: string) => {
     await navigator.clipboard.writeText(prompt);
-    toast.success("AI image prompt copied.");
+    toast.success("Instructions copied.");
   };
 
   // Persists the slot's creative-direction seed. The technical constraints (exact px, aspect, brand,
@@ -395,6 +403,9 @@ export default function CmsDeliveryManager() {
   ];
 
   const existingKeys = new Set(blocks.map((b) => b.blockKey));
+  const differsFromWebsite = Object.entries(WEBSITE_THEME).some(
+    ([key, value]) => tokens[key] && tokens[key].toLowerCase() !== value.toLowerCase(),
+  );
   const missingContactKeys = CONTACT_BLOCK_KEYS.filter((k) => !existingKeys.has(k));
 
   const slotsByPage = slots.reduce<Record<string, ScreenImageSlot[]>>((acc, slot) => {
@@ -430,8 +441,8 @@ export default function CmsDeliveryManager() {
             key={item.key}
             type="button"
             onClick={() => setTab(item.key)}
-            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[8px] px-4 py-2 text-sm font-medium transition-colors ${
-              tab === item.key ? "bg-brand-navy text-white" : "bg-white text-brand-muted hover:bg-slate-50"
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[8px] min-h-11 px-4 py-2 text-sm font-medium transition-colors ${
+              tab === item.key ? "bg-brand-navy text-white" : "border border-border bg-white text-brand-navy hover:bg-slate-50"
             }`}
           >
             {item.icon}
@@ -441,7 +452,27 @@ export default function CmsDeliveryManager() {
       </div>
 
       {tab === "theme" && (
-        <AdminCard className="space-y-6 p-6">
+        <AdminCard className="space-y-6 p-4 sm:p-6">
+          <div className="flex flex-col gap-3 rounded-[8px] bg-amber-50 p-3 text-sm text-amber-800 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              {differsFromWebsite
+                ? "Some values here differ from the website's own colours or font. Publishing them would change how the public website looks."
+                : "These values match the website's own colours and font."}
+            </span>
+            <AdminButton
+              type="button"
+              variant="outline"
+              size="lg"
+              className="shrink-0 bg-white px-4"
+              onClick={() => {
+                setTokens((current) => ({ ...current, ...WEBSITE_THEME }));
+                toast.info("Website defaults filled in. Press Save Theme to keep them.");
+              }}
+            >
+              Reset to website default
+            </AdminButton>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {THEME_COLOR_KEYS.map((key) => (
               <div key={key} className="flex items-center justify-between gap-3 rounded-[8px] border border-slate-100 p-3">
@@ -474,13 +505,18 @@ export default function CmsDeliveryManager() {
                 <label className="text-sm font-medium text-brand-navy" htmlFor={`token-${key}`}>
                   {TOKEN_LABELS[key]}
                 </label>
-                <input
+                <select
                   id={`token-${key}`}
-                  type="text"
                   value={tokens[key] ?? ""}
                   onChange={(event) => setToken(key, event.target.value)}
-                  className="w-full rounded-[8px] border border-slate-200 px-3 py-2 text-sm"
-                />
+                  className="h-11 w-full rounded-[8px] border border-slate-200 bg-white px-3 text-sm"
+                >
+                  {Array.from(new Set([tokens[key] ?? "", ...(FONT_OPTIONS[key] ?? [])])).map((option) => (
+                    <option key={option} value={option}>
+                      {option ? option.replace(",", " and ") : "Website default"}
+                    </option>
+                  ))}
+                </select>
               </div>
             ))}
           </div>
@@ -488,7 +524,7 @@ export default function CmsDeliveryManager() {
           <div className="space-y-3 rounded-[12px] border border-slate-100 p-4">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-brand-navy">{TOKEN_LABELS["theme.logoUrl"]}</label>
-              <span className="text-xs text-brand-muted">SVG / PNG · ≤ {LOGO_RECOMMENDATION.maxSize}</span>
+              <span className="text-xs text-brand-muted">SVG or PNG</span>
             </div>
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -520,12 +556,7 @@ export default function CmsDeliveryManager() {
                     }}
                   />
                 </label>
-                <ul className="space-y-0.5 text-xs leading-relaxed text-brand-muted">
-                  <li>Sizing: {LOGO_RECOMMENDATION.dimensions}</li>
-                  <li>Format: {LOGO_RECOMMENDATION.format}</li>
-                  <li>Background: {LOGO_RECOMMENDATION.background}</li>
-                  <li>Max file size: {LOGO_RECOMMENDATION.maxSize}</li>
-                </ul>
+                <p className="text-sm text-brand-muted">Use a wide logo with a clear background. SVG or PNG, up to 5 MB.</p>
               </div>
             </div>
           </div>
@@ -751,7 +782,7 @@ export default function CmsDeliveryManager() {
                 <span className="font-medium text-brand-navy">
                   {slots.filter((slot) => slot.suggestedAIPrompt?.trim()).length}
                 </span>{" "}
-                with a saved prompt
+                with saved AI image instructions
               </span>
             </div>
           )}
@@ -783,7 +814,7 @@ export default function CmsDeliveryManager() {
 
                     <div className="rounded-[8px] bg-slate-50 p-3">
                       <div className="mb-1 flex items-center justify-between">
-                        <span className="text-xs font-medium text-brand-muted">Full Gemini prompt (final)</span>
+                        <span className="text-xs font-medium text-brand-muted">Text to paste into the AI picture tool</span>
                         <button
                           type="button"
                           onClick={() => copyPrompt(buildImagePrompt(slot))}
@@ -840,7 +871,7 @@ export default function CmsDeliveryManager() {
             {manifest && (
               <div className="rounded-[8px] bg-slate-50 p-4 text-sm">
                 <div className="flex justify-between"><span className="text-brand-muted">Active version</span><span className="font-medium">v{manifest.version}</span></div>
-                <div className="flex justify-between"><span className="text-brand-muted">Published</span><span className="font-medium">{new Date(manifest.publishedAtUtc).toLocaleString()}</span></div>
+                <div className="flex justify-between"><span className="text-brand-muted">Published</span><span className="font-medium">{formatDateTime(manifest.publishedAtUtc)}</span></div>
                 <div className="mt-1 break-all text-xs text-slate-500">checksum {manifest.checksum}</div>
               </div>
             )}

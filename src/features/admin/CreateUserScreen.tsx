@@ -53,6 +53,8 @@ export default function CreateUserScreen() {
   const [errors, setErrors] = React.useState<FormErrors>({})
   const [isLoading, setIsLoading] = React.useState(false)
   const [isFetching, setIsFetching] = React.useState(true)
+  const [loadError, setLoadError] = React.useState("")
+  const [attempt, setAttempt] = React.useState(0)
   const { canCreate, canEdit } = useRBAC()
   const authUser = useAuthStore((state) => state.user)
 
@@ -63,6 +65,7 @@ export default function CreateUserScreen() {
   React.useEffect(() => {
     const fetchDependencies = async () => {
       setIsFetching(true)
+      setLoadError("")
 
       try {
         const roleData = await roleRepository.getRoles()
@@ -112,30 +115,21 @@ export default function CreateUserScreen() {
           return
         }
 
-        if (isTeamRoute && roleData.length > 0) {
+        if (isTeamRoute) {
           const technicianRole = roleData.find((role) => role.name.toLowerCase().includes("technician"))
           if (technicianRole) {
-            setFormData((current) => ({
-              ...current,
-              roleIds: [technicianRole.id],
-              branchId: current.branchId || openBranches[0]?.id || "",
-            }))
+            setFormData((current) => ({ ...current, roleIds: [technicianRole.id] }))
           }
-        } else {
-          setFormData((current) => ({
-            ...current,
-            branchId: current.branchId || openBranches[0]?.id || "",
-          }))
         }
       } catch (error) {
-        toast.error(getApiErrorMessage(error, "Unable to load user setup dependencies"))
+        setLoadError(getApiErrorMessage(error, "Unable to load the roles and branches"))
       } finally {
         setIsFetching(false)
       }
     }
 
     void fetchDependencies()
-  }, [authUser?.branchId, id, isEditMode, isTeamRoute, listPath, navigate])
+  }, [attempt, authUser?.branchId, id, isEditMode, isTeamRoute, listPath, navigate])
 
   const updateField = <K extends keyof UserFormState>(field: K, value: UserFormState[K]) => {
     setFormData((current) => ({ ...current, [field]: value }))
@@ -235,8 +229,6 @@ export default function CreateUserScreen() {
     return <UnauthorizedScreen />
   }
 
-  if (isFetching) return <div className="p-20 text-center text-brand-muted">Loading profile data...</div>
-
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <button
@@ -252,15 +244,25 @@ export default function CreateUserScreen() {
           {isEditMode ? <Edit3 size={24} /> : <UserPlus size={24} />}
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit User Profile" : "Onboard New User"}</h1>
+          <h1 className="text-2xl font-bold text-brand-navy">{isEditMode ? "Edit User Profile" : "New User"}</h1>
           <p className="text-sm text-brand-muted">
-            {isEditMode ? "Update access roles, branch scope, and account status" : "Create a live internal user account with role-based access"}
+            {isEditMode ? "Change roles, branch and account status" : "Create a staff account"}
           </p>
         </div>
       </div>
 
+      {isFetching ? (
+        <div className="space-y-3" role="status" aria-label="Loading the form">
+          {[0, 1, 2, 3].map((row) => <div key={row} className="h-14 animate-pulse rounded-xl bg-brand-navy/5" />)}
+        </div>
+      ) : loadError ? (
+        <AdminCard className="space-y-3 p-6">
+          <p className="text-sm text-brand-navy">{loadError}</p>
+          <AdminButton size="lg" onClick={() => setAttempt((value) => value + 1)}>Retry</AdminButton>
+        </AdminCard>
+      ) : (
       <form onSubmit={handleSubmit}>
-        <AdminCard className="p-8 space-y-6">
+        <AdminCard className="p-4 sm:p-8 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <AdminTextField
               label="Full Name"
@@ -290,11 +292,12 @@ export default function CreateUserScreen() {
               error={errors.userName}
               required
               readOnly={isEditMode}
-              helperText={isEditMode ? "Username is immutable after account creation." : undefined}
+              helperText={isEditMode ? "The username cannot be changed." : undefined}
             />
             <div className="space-y-1.5">
               <AdminDropdown
-                label="Branch Scope"
+                label="Branch"
+                placeholder="Select branch"
                 options={branches.map((branch) => ({ label: branch.name, value: branch.id }))}
                 value={formData.branchId}
                 onChange={(value) => updateField("branchId", value)}
@@ -312,7 +315,7 @@ export default function CreateUserScreen() {
                   onChange={(event) => updateField("password", event.target.value)}
                   prefixIcon={<Shield size={18} />}
                   error={errors.password}
-                  helperText="This is stored immediately and should be changed by the user after first login."
+                  helperText="The user should change it after signing in the first time."
                   required
                 />
               </div>
@@ -322,8 +325,8 @@ export default function CreateUserScreen() {
           <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Role Assignments</p>
-                <p className="text-xs text-brand-muted mt-1">Select one or more live roles from the backend permission model.</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Roles</p>
+                <p className="text-xs text-brand-muted mt-1">Choose one or more roles.</p>
               </div>
               <label className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy">
                 <input
@@ -337,7 +340,7 @@ export default function CreateUserScreen() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3" role="group" aria-label="Role assignments">
-              {roles.map((role) => {
+              {roles.filter((role) => !/^customer$/i.test(role.name) || formData.roleIds.includes(role.id)).map((role) => {
                 const checked = formData.roleIds.includes(role.id)
 
                 return (
@@ -358,7 +361,7 @@ export default function CreateUserScreen() {
                       />
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-brand-navy">{role.name}</p>
-                        <p className="text-xs text-brand-muted">{role.description || "Role permission set"}</p>
+                        <p className="text-xs text-brand-muted">{role.description || "No description"}</p>
                       </div>
                     </div>
                   </label>
@@ -373,7 +376,7 @@ export default function CreateUserScreen() {
               <div className="flex items-center gap-3 p-4 bg-brand-navy/5 rounded-xl mb-8">
                 <Shield size={20} className="text-brand-gold" />
                 <p className="text-xs text-brand-navy leading-relaxed">
-                  User creation is live. The supplied credentials are sent directly to the backend and the selected roles are applied immediately.
+                  The user can sign in with this password as soon as you press Create User.
                 </p>
               </div>
             )}
@@ -399,6 +402,7 @@ export default function CreateUserScreen() {
           </div>
         </AdminCard>
       </form>
+      )}
     </div>
   )
 }

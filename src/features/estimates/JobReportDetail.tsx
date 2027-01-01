@@ -15,7 +15,6 @@ import {
   Star,
   MessageSquare,
   AlertCircle,
-  Download,
   Check,
   X,
   Wrench
@@ -23,14 +22,13 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
-import { toast } from "sonner"
+import { EmptyState, money } from "@/features/billing/shared"
 
 export default function JobReportDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [report, setReport] = React.useState<JobReport | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
-  const [reviewNotes, setReviewNotes] = React.useState("")
 
   React.useEffect(() => {
     const fetchReport = async () => {
@@ -47,18 +45,6 @@ export default function JobReportDetail() {
     fetchReport();
   }, [id])
 
-  const handleReview = async (status: 'approved' | 'flagged') => {
-    if (!report) return;
-    try {
-      await jobReportRepository.reviewJobReport(report.id, status, reviewNotes);
-      toast.success(`Report ${status === 'approved' ? 'Approved' : 'Flagged'}`);
-      const updated = await jobReportRepository.getJobReportById(report.id);
-      setReport(updated);
-    } catch (error) {
-      toast.error("Failed to submit review");
-    }
-  }
-
   if (isLoading) return <InlineLoader className="h-screen" />;
   if (!report) return <div className="p-8 text-center">Report not found</div>;
 
@@ -74,11 +60,6 @@ export default function JobReportDetail() {
             <p className="text-sm text-brand-muted">Submitted by {report.technicianName} on {new Date(report.submissionTime).toLocaleString()}</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
-            <Download size={20} />
-          </button>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -86,18 +67,14 @@ export default function JobReportDetail() {
         <div className="lg:col-span-1 space-y-6">
           <AdminCard className="p-6">
             <SectionHeader title="Quality Score" icon={<Star size={18} />} />
-            <div className="flex items-center justify-center py-8">
-              <div className="relative size-32">
-                <svg className="size-full" viewBox="0 0 36 36">
-                  <path className="text-brand-navy/5" strokeDasharray="100, 100" strokeWidth="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path className="text-brand-gold" strokeDasharray={`${report.qualityScore}, 100`} strokeWidth="3" strokeLinecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-3xl font-bold text-brand-navy">{report.qualityScore}</span>
-                  <span className="text-[8px] font-bold text-brand-muted uppercase tracking-widest">Score</span>
-                </div>
+            {report.qualityScore > 0 ? (
+              <div className="flex flex-col items-center justify-center py-8">
+                <span className="text-4xl font-bold text-brand-navy">{report.qualityScore}</span>
+                <span className="text-xs text-brand-muted">out of 100</span>
               </div>
-            </div>
+            ) : (
+              <p className="py-4 text-center text-sm text-brand-muted">Not scored</p>
+            )}
           </AdminCard>
 
 
@@ -110,7 +87,7 @@ export default function JobReportDetail() {
                     <p className="text-sm font-bold text-brand-navy">{part.name}</p>
                     <p className="text-[10px] text-brand-muted uppercase tracking-widest">Qty: {part.qty}</p>
                   </div>
-                  <span className="text-sm font-bold text-brand-navy">₹{part.cost.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-brand-navy">{money(part.cost)}</span>
                 </div>
               ))}
               {report.partsUsed.length === 0 && (
@@ -124,6 +101,7 @@ export default function JobReportDetail() {
         <div className="lg:col-span-2 space-y-6">
           <AdminCard className="p-8">
             <SectionHeader title="Service Checklist" icon={<CheckCircle2 size={18} />} />
+            {report.checklist.length === 0 && <EmptyState message="No checklist recorded for this job." />}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {report.checklist.map((item, i) => (
                 <div key={i} className="flex items-center gap-4 p-4 bg-brand-navy/5 rounded-2xl">
@@ -141,15 +119,18 @@ export default function JobReportDetail() {
 
           <AdminCard className="p-8">
             <SectionHeader title="Photo Documentation" icon={<Camera size={18} />} />
+            {report.photos.length === 0 && <EmptyState message="No photos attached." />}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {report.photos.map((photo, i) => (
-                <div key={i} className="group relative aspect-square rounded-2xl overflow-hidden cursor-pointer">
-                  <img src={photo.url} alt={photo.caption} className="size-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4">
-                    <span className="text-[10px] font-bold text-white uppercase tracking-widest">{photo.type}</span>
-                    <p className="text-xs text-white/80 truncate">{photo.caption}</p>
+                <figure key={i}>
+                  <div className="aspect-square overflow-hidden rounded-2xl bg-brand-navy/5">
+                    <ReportImage src={photo.url} alt={photo.caption || `${photo.type} photo`} className="size-full object-cover" fallback="Photo could not be loaded" />
                   </div>
-                </div>
+                  <figcaption className="mt-2 text-xs text-brand-navy">
+                    <span className="font-bold capitalize">{photo.type}</span>
+                    {photo.caption ? ` - ${photo.caption}` : ""}
+                  </figcaption>
+                </figure>
               ))}
             </div>
           </AdminCard>
@@ -157,7 +138,7 @@ export default function JobReportDetail() {
           <AdminCard className="p-8">
             <SectionHeader title="Technician Observations" icon={<MessageSquare size={18} />} />
             <div className="p-6 bg-brand-navy/5 rounded-3xl border border-brand-navy/10">
-              <p className="text-sm text-brand-navy leading-relaxed italic">"{report.observations}"</p>
+              <p className="text-sm text-brand-navy leading-relaxed">{report.observations || "No observations recorded."}</p>
             </div>
           </AdminCard>
 
@@ -165,7 +146,11 @@ export default function JobReportDetail() {
             <AdminCard className="flex-1 p-6">
               <SectionHeader title="Customer Signature" icon={<User size={18} />} />
               <div className="aspect-video bg-white border border-border rounded-2xl flex items-center justify-center">
-                <img src={report.customerSignature} alt="Signature" className="max-h-full opacity-60" />
+                {report.customerSignature ? (
+                  <ReportImage src={report.customerSignature} alt="Customer signature" className="max-h-full" fallback="Signature could not be loaded" />
+                ) : (
+                  <p className="text-sm text-brand-muted">No signature captured</p>
+                )}
               </div>
             </AdminCard>
             <AdminCard className="flex-1 p-6">
@@ -184,6 +169,15 @@ export default function JobReportDetail() {
       </div>
     </div>
   )
+}
+
+/** An image that says so when it cannot be shown, instead of a broken icon. */
+function ReportImage({ src, alt, className, fallback }: { src: string; alt: string; className: string; fallback: string }) {
+  const [failed, setFailed] = React.useState(false)
+  if (failed || !src) {
+    return <div className="flex size-full items-center justify-center p-3 text-center text-xs text-brand-muted">{fallback}</div>
+  }
+  return <img src={src} alt={alt} className={className} onError={() => setFailed(true)} />
 }
 
 function QualityMetric({ label, value, pass }: { label: string, value: string, pass: boolean }) {

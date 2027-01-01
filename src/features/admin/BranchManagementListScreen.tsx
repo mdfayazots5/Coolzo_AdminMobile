@@ -5,10 +5,9 @@
 
 import { useRBAC } from "@/core/auth/RBACProvider"
 import * as React from "react"
-import { motion } from "motion/react"
-import { Search, Plus, Building2, MapPin, Users, Wrench, ChevronRight } from "lucide-react"
+import { Search, Plus, ChevronRight } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
+import { SectionHeader } from "@/components/shared/Layout"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
@@ -53,7 +52,7 @@ export default function BranchManagementListScreen() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Branch Management</h1>
-          <p className="text-sm text-brand-muted">Manage service centers, manager assignment, and zone coverage.</p>
+          <p className="text-sm text-brand-muted">Service centres, their managers and zones.</p>
         </div>
         {allows("user.create") && (
           <AdminButton onClick={() => navigate("/settings/branches/create")} iconLeft={<Plus size={18} />}>
@@ -85,7 +84,9 @@ export default function BranchManagementListScreen() {
       <SectionHeader title="Operational Branches" />
 
       {isLoading ? (
-        <InlineLoader />
+        <div className="space-y-3" role="status" aria-label="Loading branches">
+          {[0, 1, 2].map((row) => <div key={row} className="h-28 animate-pulse rounded-xl bg-brand-navy/5" />)}
+        </div>
       ) : errorMessage ? (
         <div className="space-y-4 rounded-lg border border-destructive/20 bg-destructive/5 p-8 text-center">
           <div>
@@ -95,85 +96,40 @@ export default function BranchManagementListScreen() {
           <AdminButton onClick={() => void loadBranches()}>Retry</AdminButton>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {branches.map((branch, index) => (
-            <motion.div
-              key={branch.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-            >
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {branches.length === 0 && <p className="text-sm text-brand-muted">No branches found.</p>}
+          {branches.map((branch) => {
+            const sameName = branches.some((other) => other.id !== branch.id && other.name.trim().toLowerCase() === branch.name.trim().toLowerCase())
+            return (
               <AdminCard
+                key={branch.id}
                 onClick={() => navigate(`/settings/branches/${branch.id}`)}
-                className="cursor-pointer p-6 transition-all hover:border-brand-gold"
+                className="cursor-pointer p-4 transition-all hover:border-brand-gold"
               >
-                <div className="mb-6 flex items-start justify-between">
-                  <div className="rounded-lg bg-brand-navy/5 p-3 text-brand-navy">
-                    <Building2 size={24} />
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Branch ID</p>
-                    <p className="text-sm font-bold text-brand-navy">{branch.id}</p>
-                  </div>
-                </div>
-
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <h3 className="min-w-0 break-words text-lg font-bold text-brand-navy">{branch.name}</h3>
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="min-w-0 break-words line-clamp-2 text-base font-bold text-brand-navy" title={branch.name}>{branch.name}</h3>
                   <StatusBadge status={branch.isActive ? "completed" : "closed"}>
                     {branch.isActive ? "active" : "inactive"}
                   </StatusBadge>
                 </div>
-
-                <div className="mb-6 flex items-center gap-1 text-xs text-brand-muted">
-                  <MapPin size={12} />
-                  <span>{branch.city}</span>
-                </div>
-
-                <div className="mb-4 grid grid-cols-2 gap-4">
-                  <div className="rounded-lg border border-brand-navy/10 bg-brand-navy/5 p-3">
-                    <div className="mb-1 flex items-center gap-2">
-                      <Users size={14} className="text-brand-muted" />
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Team</span>
-                    </div>
-                    <p className="text-lg font-bold text-brand-navy">{branch.technicianCount}</p>
-                  </div>
-                  <div className="rounded-lg border border-brand-navy/10 bg-brand-navy/5 p-3">
-                    <div className="mb-1 flex items-center gap-2">
-                      <Wrench size={14} className="text-brand-muted" />
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Open SR</span>
-                    </div>
-                    <p className="text-lg font-bold text-brand-navy">{branch.srCount}</p>
-                  </div>
-                </div>
-
-                <div className="mb-6 space-y-1">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Manager</p>
-                  <p className="text-sm font-semibold text-brand-navy">{branch.managerName || "Unassigned"}</p>
-                </div>
-
-                <div className="space-y-2 border-t border-border pt-4">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Zones</p>
-                  <div className="flex flex-wrap gap-2">
-                    {branch.zones.length > 0 ? branch.zones.map((zone) => (
-                      <span
-                        key={zone}
-                        className="rounded bg-brand-navy/5 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-brand-navy"
-                      >
-                        {zone}
-                      </span>
-                    )) : (
-                      <span className="text-xs text-brand-muted">No zones assigned</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-                  <span className="text-xs font-bold uppercase tracking-wider text-brand-gold">View Details</span>
-                  <ChevronRight size={20} className="text-brand-muted" />
+                <p className="text-sm text-brand-muted">{branch.city}</p>
+                {sameName && (
+                  <p className="mt-1 text-xs font-bold text-status-urgent">Another branch has the same name</p>
+                )}
+                <p className="mt-2 text-sm text-brand-navy">
+                  Team <strong>{branch.technicianCount}</strong> - Open requests <strong>{branch.srCount}</strong>
+                </p>
+                <p className="text-sm text-brand-navy">Manager: {branch.managerName || "Not assigned"}</p>
+                <p className="line-clamp-2 text-sm text-brand-muted">
+                  {branch.zones.length > 0 ? `Zones: ${branch.zones.join(", ")}` : "No zones assigned"}
+                </p>
+                <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
+                  <span className="text-xs text-brand-muted">Branch {branch.id}</span>
+                  <span className="flex items-center text-sm font-bold text-brand-navy">View <ChevronRight size={18} /></span>
                 </div>
               </AdminCard>
-            </motion.div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>

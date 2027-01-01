@@ -22,6 +22,7 @@ import {
   AlertCircle
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { money } from "@/features/billing/shared"
 
 export default function AMCDashboard() {
   const [stats, setStats] = React.useState<AMCDashboardStats | null>(null)
@@ -86,7 +87,7 @@ export default function AMCDashboard() {
         />
         <StatCard 
           label="Annual AMC Revenue" 
-          value={`₹${(stats.revenue / 1000).toFixed(0)}k`} 
+          value={money(stats.revenue)} 
           icon={<TrendingUp size={20} />} 
         />
         <StatCard 
@@ -141,7 +142,7 @@ export default function AMCDashboard() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-bold text-brand-navy">₹{c.fee.toLocaleString()}</p>
+                  <p className="text-sm font-bold text-brand-navy">{money(c.fee)}</p>
                   <p className="text-[10px] text-status-completed font-bold uppercase tracking-widest">{c.paymentStatus}</p>
                 </div>
               </div>

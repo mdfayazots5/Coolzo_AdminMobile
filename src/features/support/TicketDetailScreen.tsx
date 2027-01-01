@@ -20,6 +20,8 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { SupportTicket, TicketStatus, supportRepository } from "@/core/network/support-repository"
 import { cn } from "@/lib/utils"
+import { apiClient } from "@/core/network/api-client"
+import { slaState } from "./sla"
 
 export default function TicketDetailScreen() {
   const { id } = useParams()
@@ -72,11 +74,24 @@ export default function TicketDetailScreen() {
     toast.success(isInternal ? "Internal note added" : "Reply sent")
   }
 
+  const isClosed = ticket.status === "closed"
+  const sla = slaState(ticket)
+
+  const handleReopen = async () => {
+    try {
+      await apiClient.post(`/api/support-tickets/${ticket.id}/reopen`, { remarks: "Reopened from the admin app." })
+      setTicket(await supportRepository.getTicketById(ticket.id))
+      toast.success("Ticket reopened")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "The ticket could not be reopened."))
+    }
+  }
+
   const handleStatusChange = async (status: TicketStatus) => {
     try {
       const updated = await supportRepository.updateTicketStatus(ticket.id, status)
       setTicket(updated)
-      toast.success(`Status updated to ${status}`)
+      toast.success("Status updated")
     } catch (error) {
       toast.error(getApiErrorMessage(error, "The status could not be changed."))
     }
@@ -95,6 +110,10 @@ export default function TicketDetailScreen() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isClosed ? (
+            <AdminButton onClick={() => void handleReopen()}>Reopen ticket</AdminButton>
+          ) : (
+            <>
           <select
             value={ticket.status}
             onChange={(event) => void handleStatusChange(event.target.value as TicketStatus)}
@@ -120,6 +139,8 @@ export default function TicketDetailScreen() {
           }}>
             Escalate
           </AdminButton>
+            </>
+          )}
         </div>
       </div>
 
@@ -129,7 +150,6 @@ export default function TicketDetailScreen() {
             <SectionHeader title="Customer Context" icon={<User size={18} />} />
             <div className="mt-4 space-y-3">
               <p className="text-sm font-bold text-brand-navy">{ticket.customerName}</p>
-              <p className="text-[10px] uppercase tracking-widest text-brand-muted">Customer ID {ticket.customerId}</p>
               {ticket.linkedSrNumber && (
                 <button className="flex items-center gap-2 text-xs font-bold text-brand-gold">
                   {ticket.linkedSrNumber} <ExternalLink size={12} />
@@ -144,13 +164,16 @@ export default function TicketDetailScreen() {
               <InfoRow label="Category" value={ticket.category.replace("_", " ")} />
               <InfoRow label="Priority" value={ticket.priority} />
               <InfoRow label="Assigned" value={ticket.assignedAgentName ?? "Unassigned"} />
-              <InfoRow label="SLA" value={new Date(ticket.slaDeadline).toLocaleString()} />
+              <InfoRow label="Respond by" value={new Date(ticket.slaDeadline).toLocaleString()} />
+              {sla && (
+                <p className={cn("text-right text-sm font-bold", sla.overdue ? "text-status-emergency" : "text-status-completed")}>{sla.label}</p>
+              )}
             </div>
           </AdminCard>
         </div>
 
         <div className="xl:col-span-3">
-          <AdminCard className="flex h-[720px] flex-col overflow-hidden rounded-[40px] p-0">
+          <AdminCard className="flex h-[min(720px,80vh)] flex-col overflow-hidden rounded-[40px] p-0">
             <div className="border-b border-border bg-brand-navy/[0.02] p-6">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 items-center justify-center rounded-xl bg-brand-navy text-brand-gold">
@@ -188,6 +211,10 @@ export default function TicketDetailScreen() {
             </div>
 
             <div className="border-t border-border p-6">
+              {isClosed ? (
+                <p className="text-sm text-brand-muted">This ticket is closed. Reopen it to reply.</p>
+              ) : (
+              <>
               <div className="mb-4 flex gap-2">
                 <button
                   onClick={() => setIsInternal(false)}
@@ -223,6 +250,8 @@ export default function TicketDetailScreen() {
                   <Send size={22} />
                 </button>
               </div>
+              </>
+              )}
             </div>
           </AdminCard>
         </div>
@@ -234,8 +263,8 @@ export default function TicketDetailScreen() {
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">{label}</span>
-      <span className="text-right text-sm font-bold capitalize text-brand-navy">{value}</span>
+      <span className="shrink-0 text-xs font-bold uppercase tracking-widest text-brand-muted">{label}</span>
+      <span className="min-w-0 text-right text-sm font-bold capitalize text-brand-navy [overflow-wrap:anywhere]">{value}</span>
     </div>
   )
 }

@@ -4,13 +4,12 @@
  */
 
 import * as React from "react"
-import { AnimatePresence, motion } from "motion/react"
 import { useNavigate } from "react-router-dom"
-import { LayoutGrid, List, Plus, Search, Star, Users } from "lucide-react"
+import { ChevronRight, Filter, LayoutGrid, List, Plus, Search, Star } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminCard } from "@/components/shared/Cards"
+import { StatusBadge } from "@/components/shared/Badges"
 import { AdminTextField } from "@/components/shared/AdminTextField"
-import { TechnicianCard } from "@/components/shared/TechnicianCard"
 import { InlineLoader } from "@/components/shared/Layout"
 import { AdminDropdown } from "@/components/shared/Pickers"
 import { bookingLookupRepository, BookingZoneLookup } from "@/core/network/booking-lookup-repository"
@@ -18,8 +17,13 @@ import { useRBAC } from "@/core/auth/RBACProvider"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { Technician, technicianRepository, TechnicianStatus } from "@/core/network/technician-repository"
 import { cn } from "@/lib/utils"
+import { ratingLabel, slaScore } from "./labels"
 
 type ViewMode = "grid" | "list"
+
+const PAGE_SIZE = 20
+
+const statusBadge = { available: "completed", "on-job": "assigned", "off-duty": "closed", "on-leave": "urgent" } as const
 
 const availabilityOptions: { label: string; value: string }[] = [
   { label: "All statuses", value: "all" },
@@ -50,6 +54,8 @@ export default function TechnicianListScreen() {
   const [skillFilter, setSkillFilter] = React.useState("all")
   const [availabilityFilter, setAvailabilityFilter] = React.useState("all")
   const [minimumRatingFilter, setMinimumRatingFilter] = React.useState("all")
+  const [showFilters, setShowFilters] = React.useState(false)
+  const [visibleCount, setVisibleCount] = React.useState(PAGE_SIZE)
   const [refreshKey, setRefreshKey] = React.useState(0)
   const deferredSearchQuery = React.useDeferredValue(searchQuery)
 
@@ -82,6 +88,7 @@ export default function TechnicianListScreen() {
     const loadTechnicians = async () => {
       setIsLoading(true)
       setErrorMessage("")
+      setVisibleCount(PAGE_SIZE)
 
       try {
         const data = await technicianRepository.getTechnicians({
@@ -106,9 +113,13 @@ export default function TechnicianListScreen() {
     void loadTechnicians()
   }, [availabilityFilter, deferredSearchQuery, minimumRatingFilter, refreshKey, skillFilter, zoneFilter])
 
-  const averageRating = technicians.length > 0
-    ? (technicians.reduce((total, technician) => total + technician.rating, 0) / technicians.length).toFixed(1)
-    : "0.0"
+  const rated = technicians.filter((technician) => technician.rating > 0)
+  const averageRating = rated.length > 0
+    ? (rated.reduce((total, technician) => total + technician.rating, 0) / rated.length).toFixed(1)
+    : ""
+
+  const activeFilterCount = [zoneFilter, skillFilter, availabilityFilter, minimumRatingFilter]
+    .filter((value) => value !== "all").length
 
   const zoneOptions = [
     { label: "All zones", value: "all" },
@@ -124,16 +135,16 @@ export default function TechnicianListScreen() {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Technician Management</h1>
           <p className="text-sm text-brand-muted">
-            Manage field coverage, skill readiness, zone alignment, and technician availability.
+            Zones, skills and availability of your technicians.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-brand-navy/10 bg-brand-navy/5 p-1">
+          <div className="hidden rounded-lg border border-brand-navy/10 bg-brand-navy/5 p-1 md:flex">
             <button
               onClick={() => setViewMode("grid")}
               className={cn(
@@ -163,36 +174,29 @@ export default function TechnicianListScreen() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr,1fr,1fr]">
-        <AdminTextField
-          label="Search"
-          placeholder="Search by name, code, phone, email, or skill..."
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          prefixIcon={<Search size={18} />}
-          className="bg-white"
-        />
-        <AdminCard className="flex items-center gap-4 p-4">
-          <div className="rounded-xl bg-brand-navy p-3 text-brand-gold">
-            <Users size={20} />
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Loaded Technicians</p>
-            <p className="text-xl font-bold text-brand-navy">{technicians.length}</p>
-          </div>
-        </AdminCard>
-        <AdminCard className="flex items-center gap-4 p-4">
-          <div className="rounded-xl bg-brand-gold/15 p-3 text-brand-gold">
-            <Star size={20} />
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Average Rating</p>
-            <p className="text-xl font-bold text-brand-navy">{averageRating}</p>
-          </div>
-        </AdminCard>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <AdminTextField
+            label="Search"
+            placeholder="Search by name, code, phone, email, or skill..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            prefixIcon={<Search size={18} />}
+            className="bg-white"
+          />
+        </div>
+        <AdminButton
+          variant="outline"
+          className="md:hidden"
+          onClick={() => setShowFilters((current) => !current)}
+          aria-expanded={showFilters}
+          iconLeft={<Filter size={16} />}
+        >
+          Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+        </AdminButton>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className={cn("gap-4 md:grid md:grid-cols-2 xl:grid-cols-4", showFilters ? "grid" : "hidden")}>
         <AdminDropdown
           label="Zone"
           options={zoneOptions}
@@ -219,6 +223,14 @@ export default function TechnicianListScreen() {
         />
       </div>
 
+      {!isLoading && !errorMessage && (
+        <p className="text-sm text-brand-muted">
+          <span className="font-bold text-brand-navy">{technicians.length}</span> technician{technicians.length === 1 ? "" : "s"}
+          {" · "}
+          {averageRating ? `Average rating ${averageRating} (${rated.length} rated)` : "No ratings yet"}
+        </p>
+      )}
+
       {isLoading ? (
         <InlineLoader />
       ) : errorMessage ? (
@@ -235,36 +247,71 @@ export default function TechnicianListScreen() {
         <AdminCard className="p-10 text-center">
           <h3 className="text-lg font-bold text-brand-navy">No technicians match the current filters</h3>
           <p className="mt-2 text-sm text-brand-muted">
-            Adjust the search, zone, skill, availability, or rating filters to broaden the result set.
+            Change the search or filters to see more technicians.
           </p>
         </AdminCard>
       ) : (
-        <div
-          className={cn(
-            "grid gap-4",
-            viewMode === "grid" ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
-          )}
-        >
-          <AnimatePresence mode="popLayout">
-            {technicians.map((technician, index) => (
-              <motion.div
+        <>
+          <div
+            className={cn(
+              "grid gap-2 md:gap-3",
+              viewMode === "grid" ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
+            )}
+          >
+            {technicians.slice(0, visibleCount).map((technician) => (
+              <TechnicianRow
                 key={technician.id}
-                layout
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.18, delay: index * 0.03 }}
-              >
-                <TechnicianCard
-                  technician={technician}
-                  onClick={() => navigate(`/team/${technician.id}`)}
-                  className={viewMode === "list" ? "flex flex-row items-center gap-6" : ""}
-                />
-              </motion.div>
+                technician={technician}
+                onClick={() => navigate(`/team/${technician.id}`)}
+              />
             ))}
-          </AnimatePresence>
-        </div>
+          </div>
+          {technicians.length > visibleCount && (
+            <div className="flex justify-center">
+              <AdminButton variant="outline" onClick={() => setVisibleCount((current) => current + PAGE_SIZE)}>
+                Show more ({technicians.length - visibleCount} left)
+              </AdminButton>
+            </div>
+          )}
+        </>
       )}
     </div>
+  )
+}
+
+function TechnicianRow({ technician, onClick }: { key?: string; technician: Technician; onClick: () => void }) {
+  const sla = slaScore(technician.performance.slaCompliance, technician.rating)
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-[12px] border border-border bg-brand-surface p-3 text-left transition-colors hover:border-brand-gold"
+    >
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 truncate text-sm font-bold text-brand-navy">{technician.name}</h3>
+          <StatusBadge status={statusBadge[technician.status]} className="shrink-0">
+            {technician.status.replace("-", " ")}
+          </StatusBadge>
+        </div>
+        <p className="truncate text-xs text-brand-muted">
+          {technician.zones.join(", ")} · {technician.todayJobCount} job{technician.todayJobCount === 1 ? "" : "s"} today
+        </p>
+        <p className="flex flex-wrap items-center gap-x-3 text-xs">
+          <span className="flex items-center gap-1 text-brand-navy">
+            <Star size={12} className="text-status-pending" />
+            {ratingLabel(technician.rating)}
+          </span>
+          <span className={cn("font-bold", sla.tone)}>{sla.text}</span>
+          {technician.skills.length > 0 && (
+            <span className="hidden min-w-0 truncate text-brand-muted md:inline">
+              {technician.skills.slice(0, 3).map((skill) => skill.name).join(", ")}
+            </span>
+          )}
+        </p>
+      </div>
+      <ChevronRight size={16} className="shrink-0 text-brand-muted" />
+    </button>
   )
 }

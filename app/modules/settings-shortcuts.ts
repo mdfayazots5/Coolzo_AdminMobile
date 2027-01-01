@@ -12,7 +12,7 @@ export const SETTINGS_SHORTCUTS: SettingsShortcut[] = [
   {
     id: "services",
     title: "Service Catalog",
-    description: "Manage services, brands, and equipment references.",
+    description: "Manage service categories and services.",
     path: "/settings/master/services",
     module: "settings",
   },

@@ -23,6 +23,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
+import { money } from "@/features/billing/shared"
 
 export default function PurchaseOrderDetail() {
   const { id } = useParams();
@@ -113,16 +114,16 @@ export default function PurchaseOrderDetail() {
             <div className="space-y-4 mt-4">
               <div className="flex justify-between items-center">
                 <span className="text-xs opacity-60">Subtotal</span>
-                <span className="text-sm font-bold">₹{po.subtotal.toLocaleString()}</span>
+                <span className="text-sm font-bold">{money(po.subtotal)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-xs opacity-60">Tax</span>
-                <span className="text-sm font-bold">₹{po.tax.toLocaleString()}</span>
+                <span className="text-sm font-bold">{money(po.tax)}</span>
               </div>
               <div className="h-px bg-brand-gold/20" />
               <div className="flex justify-between items-center">
                 <span className="text-sm font-bold">Grand Total</span>
-                <span className="text-2xl font-bold">₹{po.total.toLocaleString()}</span>
+                <span className="text-2xl font-bold">{money(po.total)}</span>
               </div>
             </div>
           </AdminCard>
@@ -173,10 +174,10 @@ export default function PurchaseOrderDetail() {
                         )}
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm text-brand-muted">₹{item.unitPrice.toLocaleString()}</span>
+                        <span className="text-sm text-brand-muted">{money(item.unitPrice)}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm font-bold text-brand-navy">₹{item.total.toLocaleString()}</span>
+                        <span className="text-sm font-bold text-brand-navy">{money(item.total)}</span>
                       </td>
                     </tr>
                   ))}

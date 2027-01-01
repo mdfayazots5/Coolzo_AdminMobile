@@ -10,9 +10,14 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { StatusBadge } from "@/components/shared/Badges"
 import { useMasterData } from "@/core/master-data/MasterDataProvider"
-import { asOptionalNumber, getMetadataBoolean, getMetadataNumber, getMetadataString, getMetadataStringList, toSlugCode } from "./configuration-utils"
+import { asOptionalNumber, getMetadataBoolean, getMetadataNumber, getMetadataString, getMetadataStringList, parseCsvList, toSlugCode } from "./configuration-utils"
 import { AlertTriangle, GitBranchPlus, Save, ShieldCheck, Siren, Wrench, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { useLocation } from "react-router-dom"
+import { roleRepository, Role } from "@/core/network/role-repository"
+import { governanceRepository, NotificationTemplate } from "@/core/network/governance-repository"
+import { UserRole } from "@/store/auth-store"
+import { SectionTabs } from "./SectionTabs"
 
 interface MasterRuleFormState {
   id?: string
@@ -71,7 +76,7 @@ const createMasterForm = (sortOrder = 1): MasterRuleFormState => ({
 
 const createJobStatusForm = (sortOrder = 1): JobStatusFormState => ({
   ...createMasterForm(sortOrder),
-  colorHex: "#0F172A",
+  colorHex: "#1B2A4A",
   nextStatuses: "",
   isTerminal: false,
 })
@@ -88,7 +93,7 @@ const createSkillForm = (sortOrder = 1): SkillFormState => ({
 })
 
 const createSlaForm = (): SlaTargetFormState => ({
-  key: "standard",
+  key: "",
   label: "Standard",
   assignmentHours: "2",
   arrivalHours: "6",
@@ -97,7 +102,7 @@ const createSlaForm = (): SlaTargetFormState => ({
 })
 
 const createEscalationForm = (): EscalationRuleFormState => ({
-  key: "standard-breach",
+  key: "",
   ruleName: "Standard SLA Breach",
   triggerEvent: "sla-breach",
   thresholdMinutes: "60",
@@ -109,7 +114,38 @@ const createEscalationForm = (): EscalationRuleFormState => ({
 // one shared empty list: a new [] on every render restarts the effects that depend on it
 const NO_RECORDS: never[] = []
 
+const TABS = [
+  { id: "statuses", label: "Job statuses" },
+  { id: "urgency", label: "Urgency" },
+  { id: "skills", label: "Skills" },
+  { id: "sla", label: "Time targets" },
+  { id: "escalation", label: "Escalation" },
+] as const
+
+type TabId = (typeof TABS)[number]["id"]
+
+const TRIGGER_EVENTS: Record<string, string> = { "sla-breach": "A time target is missed" }
+
+const roleName = (code: string) =>
+  code.toLowerCase().split("_").map((word) => (word === "ops" ? "Operations" : word.charAt(0).toUpperCase() + word.slice(1))).join(" ")
+
+const colourOf = (value: string) => (/^#[0-9a-f]{6}$/i.test(value) ? value : "#1B2A4A")
+
+const selectClass = "h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 text-sm font-normal text-brand-navy"
+
+const showForm = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }))
+
 export default function WorkflowConfigScreen() {
+  const location = useLocation()
+  const [tab, setTab] = React.useState<TabId>(location.pathname.endsWith("/sla") ? "sla" : "statuses")
+  const [roles, setRoles] = React.useState<Role[]>([])
+  const [templates, setTemplates] = React.useState<NotificationTemplate[]>([])
+
+  React.useEffect(() => {
+    roleRepository.getRoles().then(setRoles).catch(() => {})
+    governanceRepository.getNotificationTemplates().then(setTemplates).catch(() => {})
+  }, [])
+
   const {
     masterData,
     configurations,
@@ -254,11 +290,11 @@ export default function WorkflowConfigScreen() {
           loadConfiguration("auto-escalation-rules"),
         ])
 
-        resetJobStatusForm(loadedJobStatuses[0])
-        resetUrgencyForm(loadedUrgencies[0])
-        resetSkillForm(loadedSkills[0])
-        resetSlaForm(loadedSlaTargets[0])
-        resetEscalationForm(loadedEscalationRules[0])
+        setJobStatusForm(createJobStatusForm(loadedJobStatuses.length + 1))
+        setUrgencyForm(createUrgencyForm(loadedUrgencies.length + 1))
+        setSkillForm(createSkillForm(loadedSkills.length + 1))
+        if (loadedSlaTargets.length === 0) resetSlaForm()
+        if (loadedEscalationRules.length === 0) resetEscalationForm()
       } catch (error) {
         console.error(error)
         toast.error("Unable to load workflow configuration")
@@ -268,11 +304,11 @@ export default function WorkflowConfigScreen() {
     }
 
     void loadWorkflowData()
-  }, [loadConfiguration, loadMasterData, resetEscalationForm, resetJobStatusForm, resetSkillForm, resetSlaForm, resetUrgencyForm])
+  }, [loadConfiguration, loadMasterData])
 
   const handleSaveJobStatus = async () => {
     if (!jobStatusForm.label.trim()) {
-      toast.error("Status label is required")
+      toast.error("Name is required")
       return
     }
 
@@ -307,7 +343,7 @@ export default function WorkflowConfigScreen() {
 
   const handleSaveUrgency = async () => {
     if (!urgencyForm.label.trim()) {
-      toast.error("Urgency label is required")
+      toast.error("Name is required")
       return
     }
 
@@ -338,7 +374,7 @@ export default function WorkflowConfigScreen() {
 
   const handleSaveSkillTag = async () => {
     if (!skillForm.label.trim()) {
-      toast.error("Skill tag label is required")
+      toast.error("Name is required")
       return
     }
 
@@ -367,8 +403,8 @@ export default function WorkflowConfigScreen() {
   }
 
   const handleSaveSlaTarget = async () => {
-    if (!slaForm.key.trim()) {
-      toast.error("SLA key is required")
+    if (!slaForm.label.trim()) {
+      toast.error("Name is required")
       return
     }
 
@@ -376,7 +412,7 @@ export default function WorkflowConfigScreen() {
     try {
       await saveConfiguration("sla-targets", {
         id: slaForm.id,
-        key: slaForm.key.trim(),
+        key: slaForm.key.trim() || toSlugCode(slaForm.label),
         valueType: "json",
         isActive: slaForm.isActive,
         metadata: {
@@ -386,19 +422,19 @@ export default function WorkflowConfigScreen() {
           completionHours: asOptionalNumber(slaForm.completionHours),
         },
       })
-      toast.success("SLA target saved")
+      toast.success("Time target saved")
       resetSlaForm()
     } catch (error) {
       console.error(error)
-      toast.error("Failed to save SLA target")
+      toast.error("Failed to save time target")
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleSaveEscalationRule = async () => {
-    if (!escalationForm.key.trim()) {
-      toast.error("Escalation rule key is required")
+    if (!escalationForm.ruleName.trim()) {
+      toast.error("Rule name is required")
       return
     }
 
@@ -406,7 +442,7 @@ export default function WorkflowConfigScreen() {
     try {
       await saveConfiguration("auto-escalation-rules", {
         id: escalationForm.id,
-        key: escalationForm.key.trim(),
+        key: escalationForm.key.trim() || toSlugCode(escalationForm.ruleName),
         valueType: "json",
         isActive: escalationForm.isActive,
         metadata: {
@@ -430,7 +466,8 @@ export default function WorkflowConfigScreen() {
     }
   }
 
-  const handleDeleteMasterRecord = async (slug: "job-statuses" | "urgency-levels" | "skill-tags", id: string) => {
+  const handleDeleteMasterRecord = async (slug: "job-statuses" | "urgency-levels" | "skill-tags", id: string, label: string) => {
+    if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return
     setIsSaving(true)
     try {
       await removeMasterData(slug, id)
@@ -441,7 +478,7 @@ export default function WorkflowConfigScreen() {
       } else {
         resetSkillForm()
       }
-      toast.success("Master record removed")
+      toast.success("Deleted")
     } catch (error) {
       console.error(error)
       toast.error("Failed to delete record")
@@ -457,22 +494,73 @@ export default function WorkflowConfigScreen() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Workflow, SLA & Skills</h1>
+        <h1 className="text-2xl font-bold text-brand-navy">Workflow Rules</h1>
         <p className="text-sm text-brand-muted">
-          Configure dispatch statuses, urgency levels, technician skill tags, service-level targets, and escalation policies.
+          Job statuses, urgency, skills, time targets and who is told when a job is late.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <AdminCard className="p-6 space-y-5">
-          <SectionHeader title="Job Status Workflow" icon={<GitBranchPlus size={18} />} />
+      <SectionTabs tabs={[...TABS]} value={tab} onChange={setTab} />
+
+      <div className="max-w-3xl">
+        {tab === "statuses" && (
+        <AdminCard className="p-4 sm:p-6 space-y-5">
+          <SectionHeader title="Job statuses" icon={<GitBranchPlus size={18} />} />
+          <div className="space-y-3">
+            {jobStatuses.length === 0 && <p className="text-sm text-brand-muted">None yet.</p>}
+            {jobStatuses.map((status) => (
+              <div key={status.id} className="rounded-2xl border border-border p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-brand-navy">{status.label}</p>
+                    
+                  </div>
+                  <StatusBadge status={status.isActive ? "completed" : "cancelled"}>
+                    {status.isActive ? "active" : "inactive"}
+                  </StatusBadge>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
+                  <span>Next: {getMetadataStringList(status.metadata, "nextStatuses").map((code) => jobStatuses.find((item) => item.code === code)?.label ?? code).join(", ") || "None"}</span>
+                  <span className="size-4 rounded-full border border-border" style={{ backgroundColor: getMetadataString(status.metadata, "colorHex", "#1B2A4A") }} />
+                  <span>{getMetadataBoolean(status.metadata, "isTerminal", false) ? "Final step" : ""}</span>
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <AdminButton type="button" variant="secondary" size="sm" onClick={() => { resetJobStatusForm(status); showForm("form-statuses") }}>
+                    Edit
+                  </AdminButton>
+                  <AdminButton type="button" variant="destructive" size="sm" className="ml-auto" onClick={() => void handleDeleteMasterRecord("job-statuses", status.id, status.label)} iconLeft={<Trash2 size={14} />}>
+                    Delete
+                  </AdminButton>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div id="form-statuses" className="scroll-mt-20 border-t border-border pt-4">
+            <h3 className="text-sm font-bold text-brand-navy">{jobStatusForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Code" helperText="Short unique code, capital letters and no spaces" value={jobStatusForm.code} onChange={(event) => setJobStatusForm((current) => ({ ...current, code: event.target.value }))} />
-            <AdminTextField label="Label" value={jobStatusForm.label} onChange={(event) => setJobStatusForm((current) => ({ ...current, label: event.target.value }))} />
+            <AdminTextField label="Name" value={jobStatusForm.label} onChange={(event) => setJobStatusForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={jobStatusForm.description} onChange={(event) => setJobStatusForm((current) => ({ ...current, description: event.target.value }))} />
-            <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={jobStatusForm.sortOrder} onChange={(event) => setJobStatusForm((current) => ({ ...current, sortOrder: event.target.value }))} />
-            <AdminTextField label="Color Hex" helperText="Six-digit colour, for example #1B2A4A" value={jobStatusForm.colorHex} onChange={(event) => setJobStatusForm((current) => ({ ...current, colorHex: event.target.value }))} />
-            <AdminTextField label="Allowed Next Statuses" value={jobStatusForm.nextStatuses} helperText="Comma separated status codes" onChange={(event) => setJobStatusForm((current) => ({ ...current, nextStatuses: event.target.value }))} />
+            <AdminTextField label="List position" helperText="Lower numbers are listed first" type="number" value={jobStatusForm.sortOrder} onChange={(event) => setJobStatusForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+            <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+              Colour
+              <input type="color" value={colourOf(jobStatusForm.colorHex)} onChange={(event) => setJobStatusForm((current) => ({ ...current, colorHex: event.target.value }))} className="block h-10 w-20 cursor-pointer rounded-[8px] border border-input" />
+            </label>
+            <fieldset className="md:col-span-2">
+              <legend className="text-xs font-semibold text-brand-muted">Can move next to</legend>
+              <div className="flex flex-wrap gap-x-4">
+                {jobStatuses.filter((item) => item.id !== jobStatusForm.id).map((item) => {
+                  const picked = parseCsvList(jobStatusForm.nextStatuses)
+                  return (
+                    <label key={item.id} className="inline-flex min-h-11 items-center gap-2 text-sm text-brand-navy">
+                      <input type="checkbox" className="size-4" checked={picked.includes(item.code)} onChange={() => setJobStatusForm((current) => ({ ...current, nextStatuses: (picked.includes(item.code) ? picked.filter((code) => code !== item.code) : [...picked, item.code]).join(", ") }))} />
+                      {item.label}
+                    </label>
+                  )
+                })}
+                {jobStatuses.length === 0 && <p className="text-sm text-brand-muted">Add statuses first.</p>}
+              </div>
+            </fieldset>
           </div>
           <div className="flex flex-wrap items-center gap-6">
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
@@ -485,7 +573,7 @@ export default function WorkflowConfigScreen() {
             </label>
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
               <input type="checkbox" checked={jobStatusForm.isTerminal} onChange={(event) => setJobStatusForm((current) => ({ ...current, isTerminal: event.target.checked }))} />
-              Terminal status
+              Final step
             </label>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -496,45 +584,55 @@ export default function WorkflowConfigScreen() {
               Clear
             </AdminButton>
           </div>
+        </AdminCard>
+        )}
+
+        {tab === "urgency" && (
+        <AdminCard className="p-4 sm:p-6 space-y-5">
+          <SectionHeader title="Urgency Levels" icon={<Siren size={18} />} />
           <div className="space-y-3">
-            {jobStatuses.map((status) => (
-              <div key={status.id} className="rounded-2xl border border-border p-4">
+            {urgencyLevels.length === 0 && <p className="text-sm text-brand-muted">None yet.</p>}
+            {urgencyLevels.map((urgency) => (
+              <div key={urgency.id} className="rounded-2xl border border-border p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-bold text-brand-navy">{status.label}</p>
-                    <p className="text-xs text-brand-muted">{status.code}</p>
+                    <p className="text-sm font-bold text-brand-navy">{urgency.label}</p>
+                    
                   </div>
-                  <StatusBadge status={status.isActive ? "completed" : "cancelled"}>
-                    {status.isActive ? "active" : "inactive"}
+                  <StatusBadge status={urgency.isActive ? "completed" : "cancelled"}>
+                    {urgency.isActive ? "active" : "inactive"}
                   </StatusBadge>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
-                  <span>Next: {getMetadataStringList(status.metadata, "nextStatuses").join(", ") || "None"}</span>
-                  <span>Color: {getMetadataString(status.metadata, "colorHex", "#0F172A")}</span>
-                  <span>{getMetadataBoolean(status.metadata, "isTerminal", false) ? "Terminal" : "Non-terminal"}</span>
+                  <span>Surcharge: {getMetadataNumber(urgency.metadata, "surchargePercent", 0)}%</span>
+                  <span>Escalation: {getMetadataString(escalationRules.find((rule) => rule.key === getMetadataString(urgency.metadata, "escalationPolicyKey"))?.metadata ?? {}, "ruleName", "Not linked")}</span>
                 </div>
                 <div className="mt-3 flex gap-2">
-                  <AdminButton type="button" variant="secondary" size="sm" onClick={() => resetJobStatusForm(status)}>
+                  <AdminButton type="button" variant="secondary" size="sm" onClick={() => { resetUrgencyForm(urgency); showForm("form-urgency") }}>
                     Edit
                   </AdminButton>
-                  <AdminButton type="button" variant="destructive" size="sm" onClick={() => void handleDeleteMasterRecord("job-statuses", status.id)} iconLeft={<Trash2 size={14} />}>
+                  <AdminButton type="button" variant="destructive" size="sm" className="ml-auto" onClick={() => void handleDeleteMasterRecord("urgency-levels", urgency.id, urgency.label)} iconLeft={<Trash2 size={14} />}>
                     Delete
                   </AdminButton>
                 </div>
               </div>
             ))}
           </div>
-        </AdminCard>
-
-        <AdminCard className="p-6 space-y-5">
-          <SectionHeader title="Urgency Levels" icon={<Siren size={18} />} />
+          <div id="form-urgency" className="scroll-mt-20 border-t border-border pt-4">
+            <h3 className="text-sm font-bold text-brand-navy">{urgencyForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Code" helperText="Short unique code, capital letters and no spaces" value={urgencyForm.code} onChange={(event) => setUrgencyForm((current) => ({ ...current, code: event.target.value }))} />
-            <AdminTextField label="Label" value={urgencyForm.label} onChange={(event) => setUrgencyForm((current) => ({ ...current, label: event.target.value }))} />
+            <AdminTextField label="Name" value={urgencyForm.label} onChange={(event) => setUrgencyForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={urgencyForm.description} onChange={(event) => setUrgencyForm((current) => ({ ...current, description: event.target.value }))} />
-            <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={urgencyForm.sortOrder} onChange={(event) => setUrgencyForm((current) => ({ ...current, sortOrder: event.target.value }))} />
-            <AdminTextField label="Surcharge Percent" helperText="Extra charge as a percentage" type="number" value={urgencyForm.surchargePercent} onChange={(event) => setUrgencyForm((current) => ({ ...current, surchargePercent: event.target.value }))} />
-            <AdminTextField label="Escalation Policy Key" helperText="Which escalation rule applies" value={urgencyForm.escalationPolicyKey} onChange={(event) => setUrgencyForm((current) => ({ ...current, escalationPolicyKey: event.target.value }))} />
+            <AdminTextField label="List position" helperText="Lower numbers are listed first" type="number" value={urgencyForm.sortOrder} onChange={(event) => setUrgencyForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+            <AdminTextField label="Extra charge (%)" helperText="Extra charge as a percentage" type="number" value={urgencyForm.surchargePercent} onChange={(event) => setUrgencyForm((current) => ({ ...current, surchargePercent: event.target.value }))} />
+            <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+              Escalation rule
+              <select value={urgencyForm.escalationPolicyKey} onChange={(event) => setUrgencyForm((current) => ({ ...current, escalationPolicyKey: event.target.value }))} className={selectClass}>
+                <option value="">None</option>
+                {escalationRules.map((rule) => <option key={rule.id} value={rule.key}>{getMetadataString(rule.metadata, "ruleName", rule.key)}</option>)}
+              </select>
+            </label>
           </div>
           <div className="flex flex-wrap items-center gap-6">
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
@@ -554,42 +652,48 @@ export default function WorkflowConfigScreen() {
               Clear
             </AdminButton>
           </div>
+        </AdminCard>
+        )}
+
+        {tab === "skills" && (
+        <AdminCard className="p-4 sm:p-6 space-y-5">
+          <SectionHeader title="Technician skills" icon={<Wrench size={18} />} />
           <div className="space-y-3">
-            {urgencyLevels.map((urgency) => (
-              <div key={urgency.id} className="rounded-2xl border border-border p-4">
+            {skillTags.length === 0 && <p className="text-sm text-brand-muted">None yet.</p>}
+            {skillTags.map((skill) => (
+              <div key={skill.id} className="rounded-2xl border border-border p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-bold text-brand-navy">{urgency.label}</p>
-                    <p className="text-xs text-brand-muted">{urgency.code}</p>
+                    <p className="text-sm font-bold text-brand-navy">{skill.label}</p>
+                    
                   </div>
-                  <StatusBadge status={urgency.isActive ? "completed" : "cancelled"}>
-                    {urgency.isActive ? "active" : "inactive"}
+                  <StatusBadge status={skill.isActive ? "completed" : "cancelled"}>
+                    {skill.isActive ? "active" : "inactive"}
                   </StatusBadge>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
-                  <span>Surcharge: {getMetadataNumber(urgency.metadata, "surchargePercent", 0)}%</span>
-                  <span>Escalation: {getMetadataString(urgency.metadata, "escalationPolicyKey", "Not linked")}</span>
+                <div className="mt-3 text-xs text-brand-navy">
+                  {getMetadataBoolean(skill.metadata, "certificationRequired", false)
+                    ? "Certificate needed"
+                    : "Certificate not needed"}
                 </div>
                 <div className="mt-3 flex gap-2">
-                  <AdminButton type="button" variant="secondary" size="sm" onClick={() => resetUrgencyForm(urgency)}>
+                  <AdminButton type="button" variant="secondary" size="sm" onClick={() => { resetSkillForm(skill); showForm("form-skills") }}>
                     Edit
                   </AdminButton>
-                  <AdminButton type="button" variant="destructive" size="sm" onClick={() => void handleDeleteMasterRecord("urgency-levels", urgency.id)} iconLeft={<Trash2 size={14} />}>
+                  <AdminButton type="button" variant="destructive" size="sm" className="ml-auto" onClick={() => void handleDeleteMasterRecord("skill-tags", skill.id, skill.label)} iconLeft={<Trash2 size={14} />}>
                     Delete
                   </AdminButton>
                 </div>
               </div>
             ))}
           </div>
-        </AdminCard>
-
-        <AdminCard className="p-6 space-y-5">
-          <SectionHeader title="Technician Skill Tags" icon={<Wrench size={18} />} />
+          <div id="form-skills" className="scroll-mt-20 border-t border-border pt-4">
+            <h3 className="text-sm font-bold text-brand-navy">{skillForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AdminTextField label="Code" helperText="Short unique code, capital letters and no spaces" value={skillForm.code} onChange={(event) => setSkillForm((current) => ({ ...current, code: event.target.value }))} />
-            <AdminTextField label="Label" value={skillForm.label} onChange={(event) => setSkillForm((current) => ({ ...current, label: event.target.value }))} />
+            <AdminTextField label="Name" value={skillForm.label} onChange={(event) => setSkillForm((current) => ({ ...current, label: event.target.value }))} />
             <AdminTextField label="Description" value={skillForm.description} onChange={(event) => setSkillForm((current) => ({ ...current, description: event.target.value }))} />
-            <AdminTextField label="Sort Order" helperText="Lower numbers are listed first" type="number" value={skillForm.sortOrder} onChange={(event) => setSkillForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+            <AdminTextField label="List position" helperText="Lower numbers are listed first" type="number" value={skillForm.sortOrder} onChange={(event) => setSkillForm((current) => ({ ...current, sortOrder: event.target.value }))} />
           </div>
           <div className="flex flex-wrap items-center gap-6">
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
@@ -602,7 +706,7 @@ export default function WorkflowConfigScreen() {
             </label>
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
               <input type="checkbox" checked={skillForm.certificationRequired} onChange={(event) => setSkillForm((current) => ({ ...current, certificationRequired: event.target.checked }))} />
-              Certification required
+              Certificate needed
             </label>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -613,64 +717,19 @@ export default function WorkflowConfigScreen() {
               Clear
             </AdminButton>
           </div>
-          <div className="space-y-3">
-            {skillTags.map((skill) => (
-              <div key={skill.id} className="rounded-2xl border border-border p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-brand-navy">{skill.label}</p>
-                    <p className="text-xs text-brand-muted">{skill.code}</p>
-                  </div>
-                  <StatusBadge status={skill.isActive ? "completed" : "cancelled"}>
-                    {skill.isActive ? "active" : "inactive"}
-                  </StatusBadge>
-                </div>
-                <div className="mt-3 text-xs text-brand-navy">
-                  {getMetadataBoolean(skill.metadata, "certificationRequired", false)
-                    ? "Certification required"
-                    : "Certification optional"}
-                </div>
-                <div className="mt-3 flex gap-2">
-                  <AdminButton type="button" variant="secondary" size="sm" onClick={() => resetSkillForm(skill)}>
-                    Edit
-                  </AdminButton>
-                  <AdminButton type="button" variant="destructive" size="sm" onClick={() => void handleDeleteMasterRecord("skill-tags", skill.id)} iconLeft={<Trash2 size={14} />}>
-                    Delete
-                  </AdminButton>
-                </div>
-              </div>
-            ))}
-          </div>
         </AdminCard>
+        )}
 
-        <div className="space-y-6">
-          <AdminCard className="p-6 space-y-5">
-            <SectionHeader title="SLA Targets" icon={<ShieldCheck size={18} />} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="SLA Key" helperText="Short unique name for this time target" value={slaForm.key} onChange={(event) => setSlaForm((current) => ({ ...current, key: event.target.value }))} />
-              <AdminTextField label="Label" value={slaForm.label} onChange={(event) => setSlaForm((current) => ({ ...current, label: event.target.value }))} />
-              <AdminTextField label="Assignment SLA (Hours)" helperText="Hours allowed to assign a technician" type="number" value={slaForm.assignmentHours} onChange={(event) => setSlaForm((current) => ({ ...current, assignmentHours: event.target.value }))} />
-              <AdminTextField label="Arrival SLA (Hours)" helperText="Hours allowed to reach the customer" type="number" value={slaForm.arrivalHours} onChange={(event) => setSlaForm((current) => ({ ...current, arrivalHours: event.target.value }))} />
-              <AdminTextField label="Completion SLA (Hours)" helperText="Hours allowed to finish the work" type="number" value={slaForm.completionHours} onChange={(event) => setSlaForm((current) => ({ ...current, completionHours: event.target.value }))} />
-            </div>
-            <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
-              <input type="checkbox" checked={slaForm.isActive} onChange={(event) => setSlaForm((current) => ({ ...current, isActive: event.target.checked }))} />
-              Active target
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <AdminButton onClick={handleSaveSlaTarget} isLoading={isSaving} iconLeft={<Save size={18} />}>
-                {slaForm.id ? "Update SLA Target" : "Create SLA Target"}
-              </AdminButton>
-              <AdminButton type="button" variant="secondary" onClick={() => resetSlaForm()}>
-                Clear
-              </AdminButton>
-            </div>
+        {tab === "sla" && (
+          <AdminCard className="p-4 sm:p-6 space-y-5">
+            <SectionHeader title="Time targets" icon={<ShieldCheck size={18} />} />
             <div className="space-y-3">
+            {slaTargets.length === 0 && <p className="text-sm text-brand-muted">None yet.</p>}
               {slaTargets.map((target) => (
                 <button
                   key={target.id}
                   type="button"
-                  onClick={() => resetSlaForm(target)}
+                  onClick={() => { resetSlaForm(target); showForm("form-sla") }}
                   className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -678,7 +737,7 @@ export default function WorkflowConfigScreen() {
                       <p className="text-sm font-bold text-brand-navy">
                         {getMetadataString(target.metadata, "label", target.key)}
                       </p>
-                      <p className="text-xs text-brand-muted">{target.key}</p>
+                      
                     </div>
                     <StatusBadge status={target.isActive ? "completed" : "cancelled"}>
                       {target.isActive ? "active" : "inactive"}
@@ -692,17 +751,99 @@ export default function WorkflowConfigScreen() {
                 </button>
               ))}
             </div>
-          </AdminCard>
-
-          <AdminCard className="p-6 space-y-5">
-            <SectionHeader title="Auto-Escalation Rules" icon={<AlertTriangle size={18} />} />
+          <div id="form-sla" className="scroll-mt-20 border-t border-border pt-4">
+            <h3 className="text-sm font-bold text-brand-navy">{slaForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
+          </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AdminTextField label="Rule Key" helperText="Short unique name used to find this rule" value={escalationForm.key} onChange={(event) => setEscalationForm((current) => ({ ...current, key: event.target.value }))} />
+              <AdminTextField label="Name" value={slaForm.label} onChange={(event) => setSlaForm((current) => ({ ...current, label: event.target.value }))} />
+              <AdminTextField label="Assign within (hours)" helperText="Hours allowed to assign a technician" type="number" value={slaForm.assignmentHours} onChange={(event) => setSlaForm((current) => ({ ...current, assignmentHours: event.target.value }))} />
+              <AdminTextField label="Arrive within (hours)" helperText="Hours allowed to reach the customer" type="number" value={slaForm.arrivalHours} onChange={(event) => setSlaForm((current) => ({ ...current, arrivalHours: event.target.value }))} />
+              <AdminTextField label="Finish within (hours)" helperText="Hours allowed to finish the work" type="number" value={slaForm.completionHours} onChange={(event) => setSlaForm((current) => ({ ...current, completionHours: event.target.value }))} />
+            </div>
+            <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
+              <input type="checkbox" checked={slaForm.isActive} onChange={(event) => setSlaForm((current) => ({ ...current, isActive: event.target.checked }))} />
+              Active target
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <AdminButton onClick={handleSaveSlaTarget} isLoading={isSaving} iconLeft={<Save size={18} />}>
+                {slaForm.id ? "Save changes" : "Add time target"}
+              </AdminButton>
+              <AdminButton type="button" variant="secondary" onClick={() => resetSlaForm()}>
+                Clear
+              </AdminButton>
+            </div>
+          </AdminCard>
+        )}
+
+        {tab === "escalation" && (
+          <AdminCard className="p-4 sm:p-6 space-y-5">
+            <SectionHeader title="Escalation rules" icon={<AlertTriangle size={18} />} />
+            <div className="space-y-3">
+            {escalationRules.length === 0 && <p className="text-sm text-brand-muted">None yet.</p>}
+              {escalationRules.map((rule) => (
+                <button
+                  key={rule.id}
+                  type="button"
+                  onClick={() => { resetEscalationForm(rule); showForm("form-escalation") }}
+                  className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-brand-navy">
+                        {getMetadataString(rule.metadata, "ruleName", rule.key)}
+                      </p>
+                      
+                    </div>
+                    <StatusBadge status={rule.isActive ? "completed" : "cancelled"}>
+                      {rule.isActive ? "active" : "inactive"}
+                    </StatusBadge>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
+                    <span>When: {TRIGGER_EVENTS[getMetadataString(rule.metadata, "triggerEvent")] ?? getMetadataString(rule.metadata, "triggerEvent", "Not set")}</span>
+                    <span>After {getMetadataNumber(rule.metadata, "thresholdMinutes", 0)} minutes</span>
+                    <span>Tell: {getMetadataStringList(rule.metadata, "recipientRoles").map(roleName).join(", ") || "Nobody"}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          <div id="form-escalation" className="scroll-mt-20 border-t border-border pt-4">
+            <h3 className="text-sm font-bold text-brand-navy">{escalationForm.id ? "Edit" : "Add new (not saved yet)"}</h3>
+          </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <AdminTextField label="Rule Name" value={escalationForm.ruleName} onChange={(event) => setEscalationForm((current) => ({ ...current, ruleName: event.target.value }))} />
-              <AdminTextField label="Trigger Event" value={escalationForm.triggerEvent} onChange={(event) => setEscalationForm((current) => ({ ...current, triggerEvent: event.target.value }))} />
-              <AdminTextField label="Threshold Minutes" type="number" value={escalationForm.thresholdMinutes} onChange={(event) => setEscalationForm((current) => ({ ...current, thresholdMinutes: event.target.value }))} />
-              <AdminTextField label="Recipient Roles" value={escalationForm.recipientRoles} helperText="Comma separated role codes" onChange={(event) => setEscalationForm((current) => ({ ...current, recipientRoles: event.target.value }))} />
-              <AdminTextField label="Notification Template Id" value={escalationForm.notificationTemplateId} onChange={(event) => setEscalationForm((current) => ({ ...current, notificationTemplateId: event.target.value }))} />
+              <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+                When this happens
+                <select value={escalationForm.triggerEvent} onChange={(event) => setEscalationForm((current) => ({ ...current, triggerEvent: event.target.value }))} className={selectClass}>
+                  {Array.from(new Set([...Object.keys(TRIGGER_EVENTS), ...escalationRules.map((rule) => getMetadataString(rule.metadata, "triggerEvent")), escalationForm.triggerEvent])).filter(Boolean).map((value) => (
+                    <option key={value} value={value}>{TRIGGER_EVENTS[value] ?? value}</option>
+                  ))}
+                </select>
+              </label>
+              <AdminTextField label="After how many minutes" type="number" value={escalationForm.thresholdMinutes} onChange={(event) => setEscalationForm((current) => ({ ...current, thresholdMinutes: event.target.value }))} />
+              <fieldset className="md:col-span-2">
+                <legend className="text-xs font-semibold text-brand-muted">Who to tell</legend>
+                <div className="flex flex-wrap gap-x-4">
+                  {Array.from(new Set([...Object.values(UserRole).filter((code) => roles.some((role) => role.name.replace(/[^a-z]/gi, "").toLowerCase() === roleName(code).replace(/[^a-z]/gi, "").toLowerCase())), ...parseCsvList(escalationForm.recipientRoles)])).map((code) => {
+                    const picked = parseCsvList(escalationForm.recipientRoles)
+                    return (
+                      <label key={code} className="inline-flex min-h-11 items-center gap-2 text-sm text-brand-navy">
+                        <input type="checkbox" className="size-4" checked={picked.includes(code)} onChange={() => setEscalationForm((current) => ({ ...current, recipientRoles: (picked.includes(code) ? picked.filter((item) => item !== code) : [...picked, code]).join(", ") }))} />
+                        {roleName(code)}
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+              <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+                Message to send
+                <select value={escalationForm.notificationTemplateId} onChange={(event) => setEscalationForm((current) => ({ ...current, notificationTemplateId: event.target.value }))} className={selectClass}>
+                  <option value="">None</option>
+                  {templates.map((template) => <option key={template.id} value={String(template.id)}>{template.triggerEvent} ({template.channel})</option>)}
+                  {escalationForm.notificationTemplateId && !templates.some((template) => String(template.id) === escalationForm.notificationTemplateId) && (
+                    <option value={escalationForm.notificationTemplateId}>Saved message {escalationForm.notificationTemplateId}</option>
+                  )}
+                </select>
+              </label>
             </div>
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
               <input type="checkbox" checked={escalationForm.isActive} onChange={(event) => setEscalationForm((current) => ({ ...current, isActive: event.target.checked }))} />
@@ -716,35 +857,8 @@ export default function WorkflowConfigScreen() {
                 Clear
               </AdminButton>
             </div>
-            <div className="space-y-3">
-              {escalationRules.map((rule) => (
-                <button
-                  key={rule.id}
-                  type="button"
-                  onClick={() => resetEscalationForm(rule)}
-                  className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-brand-navy">
-                        {getMetadataString(rule.metadata, "ruleName", rule.key)}
-                      </p>
-                      <p className="text-xs text-brand-muted">{rule.key}</p>
-                    </div>
-                    <StatusBadge status={rule.isActive ? "completed" : "cancelled"}>
-                      {rule.isActive ? "active" : "inactive"}
-                    </StatusBadge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
-                    <span>Trigger: {getMetadataString(rule.metadata, "triggerEvent", "N/A")}</span>
-                    <span>Threshold: {getMetadataNumber(rule.metadata, "thresholdMinutes", 0)} mins</span>
-                    <span>Recipients: {getMetadataStringList(rule.metadata, "recipientRoles").join(", ") || "None"}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
           </AdminCard>
-        </div>
+        )}
       </div>
     </div>
   )

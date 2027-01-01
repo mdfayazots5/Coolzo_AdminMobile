@@ -37,6 +37,7 @@ import {
 } from "@/core/network/service-request-repository";
 import { technicianRepository, Technician } from "@/core/network/technician-repository";
 import { customerRepository } from "@/core/network/customer-repository";
+import { formatTime } from "./format";
 
 interface CreateSRFormState {
   customerName: string;
@@ -109,6 +110,7 @@ export default function CreateSRScreen() {
   const [templateSRNumber, setTemplateSRNumber] = React.useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = React.useState(true);
   const [isResolvingZone, setIsResolvingZone] = React.useState(false);
+  const [zoneMessage, setZoneMessage] = React.useState("");
   const [isLoadingSlots, setIsLoadingSlots] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -177,7 +179,7 @@ export default function CreateSRScreen() {
           internalNote: `Follow-up for ${existing.srNumber}`,
         }));
 
-        toast.info("Direct SR editing is not available in the current backend API. This form uses the existing SR as a follow-up template.");
+        toast.info(`Details copied from ${existing.srNumber}. Saving creates a new follow-up request.`);
       } catch (error) {
         console.error(error);
         toast.error("Failed to load service request setup data");
@@ -253,36 +255,46 @@ export default function CreateSRScreen() {
     setFormData((current) => ({ ...current, [field]: value }));
   };
 
-  const resolveZone = async () => {
-    const trimmedPincode = formData.pincode.trim();
-    if (!trimmedPincode) {
-      toast.error("Enter a service pincode first");
+  // look the zone up as soon as the pincode has 6 digits
+  React.useEffect(() => {
+    let isMounted = true;
+    const pincode = formData.pincode.trim();
+    setZone(null);
+    setZoneMessage("");
+
+    if (!/^\d{6}$/.test(pincode)) {
+      setIsResolvingZone(false);
       return;
     }
 
     setIsResolvingZone(true);
-    try {
-      const zoneLookup = await bookingLookupRepository.getZoneByPincode(trimmedPincode);
-      if (!zoneLookup) {
-        setZone(null);
-        toast.error("This pincode is not serviceable");
-        return;
-      }
+    bookingLookupRepository
+      .getZoneByPincode(pincode)
+      .then((zoneLookup) => {
+        if (!isMounted) return;
+        if (!zoneLookup) {
+          setZoneMessage("We do not serve this pincode");
+          return;
+        }
 
-      setZone(zoneLookup);
-      setFormData((current) => ({
-        ...current,
-        cityName: current.cityName || zoneLookup.cityName,
-      }));
-      toast.success(`Zone resolved: ${zoneLookup.name}`);
-    } catch (error) {
-      console.error(error);
-      setZone(null);
-      toast.error("Unable to resolve service zone");
-    } finally {
-      setIsResolvingZone(false);
-    }
-  };
+        setZone(zoneLookup);
+        setFormData((current) => ({
+          ...current,
+          cityName: current.cityName || zoneLookup.cityName,
+        }));
+      })
+      .catch((error) => {
+        console.error(error);
+        if (isMounted) setZoneMessage("Could not check this pincode. Re-type it to try again.");
+      })
+      .finally(() => {
+        if (isMounted) setIsResolvingZone(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [formData.pincode]);
 
   const validateForm = () => {
     const missingFields: string[] = [];
@@ -376,8 +388,8 @@ export default function CreateSRScreen() {
           </h1>
           <p className="text-sm text-brand-muted">
             {isTemplateMode
-              ? "Build a new request from the existing SR context"
-              : "Create a live service request through booking lookup and slot allocation"}
+              ? "A new request with the details of the earlier one"
+              : "Book a service visit for a customer"}
           </p>
         </div>
       </div>
@@ -505,23 +517,14 @@ export default function CreateSRScreen() {
                   onChange={(event) => updateField("landmark", event.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-end">
-                <AdminTextField
-                  label="Pincode"
-                  required
-                  value={formData.pincode}
-                  onChange={(event) => updateField("pincode", event.target.value)}
-                  onBlur={resolveZone}
-                />
-                <AdminButton
-                  type="button"
-                  variant="outline"
-                  disabled={isResolvingZone}
-                  onClick={resolveZone}
-                >
-                  {isResolvingZone ? "Detecting..." : "Detect Zone"}
-                </AdminButton>
-              </div>
+              <AdminTextField
+                label="Pincode"
+                required
+                inputMode="numeric"
+                maxLength={6}
+                value={formData.pincode}
+                onChange={(event) => updateField("pincode", event.target.value)}
+              />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <AdminTextField
                   label="City"
@@ -530,8 +533,10 @@ export default function CreateSRScreen() {
                   onChange={(event) => updateField("cityName", event.target.value)}
                 />
                 <div className="rounded-xl border border-brand-navy/10 bg-brand-navy/5 px-4 py-3">
-                  <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1">Resolved Zone</p>
-                  <p className="text-sm font-bold text-brand-navy">{zone?.name || "Pending pincode lookup"}</p>
+                  <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1">Service Zone</p>
+                  <p className="text-sm font-bold text-brand-navy" aria-live="polite">
+                    {zone?.name || (isResolvingZone ? "Checking..." : zoneMessage || "Enter a 6-digit pincode")}
+                  </p>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -552,9 +557,16 @@ export default function CreateSRScreen() {
                   }))}
                   required
                   disabled={isLoadingSlots || slots.length === 0}
-                  placeholder={isLoadingSlots ? "Loading slots..." : "Select a slot"}
+                  placeholder={isLoadingSlots ? "Loading..." : "Select"}
                 />
               </div>
+              {(!zone || !formData.requestedDate || (!isLoadingSlots && slots.length === 0)) && (
+                <p className="text-sm text-brand-muted">
+                  {!zone || !formData.requestedDate
+                    ? "Enter pincode and date to see slots."
+                    : "No free slots on this date. Try another date."}
+                </p>
+              )}
               {selectedSlot && (
                 <div className="p-4 rounded-xl border border-brand-gold/20 bg-brand-gold/5">
                   <div className="flex items-center gap-2 text-brand-navy mb-1">
@@ -562,8 +574,8 @@ export default function CreateSRScreen() {
                     <span className="text-sm font-bold">{selectedSlot.slotLabel}</span>
                   </div>
                   <p className="text-xs text-brand-muted">
-                    {selectedSlot.startTime} - {selectedSlot.endTime} • Capacity left:{" "}
-                    {selectedSlot.availableCapacity - selectedSlot.reservedCapacity}
+                    {formatTime(selectedSlot.startTime)} - {formatTime(selectedSlot.endTime)} •{" "}
+                    {selectedSlot.availableCapacity - selectedSlot.reservedCapacity} places left
                   </p>
                 </div>
               )}
@@ -588,17 +600,19 @@ export default function CreateSRScreen() {
               label="Internal Note"
               value={formData.internalNote}
               onChange={(value) => updateField("internalNote", value)}
-              placeholder="Optional dispatch or call-center context"
+              placeholder="Optional note for the office team"
             />
           </div>
         </AdminCard>
 
-        <div className="flex items-center justify-between gap-4">
-          <div className="text-xs text-brand-muted flex items-center gap-2">
-            <AlertTriangle size={14} />
-            <span>Zone and slot must resolve before the SR can be created.</span>
-          </div>
-          <div className="flex items-center gap-3">
+        <div className="space-y-3">
+          {(!zone || !formData.slotAvailabilityId) && (
+            <p className="text-sm text-brand-muted flex items-start gap-2">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+              <span>Enter a pincode we serve, then pick a date and slot, before creating the request.</span>
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <AdminButton type="button" variant="outline" onClick={() => navigate(-1)}>
               Cancel
             </AdminButton>
@@ -625,7 +639,7 @@ function SelectField(props: {
   required?: boolean;
   disabled?: boolean;
 }) {
-  const { label, value, onChange, options, placeholder = "Select an option", required, disabled } = props;
+  const { label, value, onChange, options, placeholder = "Select", required, disabled } = props;
 
   return (
     <div>

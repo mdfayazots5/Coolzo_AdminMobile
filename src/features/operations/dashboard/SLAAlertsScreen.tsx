@@ -119,11 +119,11 @@ export default function SLAAlertsScreen() {
           <div>
             <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-brand-navy">
               SLA Breach Queue
-              <span className="rounded-full bg-status-emergency/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-status-emergency">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${alerts.length > 0 ? "bg-status-emergency/10 text-status-emergency" : "bg-brand-navy/5 text-brand-muted"}`}>
                 {alerts.length} active
               </span>
             </h1>
-            <p className="text-sm text-brand-muted">At-risk and breached service requests from the live dashboard alert feed.</p>
+            <p className="text-sm text-brand-muted">Service requests that are close to or past their response time.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -212,8 +212,9 @@ export default function SLAAlertsScreen() {
         {filteredAlerts.length === 0 && (
           <div className="rounded-3xl border border-dashed border-border p-16 text-center">
             <ShieldAlert size={48} className="mx-auto mb-4 text-brand-muted/20" />
-            <p className="text-sm font-bold uppercase tracking-widest text-brand-muted">No alerts match the current view</p>
-            <p className="mt-2 text-xs text-brand-muted">Adjust the search or filter to inspect a different SLA slice.</p>
+            <p className="text-sm font-bold text-brand-muted">
+              {alerts.length === 0 ? "No SLA alerts right now" : "No alerts match your search or filter"}
+            </p>
           </div>
         )}
       </div>

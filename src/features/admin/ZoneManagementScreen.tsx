@@ -15,6 +15,7 @@ import { useRBAC } from "@/core/auth/RBACProvider"
 import { asOptionalNumber, getMetadataBoolean, getMetadataString, getMetadataStringList, toSlugCode } from "./configuration-utils"
 import { MapPinned, Plus, Save, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { branchRepository, Branch } from "@/core/network/branch-repository"
 
 interface ZoneFormState {
   id?: string
@@ -52,6 +53,19 @@ export default function ZoneManagementScreen() {
   const [form, setForm] = React.useState<ZoneFormState>(createEmptyForm())
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
+  const [isFormOpen, setIsFormOpen] = React.useState(false)
+  const [branches, setBranches] = React.useState<Branch[]>([])
+  const branchName = (id: string) => branches.find((branch) => branch.id === id)?.name
+
+  const openForm = (record?: (typeof zones)[number]) => {
+    resetForm(record)
+    setIsFormOpen(true)
+    window.scrollTo(0, 0)
+  }
+
+  React.useEffect(() => {
+    branchRepository.getBranches().then(setBranches).catch(() => {})
+  }, [])
 
   const zones = React.useMemo(
     () =>
@@ -138,8 +152,8 @@ export default function ZoneManagementScreen() {
           serviceAvailability: form.serviceAvailability,
         },
       })
-      toast.success("Zone configuration saved")
-      resetForm()
+      toast.success("Zone saved")
+      setIsFormOpen(false)
     } catch (error) {
       console.error(error)
       toast.error(getApiErrorMessage(error, "Failed to save zone"))
@@ -148,7 +162,8 @@ export default function ZoneManagementScreen() {
     }
   }
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, label: string) => {
+    if (!window.confirm(`Delete the zone "${label}"? This cannot be undone.`)) return
     setIsSaving(true)
     try {
       await removeMasterData("zones", id)
@@ -172,70 +187,51 @@ export default function ZoneManagementScreen() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Zone Management</h1>
           <p className="text-sm text-brand-muted">
-            Manage serviceable zones, PIN code mapping, branch ownership, and availability flags.
+            The areas you serve, their PIN codes and branch.
           </p>
         </div>
-        {canManage && (
-          <AdminButton variant="secondary" onClick={() => resetForm()} iconLeft={<Plus size={18} />}>
+        {canManage && !isFormOpen && (
+          <AdminButton size="lg" onClick={() => openForm()} iconLeft={<Plus size={18} />}>
             New Zone
           </AdminButton>
         )}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1.05fr_1.45fr] gap-6">
-        <AdminCard className="p-6 space-y-5">
-          <SectionHeader title="Zone Details" icon={<MapPinned size={18} />} />
+      <div className="space-y-4">
+        {isFormOpen && (
+        <AdminCard className="p-4 sm:p-6 space-y-5">
+          <SectionHeader title={form.id ? `Edit ${form.label}` : "New zone"} icon={<MapPinned size={18} />} />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <AdminTextField
-              label="Zone Code" helperText="Short unique code, for example ZN-ABIDS"
-              value={form.code}
-              onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))}
+              label="Zone Name"
+              value={form.label}
+              onChange={(event) => setForm((current) => ({ ...current, label: event.target.value }))}
             />
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">Zone Name</label>
-              <div className="flex gap-2">
-                <AdminTextField
-                  className="flex-1"
-                  value={form.label}
-                  onChange={(event) => setForm((current) => ({ ...current, label: event.target.value }))}
-                />
-                <AdminButton
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setForm((current) => ({ ...current, code: toSlugCode(current.label) }))}
-                >
-                  Sync
-                </AdminButton>
-              </div>
-            </div>
             <AdminTextField
               label="City"
               value={form.city}
               onChange={(event) => setForm((current) => ({ ...current, city: event.target.value }))}
             />
-            <AdminTextField
-              label="Default Branch Id" helperText="Number of the branch that serves this zone"
-              value={form.defaultBranchId}
-              onChange={(event) => setForm((current) => ({ ...current, defaultBranchId: event.target.value }))}
-            />
-            <AdminTextField
-              label="Timezone"
-              value={form.timezone}
-              onChange={(event) => setForm((current) => ({ ...current, timezone: event.target.value }))}
-            />
-            <AdminTextField
-              label="Sort Order" helperText="Lower numbers are listed first"
-              type="number"
-              value={form.sortOrder}
-              onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))}
-            />
+            <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
+              Branch that serves this zone
+              <select
+                value={form.defaultBranchId}
+                onChange={(event) => setForm((current) => ({ ...current, defaultBranchId: event.target.value }))}
+                className="h-10 w-full rounded-[8px] border border-input bg-brand-surface px-3 text-sm font-normal text-brand-navy"
+              >
+                <option value="">Select branch</option>
+                {branches.filter((branch) => branch.isActive || branch.id === form.defaultBranchId).map((branch) => (
+                  <option key={branch.id} value={branch.id}>{branch.name}</option>
+                ))}
+              </select>
+            </label>
             <div className="md:col-span-2">
               <AdminTextField
                 label="PIN Codes"
                 value={form.pinCodes}
                 onChange={(event) => setForm((current) => ({ ...current, pinCodes: event.target.value }))}
-                helperText="Comma separated values"
+                helperText="Separate PIN codes with commas"
               />
             </div>
             <div className="md:col-span-2">
@@ -262,7 +258,7 @@ export default function ZoneManagementScreen() {
                 checked={form.isPublished}
                 onChange={(event) => setForm((current) => ({ ...current, isPublished: event.target.checked }))}
               />
-              Published
+              Shown on the website
             </label>
             <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
               <input
@@ -280,11 +276,12 @@ export default function ZoneManagementScreen() {
                 {form.id ? "Update Zone" : "Create Zone"}
               </AdminButton>
             )}
-            <AdminButton type="button" variant="secondary" onClick={() => resetForm()}>
-              Clear Form
+            <AdminButton type="button" variant="secondary" onClick={() => setIsFormOpen(false)}>
+              Cancel
             </AdminButton>
           </div>
         </AdminCard>
+        )}
 
         <div className="space-y-4">
           <SectionHeader title="Configured Zones" icon={<MapPinned size={18} />} />
@@ -307,12 +304,12 @@ export default function ZoneManagementScreen() {
                           <StatusBadge status="urgent">paused</StatusBadge>
                         )}
                       </div>
-                      <p className="text-[11px] font-bold uppercase tracking-widest text-brand-gold">{zone.code}</p>
+                      
                       <p className="text-sm text-brand-muted">
-                        {getMetadataString(zone.metadata, "city", "Unknown city")} · {getMetadataString(zone.metadata, "timezone", "Asia/Kolkata")}
+                        {getMetadataString(zone.metadata, "city", "City not set")}
                       </p>
                       <p className="text-xs text-brand-navy">
-                        Branch: {getMetadataString(zone.metadata, "defaultBranchId", "Not linked")}
+                        Branch: {branchName(getMetadataString(zone.metadata, "defaultBranchId")) || "Not linked"}
                       </p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         {getMetadataStringList(zone.metadata, "pinCodes").map((pinCode) => (
@@ -325,9 +322,9 @@ export default function ZoneManagementScreen() {
                         ))}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-6">
                       {canManage && (
-                        <AdminButton type="button" variant="secondary" size="sm" onClick={() => resetForm(zone)}>
+                        <AdminButton type="button" variant="secondary" size="sm" onClick={() => openForm(zone)}>
                           Edit
                         </AdminButton>
                       )}
@@ -336,7 +333,7 @@ export default function ZoneManagementScreen() {
                           type="button"
                           variant="destructive"
                           size="sm"
-                          onClick={() => void handleDelete(zone.id)}
+                          onClick={() => void handleDelete(zone.id, zone.label)}
                           iconLeft={<Trash2 size={14} />}
                         >
                           Delete

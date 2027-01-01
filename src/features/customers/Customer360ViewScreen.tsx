@@ -9,7 +9,8 @@ import { motion, AnimatePresence } from "motion/react"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { AdminCard } from "@/components/shared/Cards"
 import { StatusBadge } from "@/components/shared/Badges"
-import { customerRepository, Customer } from "@/core/network/customer-repository"
+import { customerRepository, Customer, CustomerServiceHistoryItem } from "@/core/network/customer-repository"
+import { plainLabel } from "@/features/team/labels"
 import { 
   ArrowLeft, 
   User, 
@@ -24,7 +25,6 @@ import {
   AlertTriangle,
   Plus,
   Edit2,
-  ChevronRight,
   ExternalLink,
   Calendar,
   MoreVertical,
@@ -33,6 +33,12 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+
+// The server writes "completed" on a job card before the work is done, so follow the status instead.
+const historyDetail = (item: CustomerServiceHistoryItem) =>
+  item.detail === "Job execution completed for the service request." && !/complete|closed|closure/i.test(item.status)
+    ? `Job card for this service request. Current status: ${plainLabel(item.status)}.`
+    : item.detail
 
 export default function Customer360ViewScreen() {
   const { id } = useParams()
@@ -203,9 +209,9 @@ export default function Customer360ViewScreen() {
                   variant="outline" 
                   size="sm" 
                   className="w-full mt-4"
-                  onClick={() => toast.info("Presenting AMC plans to customer...")}
+                  onClick={() => navigate('/amc/enroll')}
                 >
-                  Upsell AMC Plan
+                  Offer AMC plan
                 </AdminButton>
               )}
             </div>
@@ -237,9 +243,9 @@ export default function Customer360ViewScreen() {
         </div>
 
         {/* Main Content Area */}
-        <div className="lg:col-span-3 space-y-6">
+        <div className="lg:col-span-3 space-y-6 min-w-0">
           {/* Tabs */}
-          <div className="flex border-b border-border">
+          <div className="flex overflow-x-auto border-b border-border">
             {[
               { id: 'history', label: 'Service History', icon: <History size={16} /> },
               { id: 'equipment', label: 'Equipment Register', icon: <Wrench size={16} /> },
@@ -250,7 +256,7 @@ export default function Customer360ViewScreen() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
                 className={cn(
-                  "flex items-center gap-2 px-6 py-4 text-sm font-bold transition-all border-b-2",
+                  "flex shrink-0 whitespace-nowrap items-center gap-2 px-4 sm:px-6 py-4 text-sm font-bold transition-all border-b-2",
                   activeTab === tab.id 
                     ? "border-brand-gold text-brand-navy" 
                     : "border-transparent text-brand-muted hover:text-brand-navy"
@@ -289,24 +295,23 @@ export default function Customer360ViewScreen() {
                       </AdminCard>
                     )}
                     {customer.serviceHistory.map((item) => (
-                      <AdminCard key={item.id} className="p-4 hover:border-brand-gold transition-all cursor-pointer group">
+                      <AdminCard key={item.id} className="p-4">
                         <div className="flex justify-between mb-2">
                           <span className="text-xs font-bold text-brand-navy">{item.referenceNumber}</span>
                           <StatusBadge status={item.status.toLowerCase().includes('complete') || item.status.toLowerCase().includes('paid') ? 'completed' : 'processing'}>
-                            {item.status}
+                            {plainLabel(item.status)}
                           </StatusBadge>
                         </div>
                         <h4 className="text-sm font-bold text-brand-navy mb-1">{item.title}</h4>
                         <p className="text-[10px] text-brand-muted uppercase tracking-widest mb-3">
-                          {item.historyType} • {new Date(item.eventDate).toLocaleDateString()}
+                          {plainLabel(item.historyType)} • {new Date(item.eventDate).toLocaleDateString()}
                         </p>
-                        <p className="text-xs text-brand-muted leading-relaxed">{item.detail}</p>
-                        <div className="flex items-center justify-between pt-3 border-t border-border">
-                          <span className="text-[10px] font-bold text-brand-gold uppercase tracking-widest">
-                            {typeof item.amount === 'number' ? `₹${item.amount}` : item.historyType}
-                          </span>
-                          <ChevronRight size={14} className="text-brand-muted group-hover:text-brand-gold transition-transform group-hover:translate-x-1" />
-                        </div>
+                        <p className="text-xs text-brand-muted leading-relaxed">{historyDetail(item)}</p>
+                        {typeof item.amount === 'number' && (
+                          <div className="mt-3 pt-3 border-t border-border">
+                            <span className="text-[10px] font-bold text-brand-gold uppercase tracking-widest">₹{item.amount}</span>
+                          </div>
+                        )}
                       </AdminCard>
                     ))}
                   </div>
@@ -495,24 +500,24 @@ export default function Customer360ViewScreen() {
               ].map(pref => (
                 <div key={pref.id} className="flex items-center justify-between p-3 bg-brand-navy/5 rounded-xl border border-brand-navy/10">
                   <span className="text-xs font-bold text-brand-navy">{pref.label}</span>
-                  <div className={cn(
-                    "w-10 h-5 rounded-full relative transition-colors",
-                    pref.active ? "bg-status-completed" : "bg-brand-muted/30"
-                  )}>
-                    <div className={cn(
-                      "absolute top-1 size-3 bg-white rounded-full transition-all",
-                      pref.active ? "right-1" : "left-1"
-                    )} />
-                  </div>
+                  <span className={cn("text-xs font-bold", pref.active ? "text-status-completed" : "text-brand-muted")}>
+                    {pref.active ? "On" : "Off"}
+                  </span>
                 </div>
               ))}
             </div>
             <div className="mt-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <p className="text-xs text-brand-muted">
-                Preferred channels: {customer.communicationPreference?.mobileNumber || customer.phone} • {customer.communicationPreference?.emailAddress || customer.email}
+                Enabled channels: {[
+                  customer.communicationPreference?.whatsAppEnabled && "WhatsApp",
+                  customer.communicationPreference?.emailEnabled && "Email",
+                  customer.communicationPreference?.smsEnabled && "SMS",
+                  customer.communicationPreference?.pushEnabled && "Push",
+                ].filter(Boolean).join(", ") || "None"}. Sent to {customer.communicationPreference?.mobileNumber || customer.phone}
+                {customer.communicationPreference?.emailAddress || customer.email ? ` and ${customer.communicationPreference?.emailAddress || customer.email}` : ""}.
               </p>
-              <AdminButton variant="outline" size="sm" onClick={() => toast.info("Manual customer communication logging is available through support workflows.")}>
-                Send Manual Message
+              <AdminButton variant="outline" size="sm" onClick={() => navigate("/support/new")}>
+                Create support ticket
               </AdminButton>
             </div>
           </AdminCard>

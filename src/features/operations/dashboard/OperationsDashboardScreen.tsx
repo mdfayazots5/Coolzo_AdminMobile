@@ -7,7 +7,7 @@ import * as React from "react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { StatusBadge } from "@/components/shared/Badges"
 import { AdminCard } from "@/components/shared/Cards"
-import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
+import { SectionHeader } from "@/components/shared/Layout"
 import {
   operationsDashboardRepository,
   type OperationsDashboardSummary,
@@ -67,7 +67,11 @@ const formatAlertAge = (minutesFromDue?: number) => {
   return `Due in ${Math.abs(minutesFromDue)}m`
 }
 
-const buildDaySummaryText = (summary: OperationsDaySummary) => {
+// no jobs means there is nothing to be compliant about
+const formatCompliance = (summary?: { totalJobs: number; slaCompliancePercent: number } | null) =>
+  summary && summary.totalJobs > 0 ? `${summary.slaCompliancePercent.toFixed(2)}%` : "-"
+
+const buildDaySummaryText =(summary: OperationsDaySummary) => {
   const zoneLines = summary.zoneWorkload
     .slice(0, 6)
     .map(
@@ -91,7 +95,7 @@ const buildDaySummaryText = (summary: OperationsDaySummary) => {
     `SLA at risk: ${summary.atRiskAlertCount}`,
     `SLA breached: ${summary.breachedAlertCount}`,
     `Active technicians: ${summary.activeTechnicianCount}`,
-    `SLA compliance: ${summary.slaCompliancePercent.toFixed(2)}%`,
+    `SLA compliance: ${formatCompliance(summary)}`,
     ``,
     `Zone workload`,
     zoneLines || `No zone workload available`,
@@ -140,7 +144,7 @@ const buildDaySummaryHtml = (summary: OperationsDaySummary) => {
       <div class="card"><div class="label">In Progress</div><div class="value">${summary.inProgressCount}</div></div>
       <div class="card"><div class="label">Completed</div><div class="value">${summary.completedCount}</div></div>
       <div class="card"><div class="label">SLA Breached</div><div class="value">${summary.breachedAlertCount}</div></div>
-      <div class="card"><div class="label">SLA Compliance</div><div class="value">${summary.slaCompliancePercent.toFixed(2)}%</div></div>
+      <div class="card"><div class="label">SLA Compliance</div><div class="value">${formatCompliance(summary)}</div></div>
     </div>
     <table>
       <thead>
@@ -202,6 +206,7 @@ export default function OperationsDashboardScreen() {
   const [zoneWorkload, setZoneWorkload] = React.useState<OperationsZoneWorkload[]>([])
   const [daySummary, setDaySummary] = React.useState<OperationsDaySummary | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
+  const [showAllZones, setShowAllZones] = React.useState(false)
 
   const loadDashboard = React.useCallback(async () => {
     try {
@@ -286,9 +291,40 @@ export default function OperationsDashboardScreen() {
     window.open(shareUrl, "_blank", "noopener,noreferrer")
   }
 
-  if (isLoading && !summary) {
-    return <InlineLoader className="h-screen" />
+  if (!summary) {
+    return (
+      <div className="space-y-6 pb-20">
+        <h1 className="text-2xl font-bold text-brand-navy">Operations Command Center</h1>
+        {isLoading ? (
+          <div role="status" aria-label="Loading operations" className="space-y-4">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="h-28 animate-pulse rounded-2xl bg-brand-navy/5" />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border p-10 text-center">
+            <p className="mb-3 text-sm text-brand-muted">Today's operations could not be loaded.</p>
+            <AdminButton
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsLoading(true)
+                void loadDashboard()
+              }}
+            >
+              Retry
+            </AdminButton>
+          </div>
+        )}
+      </div>
+    )
   }
+
+  const sortedZones = [...zoneWorkload].sort((a, b) => b.totalCount - a.totalCount)
+  const busyZones = sortedZones.filter((zone) => zone.totalCount > 0)
+  const shownZones = showAllZones ? sortedZones : busyZones
+  const maxZoneCount = Math.max(...zoneWorkload.map((item) => item.totalCount), 1)
+  const hasAlerts = slaAlerts.length > 0
 
   return (
     <div className="space-y-6 pb-20">
@@ -296,7 +332,7 @@ export default function OperationsDashboardScreen() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Operations Command Center</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-brand-muted">
-            Live dispatch posture • Last updated {lastUpdated.toLocaleTimeString()}
+            Today's work • Last updated {lastUpdated.toLocaleTimeString()}
             <button
               type="button"
               onClick={handleManualRefresh}
@@ -320,7 +356,7 @@ export default function OperationsDashboardScreen() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
-        <KpiCard label="Today's Jobs" value={summary?.totalJobs ?? 0} icon={<Briefcase size={16} />} onClick={() => navigate("/service-requests")} />
+        <KpiCard label="Visits Today" value={summary?.totalJobs ?? 0} icon={<Briefcase size={16} />} onClick={() => navigate("/service-requests")} />
         <KpiCard
           label="Pending Queue"
           value={summary?.pendingQueueCount ?? 0}
@@ -339,9 +375,9 @@ export default function OperationsDashboardScreen() {
         />
         <KpiCard
           label="SLA Compliance"
-          value={`${(summary?.slaCompliancePercent ?? 0).toFixed(2)}%`}
+          value={formatCompliance(summary)}
           icon={<Zap size={16} />}
-          tone="success"
+          tone={summary.totalJobs > 0 ? "success" : "default"}
           onClick={() => navigate("/governance/reports")}
         />
       </div>
@@ -386,9 +422,9 @@ export default function OperationsDashboardScreen() {
             </div>
           </AdminCard>
 
-          <AdminCard className="p-0 overflow-hidden border-l-4 border-l-status-emergency">
-            <div className="flex items-center justify-between border-b border-border bg-status-emergency/[0.03] p-4">
-              <SectionHeader title="SLA Alerts" icon={<ShieldAlert size={18} className="text-status-emergency" />} className="mb-0" />
+          <AdminCard className={cn("p-0 overflow-hidden", hasAlerts && "border-l-4 border-l-status-emergency")}>
+            <div className={cn("flex items-center justify-between border-b border-border p-4", hasAlerts ? "bg-status-emergency/[0.03]" : "bg-brand-navy/[0.02]")}>
+              <SectionHeader title="SLA Alerts" icon={<ShieldAlert size={18} className={hasAlerts ? "text-status-emergency" : undefined} />} className="mb-0" />
               <AdminButton variant="secondary" size="sm" onClick={() => navigate("/operations/sla-alerts")}>
                 View All
               </AdminButton>
@@ -418,7 +454,7 @@ export default function OperationsDashboardScreen() {
                 </div>
               ))}
               {slaAlerts.length === 0 && (
-                <div className="p-8 text-center text-sm text-brand-muted">No at-risk or breached service request alerts are active.</div>
+                <div className="p-8 text-center text-sm text-brand-muted">No SLA alerts right now.</div>
               )}
             </div>
           </AdminCard>
@@ -428,9 +464,8 @@ export default function OperationsDashboardScreen() {
               <SectionHeader title="Zone Workload" icon={<MapPin size={18} />} className="mb-0" />
             </div>
             <div className="space-y-4 p-4">
-              {zoneWorkload.map((zone) => {
-                const maxCount = Math.max(...zoneWorkload.map((item) => item.totalCount), 1)
-                const width = `${Math.max((zone.totalCount / maxCount) * 100, 8)}%`
+              {shownZones.map((zone) => {
+                const width = zone.totalCount > 0 ? `${Math.max((zone.totalCount / maxZoneCount) * 100, 8)}%` : "0%"
 
                 return (
                   <div key={zone.zoneName} className="space-y-2">
@@ -459,8 +494,13 @@ export default function OperationsDashboardScreen() {
                   </div>
                 )
               })}
-              {zoneWorkload.length === 0 && (
-                <div className="py-6 text-center text-sm text-brand-muted">No workload data is available for today.</div>
+              {busyZones.length === 0 && !showAllZones && (
+                <div className="py-6 text-center text-sm text-brand-muted">No zone has visits today.</div>
+              )}
+              {zoneWorkload.length > busyZones.length && (
+                <AdminButton variant="outline" size="sm" className="w-full" onClick={() => setShowAllZones((current) => !current)}>
+                  {showAllZones ? "Show busy zones only" : `Show all ${zoneWorkload.length} zones`}
+                </AdminButton>
               )}
             </div>
           </AdminCard>
@@ -489,8 +529,8 @@ export default function OperationsDashboardScreen() {
                     <StatusBadge status={getTechnicianBadge(technician.status)}>{technician.status.replace("-", " ")}</StatusBadge>
                   </div>
                   <div className="mt-3 flex items-center justify-between text-[11px] text-brand-muted">
-                    <span>Jobs today {technician.todayJobCount}</span>
-                    <span>{technician.nextFreeSlot || "Monitoring live"}</span>
+                    <span>Assigned today: {technician.todayJobCount}</span>
+                    <span>{technician.nextFreeSlot}</span>
                   </div>
                   {technician.currentJobId && (
                     <div className="mt-3 rounded-xl bg-brand-navy/[0.03] px-3 py-2 text-[11px] font-medium text-brand-navy">
@@ -500,7 +540,7 @@ export default function OperationsDashboardScreen() {
                 </button>
               ))}
               {technicianStatus.length === 0 && (
-                <div className="py-6 text-center text-sm text-brand-muted">No technician posture data is available.</div>
+                <div className="py-6 text-center text-sm text-brand-muted">No technicians to show.</div>
               )}
             </div>
           </AdminCard>
@@ -510,7 +550,7 @@ export default function OperationsDashboardScreen() {
               <div>
                 <h3 className="text-lg font-bold">Day Summary Export</h3>
                 <p className="mt-2 text-sm text-white/70">
-                  Package the live dispatch snapshot for end-of-day circulation and WhatsApp sharing.
+                  Share today's totals as a PDF or on WhatsApp.
                 </p>
               </div>
               <AlertTriangle size={24} className="text-brand-gold" />

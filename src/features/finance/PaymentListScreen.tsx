@@ -21,6 +21,7 @@ import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { Payment, PaymentMethod, PaymentStatus, paymentRepository } from "@/core/network/payment-repository"
 import { cn } from "@/lib/utils"
+import { EmptyState, money, Pager, paymentMethodLabel, usePaged } from "@/features/billing/shared"
 
 export default function PaymentListScreen() {
   const navigate = useNavigate()
@@ -30,6 +31,7 @@ export default function PaymentListScreen() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [statusFilter, setStatusFilter] = React.useState<PaymentStatus | "all">("all")
   const [searchQuery, setSearchQuery] = React.useState("")
+  const [receiptNumbers, setReceiptNumbers] = React.useState<Record<string, string>>({})
 
   React.useEffect(() => {
     const loadPayments = async () => {
@@ -39,7 +41,7 @@ export default function PaymentListScreen() {
           paymentRepository.getUnmatchedPayments(),
           paymentRepository.getCodPending(),
         ])
-        setPayments(paymentList)
+        setPayments([...paymentList].sort((a, b) => b.date.localeCompare(a.date)))
         setUnmatched(unmatchedList)
         setCodPending(codList)
       } catch (error) {
@@ -53,6 +55,15 @@ export default function PaymentListScreen() {
     void loadPayments()
   }, [statusFilter])
 
+  React.useEffect(() => {
+    void paymentRepository
+      .getReceipts()
+      .then((receipts) => setReceiptNumbers(Object.fromEntries(receipts.map((receipt) => [receipt.paymentId, receipt.receiptNumber]))))
+      .catch(() => {
+        // Without receipts the invoice number identifies the row.
+      })
+  }, [])
+
   const filteredPayments = payments.filter((payment) => {
     const query = searchQuery.trim().toLowerCase()
     if (!query) {
@@ -60,12 +71,14 @@ export default function PaymentListScreen() {
     }
 
     return (
-      payment.paymentId.toLowerCase().includes(query) ||
+      (receiptNumbers[payment.id] ?? "").toLowerCase().includes(query) ||
       payment.customerName.toLowerCase().includes(query) ||
       payment.invoiceNumber.toLowerCase().includes(query) ||
       (payment.gatewayTransactionId ?? "").toLowerCase().includes(query)
     )
   })
+
+  const paged = usePaged<Payment>(filteredPayments)
 
   if (isLoading) {
     return <InlineLoader className="h-screen" />
@@ -76,7 +89,7 @@ export default function PaymentListScreen() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Payment Transactions</h1>
-          <p className="text-sm text-brand-muted">Collection tracking, gateway reconciliation, and COD verification</p>
+          <p className="text-sm text-brand-muted">Money received, newest first</p>
         </div>
         <div className="flex gap-2">
           <AdminButton variant="outline" icon={<Download size={18} />} onClick={() => navigate("/finance/receipts")}>
@@ -85,6 +98,7 @@ export default function PaymentListScreen() {
         </div>
       </div>
 
+      {(unmatched.length > 0 || codPending.length > 0) && (
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <AdminCard className="p-6 xl:col-span-2">
           <SectionHeader title="Unmatched Gateway Payments" icon={<AlertCircle size={18} />} />
@@ -93,7 +107,7 @@ export default function PaymentListScreen() {
               <div key={payment.id} className="flex items-center justify-between rounded-2xl border border-status-emergency/20 bg-status-emergency/5 p-4">
                 <div>
                   <p className="text-sm font-bold text-brand-navy">{payment.gatewayTransactionId}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.gatewayName} • ₹{payment.amount.toLocaleString()}</p>
+                  <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.gatewayName} • {money(payment.amount)}</p>
                 </div>
                 <AdminButton variant="outline" size="sm" onClick={async () => {
                   await paymentRepository.matchGatewayPayment(payment.gatewayTransactionId ?? "", "inv2")
@@ -109,16 +123,16 @@ export default function PaymentListScreen() {
         </AdminCard>
 
         <AdminCard className="p-6">
-          <SectionHeader title="COD Pending Verification" icon={<ShieldCheck size={18} />} />
+          <SectionHeader title="Cash Waiting for Check" icon={<ShieldCheck size={18} />} />
           <div className="mt-4 space-y-3">
             {codPending.map((payment) => (
               <div key={payment.id} className="rounded-2xl bg-brand-navy/5 p-4">
                 <p className="text-sm font-bold text-brand-navy">{payment.customerName}</p>
-                <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.technicianName} • ₹{payment.amount.toLocaleString()}</p>
+                <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.technicianName} • {money(payment.amount)}</p>
                 <button
                   onClick={async () => {
                     await paymentRepository.verifyCodCollection(payment.id, "billing-admin")
-                    toast.success("COD collection verified")
+                    toast.success("Cash collection checked")
                     navigate(`/finance/payments/${payment.id}`)
                   }}
                   className="mt-3 text-[10px] font-bold uppercase tracking-widest text-brand-gold"
@@ -127,10 +141,12 @@ export default function PaymentListScreen() {
                 </button>
               </div>
             ))}
-            {codPending.length === 0 && <p className="text-sm text-brand-muted">No COD verification items pending.</p>}
+            {codPending.length === 0 && <p className="text-sm text-brand-muted">No cash collections waiting.</p>}
           </div>
         </AdminCard>
       </div>
+
+      )}
 
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="relative flex-1">
@@ -138,8 +154,11 @@ export default function PaymentListScreen() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search by payment ID, invoice, customer, or gateway transaction..."
+            onChange={(event) => {
+              setSearchQuery(event.target.value)
+              paged.setPage(1)
+            }}
+            placeholder="Search by receipt, invoice or customer..."
             className="w-full rounded-2xl border border-border bg-white py-3 pl-12 pr-4 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
           />
         </div>
@@ -152,7 +171,8 @@ export default function PaymentListScreen() {
       </div>
 
       <AdminCard className="overflow-hidden">
-        <div className="overflow-x-auto">
+        {filteredPayments.length === 0 && <EmptyState className="m-4" message={payments.length === 0 ? "No payments to show." : "No payment matches this search."} />}
+        <div className={cn("overflow-x-auto", filteredPayments.length === 0 && "hidden")}>
           <table className="w-full">
             <thead>
               <tr className="border-b border-border bg-brand-navy/[0.02] text-left">
@@ -165,7 +185,7 @@ export default function PaymentListScreen() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filteredPayments.map((payment, index) => (
+              {paged.pageItems.map((payment, index) => (
                 <motion.tr key={payment.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
                   <td className="p-6">
                     <div className="flex items-center gap-4">
@@ -173,8 +193,11 @@ export default function PaymentListScreen() {
                         <CreditCard size={18} />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-brand-navy">{payment.paymentId}</p>
-                        <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.invoiceNumber} • {payment.customerName}</p>
+                        <p className="text-sm font-bold text-brand-navy">{receiptNumbers[payment.id] ?? payment.invoiceNumber}</p>
+                        <p className="text-xs text-brand-muted">
+                          {receiptNumbers[payment.id] ? `${payment.invoiceNumber} • ` : ""}
+                          {payment.customerName}
+                        </p>
                       </div>
                     </div>
                   </td>
@@ -182,7 +205,7 @@ export default function PaymentListScreen() {
                     <MethodBadge method={payment.method} />
                   </td>
                   <td className="p-6">
-                    <p className="text-sm font-bold text-brand-navy">₹{payment.amount.toLocaleString()}</p>
+                    <p className="text-sm font-bold text-brand-navy">{money(payment.amount)}</p>
                     {payment.gatewayTransactionId && (
                       <p className="text-[10px] uppercase tracking-widest text-brand-muted">{payment.gatewayTransactionId}</p>
                     )}
@@ -208,6 +231,7 @@ export default function PaymentListScreen() {
             </tbody>
           </table>
         </div>
+        {filteredPayments.length > 0 && <Pager {...paged} noun="payment" />}
       </AdminCard>
     </div>
   )
@@ -228,16 +252,15 @@ function FilterButton({ active, onClick, label }: { active: boolean; onClick: ()
 }
 
 function MethodBadge({ method }: { method: PaymentMethod }) {
-  const methodMap: Record<PaymentMethod, { label: string; className: string }> = {
-    online: { label: "Online", className: "bg-brand-navy/5 text-brand-navy" },
-    cod: { label: "COD", className: "bg-brand-gold/10 text-brand-gold" },
-    bank_transfer: { label: "Bank Transfer", className: "bg-status-completed/10 text-status-completed" },
-    cheque: { label: "Cheque", className: "bg-brand-muted/10 text-brand-muted" },
-    corporate_credit: { label: "Corporate", className: "bg-brand-navy text-white" },
+  const classNames: Record<PaymentMethod, string> = {
+    online: "bg-brand-navy/5 text-brand-navy",
+    cod: "bg-brand-gold/10 text-brand-gold",
+    bank_transfer: "bg-status-completed/10 text-status-completed",
+    cheque: "bg-brand-muted/10 text-brand-muted",
+    corporate_credit: "bg-brand-navy text-white",
   }
 
-  const config = methodMap[method]
-  return <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", config.className)}>{config.label}</span>
+  return <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", classNames[method])}>{paymentMethodLabel(method)}</span>
 }
 
 function StatusBadge({ status }: { status: PaymentStatus }) {

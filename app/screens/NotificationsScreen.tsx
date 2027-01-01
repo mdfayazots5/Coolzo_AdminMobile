@@ -11,58 +11,97 @@ const channelIcon: Record<string, React.ReactNode> = {
   push: <Smartphone size={16} />,
 };
 
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "delivered", label: "Delivered" },
+  { id: "failed", label: "Failed" },
+] as const;
+
 export function NotificationsScreen() {
   const [items, setItems] = React.useState<NotificationActivity[]>([]);
+  const [state, setState] = React.useState<"loading" | "ready" | "failed">("loading");
+  const [filter, setFilter] = React.useState<(typeof FILTERS)[number]["id"]>("all");
+  const [openId, setOpenId] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    void notificationService.list().then(setItems);
+  const load = React.useCallback(() => {
+    setState("loading");
+    notificationService
+      .list()
+      .then((data) => {
+        setItems(data);
+        setState("ready");
+      })
+      .catch(() => setState("failed"));
   }, []);
 
+  React.useEffect(load, [load]);
+
+  const count = (id: string) => (id === "all" ? items.length : items.filter((item) => item.status === id).length);
+  const shown = filter === "all" ? items : items.filter((item) => item.status === filter);
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="rounded-3xl bg-brand-navy p-6 text-white shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-brand-gold">Common Module</p>
-        <h1 className="mt-2 text-3xl font-bold">Notifications</h1>
-        <p className="mt-2 max-w-2xl text-sm text-white/75">
-          Central notification activity for admins, operations, support, finance, and field workflows.
-        </p>
+    <div className="mx-auto max-w-5xl space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold text-brand-navy">Notifications</h1>
+        <p className="text-sm text-brand-muted">Messages sent to customers and staff.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-3xl border border-border bg-brand-surface p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-muted">Total</p>
-          <p className="mt-2 text-3xl font-bold text-brand-navy">{items.length}</p>
-        </div>
-        <div className="rounded-3xl border border-border bg-brand-surface p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-muted">Delivered</p>
-          <p className="mt-2 text-3xl font-bold text-brand-navy">{items.filter((item) => item.status === "delivered").length}</p>
-        </div>
-        <div className="rounded-3xl border border-border bg-brand-surface p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-muted">Failed</p>
-          <p className="mt-2 text-3xl font-bold text-status-urgent">{items.filter((item) => item.status === "failed").length}</p>
-        </div>
+      <div className="grid grid-cols-3 gap-2">
+        {FILTERS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={filter === item.id}
+            onClick={() => setFilter(item.id)}
+            className={`rounded-2xl border p-3 text-left ${filter === item.id ? "border-brand-navy bg-brand-navy/5" : "border-border bg-brand-surface"}`}
+          >
+            <span className="block text-xs font-medium text-brand-muted">{item.label}</span>
+            <span className="block text-2xl font-bold text-brand-navy">{state === "ready" ? count(item.id) : "--"}</span>
+          </button>
+        ))}
       </div>
+
+      {state === "loading" && <p className="p-6 text-center text-sm text-brand-muted">Loading notifications...</p>}
+      {state === "failed" && (
+        <div className="rounded-2xl border border-border bg-brand-surface p-6 text-center text-sm text-brand-navy">
+          Notifications could not be loaded.{" "}
+          <button type="button" onClick={load} className="min-h-11 font-bold underline">Try again</button>
+        </div>
+      )}
+      {state === "ready" && shown.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-border bg-brand-surface p-8 text-center text-sm text-brand-muted">
+          {filter === "all" ? "No notifications yet." : `No ${filter} notifications.`}
+        </div>
+      )}
 
       <div className="space-y-3">
-        {items.map((item) => (
-          <div key={item.id} className="flex items-start justify-between gap-4 rounded-3xl border border-border bg-brand-surface p-5">
-            <div className="flex items-start gap-4">
-              <div className="rounded-2xl bg-brand-navy/5 p-3 text-brand-navy">
-                {channelIcon[item.channel] || <BellRing size={16} />}
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-brand-navy">{item.triggerEvent}</h2>
-                <p className="mt-1 text-sm text-brand-muted">{item.recipient}</p>
-                <p className="mt-1 text-xs text-brand-muted">{formatDateTime(item.sentAt)}</p>
-              </div>
-            </div>
-            <span className="rounded-full bg-brand-navy/5 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-navy">
+        {shown.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setOpenId(openId === item.id ? null : item.id)}
+            aria-expanded={openId === item.id}
+            className="flex w-full items-start justify-between gap-3 rounded-2xl border border-border bg-brand-surface p-4 text-left"
+          >
+            <span className="flex min-w-0 items-start gap-3">
+              <span className="rounded-xl bg-brand-navy/5 p-2 text-brand-navy">{channelIcon[item.channel] || <BellRing size={16} />}</span>
+              <span className="min-w-0 break-words">
+                <span className="block text-sm font-bold text-brand-navy">{item.triggerEvent}</span>
+                <span className="block text-sm text-brand-muted">{item.recipient}</span>
+                <span className="block text-xs text-brand-muted">{formatDateTime(item.sentAt)}</span>
+                {openId === item.id && (
+                  <span className="mt-2 block text-sm text-brand-navy">
+                    Sent by {item.channel}. {item.status === "failed" ? "It did not reach the recipient. Check the contact details, then send it again." : `Status: ${item.status}.`}
+                  </span>
+                )}
+              </span>
+            </span>
+            <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold capitalize ${item.status === "failed" ? "bg-status-emergency/10 text-status-emergency" : "bg-brand-navy/5 text-brand-navy"}`}>
               {item.status}
             </span>
-          </div>
+          </button>
         ))}
       </div>
     </div>
   );
 }
-

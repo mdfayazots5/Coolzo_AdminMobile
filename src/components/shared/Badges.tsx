@@ -25,61 +25,46 @@ const badgeVariants = cva(
   }
 )
 
-export interface StatusBadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {
-    icon?: React.ReactNode
+type StatusTone = NonNullable<VariantProps<typeof badgeVariants>["status"]>
+
+// Record statuses that are not tone names themselves. Anything unknown is shown grey.
+const statusTones: Record<string, StatusTone> = {
+  processing: "progress",
+  inprogress: "progress",
+  onsite: "progress",
+  enroute: "progress",
+  confirmed: "completed",
+  approved: "completed",
+  paid: "completed",
+  active: "completed",
+  resolved: "completed",
+  instock: "completed",
+  lowstock: "urgent",
+  overdue: "emergency",
+  outofstock: "emergency",
+  rejected: "emergency",
+}
+
+const toneFor = (status: string): StatusTone => {
+  const key = status.toLowerCase().replace(/[^a-z]/g, "")
+  return statusTones[key] ?? (key in badgeToneNames ? (key as StatusTone) : "closed")
+}
+
+const badgeToneNames = { pending: 1, assigned: 1, progress: 1, completed: 1, closed: 1, cancelled: 1, urgent: 1, emergency: 1 }
+
+export interface StatusBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
+  status?: StatusTone | (string & {}) | null
+  icon?: React.ReactNode
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ className, status, icon, children, ...props }) => {
   return (
-    <div className={cn(badgeVariants({ status }), className)} {...props}>
+    <div className={cn(badgeVariants({ status: status ? toneFor(status) : undefined }), "shrink-0 whitespace-nowrap", className)} {...props}>
       {icon && <span className="mr-1">{icon}</span>}
-      {children || (status ? status.replace('-', ' ') : '')}
+      {children || (status ? status.replace(/[-_]/g, ' ') : '')}
     </div>
   )
 }
-
-const roleBadgeVariants = cva(
-  "inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest",
-  {
-    variants: {
-      role: {
-        SUPER_ADMIN: "bg-brand-gold text-brand-navy",
-        ADMIN: "bg-brand-navy text-white",
-        OPS_MANAGER: "bg-blue-600 text-white",
-        OPS_EXECUTIVE: "bg-blue-400 text-white",
-        SUPPORT: "bg-teal-500 text-white",
-        TECHNICIAN: "bg-green-600 text-white",
-        HELPER: "bg-green-400 text-white",
-        INVENTORY_MANAGER: "bg-orange-500 text-white",
-        BILLING_EXECUTIVE: "bg-purple-500 text-white",
-        FINANCE_MANAGER: "bg-purple-700 text-white",
-        MARKETING_MANAGER: "bg-rose-600 text-white",
-        CUSTOM: "bg-brand-navy/10 text-brand-navy",
-      },
-    },
-    defaultVariants: {
-      role: "CUSTOM",
-    }
-  }
-)
-
-type RoleBadgeVariant = NonNullable<VariantProps<typeof roleBadgeVariants>["role"]>;
-
-const roleVariantMap: Record<string, RoleBadgeVariant> = {
-  SUPER_ADMIN: "SUPER_ADMIN",
-  ADMIN: "ADMIN",
-  OPS_MANAGER: "OPS_MANAGER",
-  OPS_EXECUTIVE: "OPS_EXECUTIVE",
-  SUPPORT: "SUPPORT",
-  TECHNICIAN: "TECHNICIAN",
-  HELPER: "HELPER",
-  INVENTORY_MANAGER: "INVENTORY_MANAGER",
-  BILLING_EXECUTIVE: "BILLING_EXECUTIVE",
-  FINANCE_MANAGER: "FINANCE_MANAGER",
-  MARKETING_MANAGER: "MARKETING_MANAGER",
-};
 
 export interface RoleBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
   role?: string | null
@@ -87,12 +72,11 @@ export interface RoleBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const RoleBadge: React.FC<RoleBadgeProps> = ({ className, role, label, ...props }) => {
-  const normalizedRole = role ? role.toUpperCase().replace(/[^A-Z0-9]+/g, "_") : "CUSTOM";
-  const variant = roleVariantMap[normalizedRole] || "CUSTOM";
   const text = label || role?.replace(/_/g, " ") || "";
 
+  // One neutral badge for every role: the name carries the meaning, not the colour.
   return (
-    <div className={cn(roleBadgeVariants({ role: variant }), className)} {...props}>
+    <div className={cn("inline-flex items-center rounded-full border border-brand-navy/20 bg-brand-navy/10 px-2.5 py-0.5 text-xs font-semibold text-brand-navy whitespace-nowrap", className)} {...props}>
       {text}
     </div>
   )

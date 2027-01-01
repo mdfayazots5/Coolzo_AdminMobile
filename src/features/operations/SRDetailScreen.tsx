@@ -23,12 +23,13 @@ import {
   MessageSquare,
   History,
   ShieldCheck,
-  MoreVertical,
+  CopyPlus,
   Send,
   XCircle,
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react"
+import { formatDay } from "./format"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { toast } from "sonner"
 import L from "leaflet"
@@ -69,6 +70,45 @@ function DraggablePin({
     [onChange],
   )
   return <ReactLeaflet.Marker ref={markerRef} position={position} draggable eventHandlers={eventHandlers} />
+}
+
+/**
+ * Newest first, one entry per status change. Field notes and other activity
+ * are shown as notes, not as status steps.
+ */
+function buildTimeline(events: ServiceRequest["timeline"]) {
+  const entries: Array<{ status?: string; title: string; timestamp: string; actor: string; notes: string[] }> = []
+  let lastStatus: (typeof entries)[number] | undefined
+
+  for (const event of events) {
+    const [head, ...rest] = (event.note ?? "").split(" - ")
+    // field activity titles such as "Internal Note" have a space; status names do not
+    const isNote = event.actor === "Field Team" && head.includes(" ")
+
+    if (isNote) {
+      entries.push({ title: head, timestamp: event.timestamp, actor: event.actor, notes: rest.length ? [rest.join(" - ")] : [] })
+      continue
+    }
+
+    // the field timeline repeats the status name before the remark
+    const note = event.actor === "Field Team" ? rest.join(" - ") : event.note
+
+    if (lastStatus?.status === event.status) {
+      if (note && !lastStatus.notes.includes(note)) lastStatus.notes.push(note)
+      continue
+    }
+
+    lastStatus = {
+      status: event.status,
+      title: event.status.replace("-", " "),
+      timestamp: event.timestamp,
+      actor: event.actor,
+      notes: note ? [note] : [],
+    }
+    entries.push(lastStatus)
+  }
+
+  return entries.reverse()
 }
 
 export default function SRDetailScreen() {
@@ -167,7 +207,16 @@ export default function SRDetailScreen() {
   }
 
   if (isLoading) return <InlineLoader className="h-screen" />;
-  if (!sr) return <div className="p-8 text-center">SR not found</div>;
+  if (!sr) return <div className="p-8 text-center">Service request not found</div>;
+
+  const isPending = sr.status === "pending"
+  const isFinished = sr.status === "completed" || sr.status === "closed" || sr.status === "cancelled"
+  const savedPin: [number, number] = sr.location.coordinates
+    ? [sr.location.coordinates.lat, sr.location.coordinates.lng]
+    : DEFAULT_CENTER
+  const pinMoved = Boolean(pinLocation && (pinLocation[0] !== savedPin[0] || pinLocation[1] !== savedPin[1]))
+  const timeline = buildTimeline(sr.timeline)
+  const latestStatusIndex = timeline.findIndex((entry) => entry.status)
 
   return (
     <div className="space-y-6 pb-20">
@@ -196,34 +245,50 @@ export default function SRDetailScreen() {
             <p className="text-xs text-brand-muted">Created on {new Date(sr.createdAt).toLocaleString()} by {sr.createdBy}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <AdminButton 
-            variant="outline" 
-            size="sm" 
-            onClick={handleEscalate}
-          >
-            <AlertTriangle size={18} />
-          </AdminButton>
-          <AdminButton 
-            variant="outline" 
-            size="sm" 
-            onClick={handleCancel}
-          >
-            <XCircle size={18} />
-          </AdminButton>
-          <AdminButton 
-            variant="outline" 
-            size="sm" 
+        <div className="flex flex-wrap items-center gap-2">
+          {!isFinished && (
+            <AdminButton
+              variant="outline"
+              size="sm"
+              className="mr-4 border-status-emergency/40 text-status-emergency hover:bg-status-emergency/5"
+              onClick={handleCancel}
+              iconLeft={<XCircle size={16} />}
+            >
+              Cancel request
+            </AdminButton>
+          )}
+          {!isFinished && (
+            <AdminButton variant="outline" size="sm" onClick={handleEscalate} iconLeft={<AlertTriangle size={16} />}>
+              Escalate
+            </AdminButton>
+          )}
+          <AdminButton
+            variant="outline"
+            size="sm"
             onClick={() => navigate(`/service-requests/${sr.id}/edit`)}
+            iconLeft={<CopyPlus size={16} />}
           >
-            <MoreVertical size={18} />
+            Create follow-up
           </AdminButton>
-          <AdminButton 
-            size="sm" 
-            onClick={() => navigate(`/operations/dispatch?srId=${sr.id}`)}
-          >
-            Assign Tech
-          </AdminButton>
+          {isPending && (
+            <AdminButton size="sm" onClick={() => navigate(`/operations/dispatch?srId=${sr.id}`)}>
+              Assign Tech
+            </AdminButton>
+          )}
+          {!isPending && !isFinished && (
+            <>
+              <AdminButton
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(`/scheduling?date=${sr.scheduling.requestedDate.slice(0, 10)}`)}
+              >
+                Reassign
+              </AdminButton>
+              <AdminButton size="sm" onClick={() => navigate("/operations/map")}>
+                Track on map
+              </AdminButton>
+            </>
+          )}
         </div>
       </div>
 
@@ -238,7 +303,7 @@ export default function SRDetailScreen() {
                 <div className="flex items-center justify-between">
                   <h3 
                     className="font-bold text-brand-navy text-lg cursor-pointer hover:text-brand-gold transition-colors"
-                    onClick={() => sr.customer.id ? navigate(`/customers/${sr.customer.id}`) : toast.info("Customer 360 will be available when SRs are linked to customer records.")}
+                    onClick={() => sr.customer.id ? navigate(`/customers/${sr.customer.id}`) : toast.info("No customer record is linked to this request.")}
                   >
                     {sr.customer.name}
                   </h3>
@@ -294,11 +359,8 @@ export default function SRDetailScreen() {
                 )}
 
                 {pinLocation && (
-                  <p className="text-[11px] text-brand-muted">
-                    Pin: {pinLocation[0].toFixed(6)}, {pinLocation[1].toFixed(6)}
-                    {!sr.location.coordinates && (
-                      <span className="ml-2 text-status-warning font-bold">— drag to set exact location</span>
-                    )}
+                  <p className="text-sm text-brand-muted">
+                    {sr.location.coordinates ? "" : "No exact location saved yet. "}Drag the pin to the exact door.
                   </p>
                 )}
 
@@ -318,10 +380,10 @@ export default function SRDetailScreen() {
                     View on Map
                   </AdminButton>
                   <AdminButton
-                    variant="primary"
+                    variant={pinMoved ? "primary" : "outline"}
                     size="sm"
                     className="flex-1"
-                    disabled={!pinLocation || isSavingPin}
+                    disabled={!pinMoved || isSavingPin}
                     onClick={handleSavePin}
                   >
                     {isSavingPin ? "Saving…" : "Save Pin"}
@@ -365,30 +427,33 @@ export default function SRDetailScreen() {
           <AdminCard className="p-6">
             <SectionHeader title="Job Timeline" icon={<History size={18} />} />
             <div className="mt-6 space-y-8">
-              {sr.timeline.map((event, i) => (
+              {timeline.map((entry, i) => (
                 <div key={i} className="relative flex gap-4">
-                  {i < sr.timeline.length - 1 && (
-                    <div className="absolute left-[11px] top-6 w-px h-10 bg-border" />
+                  {i < timeline.length - 1 && (
+                    <div className="absolute left-[11px] top-6 -bottom-8 w-px bg-border" />
                   )}
                   <div className={cn(
                     "size-6 rounded-full flex items-center justify-center shrink-0 z-10",
-                    i === 0 ? "bg-brand-gold text-brand-navy" : "bg-brand-navy/5 text-brand-muted"
+                    i === latestStatusIndex ? "bg-brand-gold text-brand-navy" : "bg-background text-brand-muted border border-border"
                   )}>
-                    {event.status === 'completed' ? <CheckCircle2 size={14} /> : 
-                     event.status === 'cancelled' ? <XCircle size={14} /> :
+                    {!entry.status ? <MessageSquare size={14} /> :
+                     entry.status === 'completed' ? <CheckCircle2 size={14} /> :
+                     entry.status === 'cancelled' ? <XCircle size={14} /> :
                      <Clock size={14} />}
                   </div>
                   <div className="flex-1">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="text-sm font-bold text-brand-navy capitalize">{event.status}</p>
-                      <p className="text-[10px] text-brand-muted">{new Date(event.timestamp).toLocaleString()}</p>
-                    </div>
-                    <p className="text-xs text-brand-muted">Action by {event.actor}</p>
-                    {event.note && (
-                      <p className="mt-2 p-2 bg-brand-navy/5 rounded text-xs text-brand-navy italic">
-                        "{event.note}"
+                    <div className="flex items-center justify-between gap-3 mb-1">
+                      <p className={cn("capitalize", entry.status ? "text-sm font-bold text-brand-navy" : "text-xs text-brand-muted")}>
+                        {entry.title}
                       </p>
-                    )}
+                      <p className="text-[10px] text-brand-muted">{new Date(entry.timestamp).toLocaleString()}</p>
+                    </div>
+                    <p className="text-xs text-brand-muted">By {entry.actor}</p>
+                    {entry.notes.map((note) => (
+                      <p key={note} className="mt-2 p-2 bg-brand-navy/5 rounded text-xs text-brand-navy">
+                        {note}
+                      </p>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -405,7 +470,7 @@ export default function SRDetailScreen() {
               <div className="p-4 bg-brand-gold/5 rounded-xl border border-brand-gold/20">
                 <div className="flex items-center gap-3 mb-2">
                   <Calendar size={18} className="text-brand-gold" />
-                  <p className="text-sm font-bold text-brand-navy">{sr.scheduling.requestedDate}</p>
+                  <p className="text-sm font-bold text-brand-navy">Visit {formatDay(sr.scheduling.requestedDate)}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Clock size={18} className="text-brand-gold" />
@@ -423,10 +488,7 @@ export default function SRDetailScreen() {
                     <div className="size-10 bg-brand-navy text-brand-gold rounded-full flex items-center justify-center font-bold">
                       {sr.scheduling.assignedTechnicianName[0]}
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-brand-navy">{sr.scheduling.assignedTechnicianName}</p>
-                      <p className="text-[10px] text-brand-muted uppercase tracking-widest">Senior Technician</p>
-                    </div>
+                    <p className="text-sm font-bold text-brand-navy">{sr.scheduling.assignedTechnicianName}</p>
                   </div>
                 ) : (
                   <div className="p-4 border border-dashed border-border rounded-xl text-center">
@@ -491,6 +553,9 @@ export default function SRDetailScreen() {
           <AdminCard className="p-6">
             <SectionHeader title="Communication Log" icon={<Send size={18} />} />
             <div className="space-y-4 mt-4">
+              {sr.communicationLog.length === 0 && (
+                <p className="text-xs text-brand-muted text-center py-4">No messages sent yet</p>
+              )}
               {sr.communicationLog.map(log => (
                 <div key={log.id} className="flex items-start gap-3">
                   <div className="p-2 bg-brand-navy/5 rounded-lg text-brand-navy">
@@ -506,14 +571,6 @@ export default function SRDetailScreen() {
                   </div>
                 </div>
               ))}
-              <AdminButton 
-                variant="outline" 
-                size="sm" 
-                className="w-full"
-                onClick={() => toast.info("Opening full communication logs...")}
-              >
-                View Full Log
-              </AdminButton>
             </div>
           </AdminCard>
         </div>

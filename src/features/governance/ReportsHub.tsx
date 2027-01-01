@@ -6,396 +6,172 @@
 import * as React from "react"
 import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader } from "@/components/shared/Layout"
-import { 
-  BarChart3, 
-  TrendingUp, 
-  Users, 
-  ShieldCheck, 
-  Download, 
-  Calendar,
-  Clock,
-  Search,
-  Plus,
-  Trash2
-} from "lucide-react"
+import { TrendingUp, Users, ShieldCheck, Download, Play, Search } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { toast } from "sonner"
-import { cn } from "@/lib/utils"
-import {
-  governanceRepository,
-  ReportDefinition,
-  ReportResult,
-  ScheduledReport,
-} from "@/core/network/governance-repository"
+import { cn, formatDateTime } from "@/lib/utils"
+import { governanceRepository, ReportDefinition, ReportResult } from "@/core/network/governance-repository"
+
+const CATEGORIES: Record<ReportDefinition["category"], { title: string; icon: React.ReactNode }> = {
+  operations: { title: "Operations", icon: <ShieldCheck size={18} /> },
+  finance: { title: "Money", icon: <TrendingUp size={18} /> },
+  customer_inventory: { title: "Customers and stock", icon: <Users size={18} /> },
+}
+
+const DESCRIPTIONS: Record<string, string> = {
+  "daily-job-sheet": "The jobs planned for the day, by technician.",
+  "technician-performance": "Work done by each technician.",
+  "sla-compliance": "How many jobs were answered and finished on time.",
+  "customer-retention": "How many customers come back to book again.",
+  "amc-performance": "Annual maintenance contracts, their visits and renewals.",
+  "parts-consumption": "Which spare parts were used, and how many.",
+  "financial-summary": "Money billed, collected and still due.",
+  "warranty-revisit": "Free return visits made under warranty.",
+}
+
+const columnName = (key: string) => {
+  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
 
 export default function ReportsHub() {
   const [definitions, setDefinitions] = React.useState<ReportDefinition[]>([])
-  const [scheduledReports, setScheduledReports] = React.useState<ScheduledReport[]>([])
-  const [selectedReport, setSelectedReport] = React.useState<ReportDefinition | null>(null)
-  const [reportResult, setReportResult] = React.useState<ReportResult | null>(null)
+  const [selectedId, setSelectedId] = React.useState("")
+  const [result, setResult] = React.useState<ReportResult | null>(null)
+  const [message, setMessage] = React.useState("")
   const [isLoading, setIsLoading] = React.useState(true)
   const [isRunning, setIsRunning] = React.useState(false)
-  const [isScheduling, setIsScheduling] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState("")
-  const [scheduleTitle, setScheduleTitle] = React.useState("")
-  const [scheduleRecipients, setScheduleRecipients] = React.useState("ops@coolzo.com")
-  const [scheduleFrequency, setScheduleFrequency] = React.useState<ScheduledReport["frequency"]>("daily")
 
   React.useEffect(() => {
-    const load = async () => {
-      try {
-        const [reportData, scheduleData] = await Promise.all([
-          governanceRepository.getReportDefinitions(),
-          // the server has no schedule list yet; that must not hide the reports themselves
-          governanceRepository.getScheduledReports().catch(() => []),
-        ])
-        setDefinitions(reportData)
-        setSelectedReport(reportData[0] ?? null)
-        setScheduledReports(scheduleData)
-        if (reportData[0]) {
-          setScheduleTitle(reportData[0].name)
-        }
-      } catch (error) {
-        console.error(error)
-        toast.error("Unable to load reports")
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    load()
+    governanceRepository
+      .getReportDefinitions()
+      .then(setDefinitions)
+      .catch(() => toast.error("Unable to load reports"))
+      .finally(() => setIsLoading(false))
   }, [])
 
-  const categoryMeta: Record<
-    ReportDefinition["category"],
-    { title: string; icon: React.ReactNode }
-  > = {
-    operations: { title: "Operations Reports", icon: <ShieldCheck size={18} /> },
-    finance: { title: "Financial Reports", icon: <TrendingUp size={18} /> },
-    customer_inventory: { title: "Customer & Inventory", icon: <Users size={18} /> },
-  }
-
-  const groupedReports = definitions.reduce<Record<ReportDefinition["category"], ReportDefinition[]>>(
-    (acc, report) => {
-      if (
-        report.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        report.description.toLowerCase().includes(searchQuery.toLowerCase())
-      ) {
-        acc[report.category].push(report)
-      }
-      return acc
-    },
-    {
-      operations: [],
-      finance: [],
-      customer_inventory: [],
-    }
-  )
-
-  const handleRunReport = async (report: ReportDefinition) => {
-    setSelectedReport(report)
+  const run = async (report: ReportDefinition) => {
+    setSelectedId(report.id)
+    setResult(null)
+    setMessage("")
     setIsRunning(true)
     try {
-      const result = await governanceRepository.runReport(report.reportType)
-      setReportResult(result)
-      toast.success(`${report.name} generated`)
+      setResult(await governanceRepository.runReport(report.reportType))
     } catch (error) {
       console.error(error)
-      toast.error("Unable to run report")
+      setMessage("This report could not be opened. It may not be available yet.")
     } finally {
       setIsRunning(false)
     }
   }
 
-  const handleExportReport = async (report: ReportDefinition) => {
+  const exportReport = async (report: ReportDefinition) => {
+    setSelectedId(report.id)
+    setResult(null)
+    setMessage("")
     try {
-      const result = await governanceRepository.exportReport(report.reportType)
-      toast.success(`Export ready: ${result.downloadUrl}`)
+      const { downloadUrl } = await governanceRepository.exportReport(report.reportType)
+      toast.success("Export ready")
+      window.open(downloadUrl, "_blank", "noopener")
     } catch (error) {
       console.error(error)
-      toast.error("Unable to export report")
+      setMessage("This report could not be exported. It may not be available yet.")
     }
   }
 
-  const handleCreateSchedule = async () => {
-    if (!selectedReport) {
-      toast.error("Select a report first")
-      return
-    }
+  if (isLoading) return <InlineLoader className="h-screen" />
 
-    setIsScheduling(true)
-    try {
-      const created = await governanceRepository.createScheduledReport({
-        reportType: selectedReport.reportType,
-        title: scheduleTitle || selectedReport.name,
-        frequency: scheduleFrequency,
-        nextRunAt: new Date().toISOString(),
-        recipients: scheduleRecipients
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-      })
-      setScheduledReports((current) => [created, ...current])
-      toast.success("Scheduled report created")
-    } catch (error) {
-      console.error(error)
-      toast.error("Unable to schedule report")
-    } finally {
-      setIsScheduling(false)
-    }
-  }
+  const query = searchQuery.toLowerCase()
+  const matching = definitions.filter((report) => `${report.name} ${DESCRIPTIONS[report.id] ?? report.description}`.toLowerCase().includes(query))
 
-  const handleDeleteSchedule = async (scheduleId: string) => {
-    try {
-      await governanceRepository.deleteScheduledReport(scheduleId)
-      setScheduledReports((current) => current.filter((item) => item.id !== scheduleId))
-      toast.success("Scheduled report removed")
-    } catch (error) {
-      console.error(error)
-      toast.error("Unable to remove schedule")
-    }
-  }
-
-  React.useEffect(() => {
-    if (selectedReport) {
-      setScheduleTitle(selectedReport.name)
-    }
-  }, [selectedReport])
-
-  if (isLoading) {
-    return <InlineLoader className="h-screen" />
-  }
+  const output = (
+    <div className="border-t border-border pt-3" aria-live="polite">
+      {isRunning ? (
+        <InlineLoader />
+      ) : message ? (
+        <p className="text-sm text-brand-navy">{message}</p>
+      ) : result ? (
+        <div className="space-y-2">
+          <p className="text-xs text-brand-muted">Made on {formatDateTime(result.generatedAt)}</p>
+          {result.rows.length === 0 ? (
+            <p className="text-sm text-brand-muted">Nothing to show for this report.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-brand-navy/[0.03]">
+                    {Object.keys(result.rows[0]).map((key) => (
+                      <th key={key} className="px-3 py-2 text-left text-xs font-bold text-brand-navy">{columnName(key)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.rows.map((row, index) => (
+                    <tr key={index} className="border-t border-border">
+                      {Object.entries(row).map(([key, value]) => (
+                        <td key={key} className="px-3 py-2 text-sm text-brand-navy">{String(value)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Reports Hub</h1>
-          <p className="text-sm text-brand-muted">Centralized intelligence and operational reporting</p>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton 
-            variant="outline" 
-            icon={<Clock size={18} />}
-            onClick={() => {
-              const section = document.getElementById("scheduled-reports")
-              section?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }}
-          >
-            Scheduled Reports
-          </AdminButton>
-        </div>
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold text-brand-navy">Reports</h1>
+        <p className="text-sm text-brand-muted">Pick a report and press Run. The result appears under it.</p>
       </div>
 
-      <div className="relative mb-8">
-        <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
-        <input 
-          type="text" 
-          placeholder="Search for a report by name or description..."
+      <div className="relative">
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" />
+        <input
+          type="search"
+          aria-label="Search reports"
+          placeholder="Search reports"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-12 pr-4 py-4 bg-white border border-border rounded-[32px] text-sm focus:ring-2 focus:ring-brand-gold outline-none shadow-sm transition-all"
+          className="h-11 w-full rounded-[8px] border border-border bg-white pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-brand-gold"
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {(Object.entries(groupedReports) as [ReportDefinition["category"], ReportDefinition[]][]).map(([category, reports]) => (
-          <div key={category} className="space-y-4">
-            <div className="flex items-center gap-2 px-4">
-              <div className="p-2 bg-brand-navy/5 rounded-xl text-brand-navy">
-                {categoryMeta[category].icon}
-              </div>
-              <h2 className="font-bold text-brand-navy uppercase tracking-widest text-xs">
-                {categoryMeta[category].title}
-              </h2>
-            </div>
-            <div className="space-y-3">
+      {(Object.keys(CATEGORIES) as ReportDefinition["category"][]).map((category) => {
+        const reports = matching.filter((report) => report.category === category)
+        if (reports.length === 0) return null
+        return (
+          <section key={category} className="space-y-3">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-brand-navy">
+              {CATEGORIES[category].icon}
+              {CATEGORIES[category].title}
+            </h2>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {reports.map((report) => (
-                <div
-                  key={report.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedReport(report)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") setSelectedReport(report)
-                  }}
-                  className="block w-full cursor-pointer text-left"
-                >
-                  <AdminCard
-                    className={cn(
-                      "p-5 hover:border-brand-gold transition-all group",
-                      selectedReport?.id === report.id && "border-brand-gold"
-                    )}
-                  >
-                    <div className="space-y-4">
-                      <div>
-                        <h3 className="text-sm font-bold text-brand-navy group-hover:text-brand-gold transition-colors">
-                          {report.name}
-                        </h3>
-                        <p className="text-[10px] text-brand-muted mt-1 leading-relaxed">
-                          {report.description}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            void handleRunReport(report)
-                          }}
-                          className="text-[10px] font-bold text-brand-navy uppercase tracking-widest flex items-center gap-1 hover:text-brand-gold"
-                        >
-                          <Calendar size={10} /> Run
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            void handleExportReport(report)
-                          }}
-                          className="text-[10px] font-bold text-brand-navy uppercase tracking-widest flex items-center gap-1 hover:text-brand-gold"
-                        >
-                          <Download size={10} /> Export
-                        </button>
-                      </div>
-                    </div>
-                  </AdminCard>
-                </div>
+                <AdminCard key={report.id} className={cn("space-y-3 p-4", selectedId === report.id && "border-brand-gold lg:col-span-2")}>
+                  <div>
+                    <h3 className="font-bold text-brand-navy">{report.name}</h3>
+                    <p className="text-sm text-brand-muted">{DESCRIPTIONS[report.id] ?? report.description}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <AdminButton size="lg" className="px-5" icon={<Play size={16} />} onClick={() => void run(report)}>Run</AdminButton>
+                    <AdminButton size="lg" className="px-5" variant="outline" icon={<Download size={16} />} onClick={() => void exportReport(report)}>Export</AdminButton>
+                  </div>
+                  {selectedId === report.id && (isRunning || message || result) && output}
+                </AdminCard>
               ))}
             </div>
-          </div>
-        ))}
-      </div>
+          </section>
+        )
+      })}
+      {matching.length === 0 && <p className="text-sm text-brand-muted">No report matches your search.</p>}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1.25fr_0.75fr] gap-6">
-        <AdminCard className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-brand-navy">Report Preview</h2>
-              <p className="text-xs text-brand-muted">
-                {selectedReport ? selectedReport.name : "Select a report to view output"}
-              </p>
-            </div>
-            <div className="size-12 bg-brand-navy/5 rounded-2xl flex items-center justify-center text-brand-navy">
-              <BarChart3 size={24} />
-            </div>
-          </div>
-          {isRunning ? (
-            <InlineLoader className="h-48" />
-          ) : reportResult ? (
-            <div className="space-y-4">
-              <div className="rounded-3xl bg-brand-navy/[0.03] p-4">
-                <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Generated At</p>
-                <p className="mt-1 text-sm font-semibold text-brand-navy">
-                  {new Date(reportResult.generatedAt).toLocaleString()}
-                </p>
-              </div>
-              <div className="overflow-x-auto rounded-3xl border border-border">
-                <table className="w-full">
-                  <thead>
-                    <tr className="bg-brand-navy/[0.03]">
-                      {Object.keys(reportResult.rows[0] ?? { reportType: "", value: "" }).map((key) => (
-                        <th
-                          key={key}
-                          className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-widest text-brand-muted"
-                        >
-                          {key}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reportResult.rows.map((row, index) => (
-                      <tr key={`${reportResult.title}-${index}`} className="border-t border-border">
-                        {Object.entries(row).map(([key, value]) => (
-                          <td key={key} className="px-4 py-3 text-xs text-brand-navy">
-                            {String(value)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-dashed border-border p-8 text-sm text-brand-muted">
-              Run a report to view the current payload returned by the reporting API.
-            </div>
-          )}
-        </AdminCard>
-
-        <AdminCard id="scheduled-reports" className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-brand-navy">Scheduled Reports</h2>
-              <p className="text-xs text-brand-muted">Create and maintain recurring report delivery.</p>
-            </div>
-            <Clock size={20} className="text-brand-navy" />
-          </div>
-
-          <div className="space-y-3">
-            <label className="space-y-1 block">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Schedule Title</span>
-              <input
-                value={scheduleTitle}
-                onChange={(event) => setScheduleTitle(event.target.value)}
-                className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-gold"
-              />
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Recipients</span>
-              <input
-                value={scheduleRecipients}
-                onChange={(event) => setScheduleRecipients(event.target.value)}
-                className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-gold"
-              />
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Frequency</span>
-              <select
-                value={scheduleFrequency}
-                onChange={(event) => setScheduleFrequency(event.target.value as ScheduledReport["frequency"])}
-                className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-gold"
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </label>
-            <AdminButton
-              icon={<Plus size={16} />}
-              onClick={() => void handleCreateSchedule()}
-              disabled={isScheduling || !selectedReport}
-            >
-              Create Schedule
-            </AdminButton>
-          </div>
-
-          <div className="space-y-3 pt-2">
-            {scheduledReports.map((schedule) => (
-              <div key={schedule.id} className="rounded-3xl border border-border p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-brand-navy">{schedule.title}</p>
-                    <p className="text-[10px] uppercase tracking-widest text-brand-muted">
-                      {schedule.frequency} • next run {new Date(schedule.nextRunAt).toLocaleString()}
-                    </p>
-                    <p className="mt-2 text-xs text-brand-muted">{schedule.recipients.join(", ")}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteSchedule(schedule.id)}
-                    className="text-brand-muted transition-colors hover:text-status-emergency"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </AdminCard>
-      </div>
+      <p className="text-sm text-brand-muted">Sending reports by email on a schedule is not available yet.</p>
     </div>
   )
 }

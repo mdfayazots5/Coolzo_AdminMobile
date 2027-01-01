@@ -5,9 +5,8 @@
 
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, Plus, Users } from "lucide-react"
+import { Search, Plus } from "lucide-react"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
-import { FilterBar } from "@/components/shared/Filters"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminCard } from "@/components/shared/Cards"
@@ -18,10 +17,13 @@ import { branchRepository, Branch } from "@/core/network/branch-repository"
 import { userRepository, User } from "@/core/network/user-repository"
 import { roleRepository, Role } from "@/core/network/role-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
-import { formatDate } from "@/lib/utils"
+import { formatDate, formatDateTime } from "@/lib/utils"
 import { useRBAC } from "@/core/auth/RBACProvider"
 
 const PAGE_SIZE = 12
+const FETCH_SIZE = 100
+
+const isCustomerOnly = (user: User) => user.roles.length > 0 && user.roles.every((role) => /^customer$/i.test(role))
 
 const statusOptions = [
   { label: "All statuses", value: "all" },
@@ -46,7 +48,7 @@ export default function UserManagementListScreen() {
   const [branches, setBranches] = React.useState<Branch[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [searchQuery, setSearchQuery] = React.useState("")
-  const [selectedRoleIds, setSelectedRoleIds] = React.useState<string[]>([])
+  const [selectedRoleId, setSelectedRoleId] = React.useState("staff")
   const [selectedBranchId, setSelectedBranchId] = React.useState("all")
   const [statusFilter, setStatusFilter] = React.useState<"all" | "active" | "inactive">("all")
   const [pageNumber, setPageNumber] = React.useState(1)
@@ -79,16 +81,21 @@ export default function UserManagementListScreen() {
 
     try {
       const [sortBy, sortOrder] = sortValue.split(":") as [UserListSortBy, UserListSortOrder]
-      const data = await userRepository.getUsers({
-        pageNumber,
-        pageSize: PAGE_SIZE,
-        searchTerm: deferredSearchQuery.trim() || undefined,
-        status: statusFilter === "all" ? undefined : statusFilter,
-        roleIds: selectedRoleIds,
-        branchIds: selectedBranchId === "all" ? undefined : [selectedBranchId],
-        sortBy,
-        sortOrder,
-      })
+      const data: User[] = []
+      // The server gives no total, so every matching user is read and paged here.
+      for (let page = 1, full = true; full && page <= 20; page++) {
+        const batch = await userRepository.getUsers({
+          pageNumber: page,
+          pageSize: FETCH_SIZE,
+          searchTerm: deferredSearchQuery.trim() || undefined,
+          status: statusFilter === "all" ? undefined : statusFilter,
+          branchIds: selectedBranchId === "all" ? undefined : [selectedBranchId],
+          sortBy,
+          sortOrder,
+        })
+        data.push(...batch)
+        full = batch.length === FETCH_SIZE
+      }
 
       setUsers(data)
     } catch (error) {
@@ -96,7 +103,7 @@ export default function UserManagementListScreen() {
     } finally {
       setIsLoading(false)
     }
-  }, [deferredSearchQuery, pageNumber, selectedBranchId, selectedRoleIds, sortValue, statusFilter])
+  }, [deferredSearchQuery, selectedBranchId, sortValue, statusFilter])
 
   React.useEffect(() => {
     void loadDependencies()
@@ -108,38 +115,13 @@ export default function UserManagementListScreen() {
 
   React.useEffect(() => {
     setPageNumber(1)
-  }, [deferredSearchQuery, selectedBranchId, selectedRoleIds, sortValue, statusFilter])
+  }, [deferredSearchQuery, selectedBranchId, selectedRoleId, sortValue, statusFilter])
 
-  const filters = [
-    ...roles.map((role) => ({
-      id: `role:${role.id}`,
-      label: role.name,
-      isActive: selectedRoleIds.includes(role.id),
-    })),
-    { id: "status:active", label: "Active Only", isActive: statusFilter === "active" },
-    { id: "status:inactive", label: "Inactive Only", isActive: statusFilter === "inactive" },
-  ]
-
-  const handleFilterToggle = (id: string) => {
-    if (id.startsWith("role:")) {
-      const roleId = id.replace("role:", "")
-      setSelectedRoleIds((current) =>
-        current.includes(roleId)
-          ? current.filter((value) => value !== roleId)
-          : [...current, roleId]
-      )
-      return
-    }
-
-    if (id === "status:active") {
-      setStatusFilter((current) => current === "active" ? "all" : "active")
-      return
-    }
-
-    if (id === "status:inactive") {
-      setStatusFilter((current) => current === "inactive" ? "all" : "inactive")
-    }
-  }
+  const matching = users.filter((user) =>
+    selectedRoleId === "staff" ? !isCustomerOnly(user) : user.roleIds.includes(selectedRoleId)
+  )
+  const first = (pageNumber - 1) * PAGE_SIZE
+  const shown = matching.slice(first, first + PAGE_SIZE)
 
   return (
     <div className="space-y-6">
@@ -147,7 +129,7 @@ export default function UserManagementListScreen() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">User Management</h1>
           <p className="text-sm text-brand-muted">
-            Manage internal identities, access roles, branch scope, and account status.
+            Staff accounts, their roles, branch and status.
           </p>
         </div>
         {canCreate("settings") && (
@@ -157,27 +139,25 @@ export default function UserManagementListScreen() {
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr,1fr]">
-        <AdminTextField
-          label="Search Users"
-          placeholder="Search by name, username, or email..."
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          prefixIcon={<Search size={18} />}
-          className="bg-white"
-        />
-        <div className="flex items-center gap-4 rounded-lg border border-brand-navy/10 bg-brand-navy/5 px-4 py-2">
-          <div className="rounded-lg bg-brand-navy p-2 text-brand-gold">
-            <Users size={20} />
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Loaded Users</p>
-            <p className="text-lg font-bold text-brand-navy">{users.length}</p>
-          </div>
-        </div>
-      </div>
+      <AdminTextField
+        label="Search Users"
+        placeholder="Search by name, username, or email..."
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+        prefixIcon={<Search size={18} />}
+        className="bg-white"
+      />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <AdminDropdown
+          label="Role"
+          options={[
+            { label: "All staff (no customers)", value: "staff" },
+            ...roles.map((role) => ({ label: role.name, value: role.id })),
+          ]}
+          value={selectedRoleId}
+          onChange={setSelectedRoleId}
+        />
         <AdminDropdown
           label="Branch"
           options={[
@@ -201,18 +181,7 @@ export default function UserManagementListScreen() {
         />
       </div>
 
-      <FilterBar
-        filters={filters}
-        onFilterToggle={handleFilterToggle}
-        onClearAll={() => {
-          setSelectedRoleIds([])
-          setStatusFilter("all")
-          setSelectedBranchId("all")
-          setSortValue("name:asc")
-        }}
-      />
-
-      <SectionHeader title="System Users" />
+      <SectionHeader title="Users" />
 
       {isLoading ? (
         <InlineLoader />
@@ -260,7 +229,7 @@ export default function UserManagementListScreen() {
               {
                 header: "Last Login",
                 accessorKey: "lastLogin",
-                cell: (user) => user.lastLogin ? formatDate(user.lastLogin) : "No login yet",
+                cell: (user) => user.lastLogin ? formatDateTime(user.lastLogin) : "No login yet",
               },
               {
                 header: "Joined",
@@ -268,12 +237,12 @@ export default function UserManagementListScreen() {
                 cell: (user) => formatDate(user.createdAt),
               },
             ]}
-            data={users}
+            data={shown}
             onRowClick={(user) => navigate(`/settings/users/${user.id}`)}
             pageNumber={pageNumber}
             onPageChange={setPageNumber}
-            hasNextPage={users.length === PAGE_SIZE}
-            resultLabel={`Page ${pageNumber}`}
+            hasNextPage={first + PAGE_SIZE < matching.length}
+            resultLabel={`Showing ${matching.length ? first + 1 : 0}-${first + shown.length} of ${matching.length}`}
           />
         </AdminCard>
       )}

@@ -177,18 +177,17 @@ export default function HelperJobView() {
         </button>
         <div>
           <h1 className="text-xl font-bold text-brand-navy">{helperJob.serviceRequestNumber}</h1>
-          <p className="text-sm text-brand-muted">Helper task checklist and photo workflow.</p>
+          <p className="text-sm text-brand-muted">Your tasks and photos for this job.</p>
         </div>
       </div>
 
       <AdminCard className="rounded-[32px] border-none bg-brand-navy p-6 text-white">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/50">Helper scope</p>
-            <h2 className="text-2xl font-bold">Task execution only.</h2>
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/50">Your role</p>
+            <h2 className="text-2xl font-bold">Helper tasks</h2>
             <p className="max-w-2xl text-sm text-white/65">
-              This screen only exposes the helper assignment, task checklist, task photos, and helper attendance.
-              Customer contact, parts ordering, estimates, and payment controls remain hidden by design.
+              Record your attendance, answer each task and add photos. Ask the lead technician about anything else.
             </p>
           </div>
           <AdminButton isLoading={isAttendanceBusy} onClick={() => void handleAttendance(isCheckedIn ? "check-out" : "check-in")}>
@@ -229,7 +228,7 @@ export default function HelperJobView() {
       <div className="space-y-4">
         <div>
           <h3 className="text-lg font-bold text-brand-navy">Helper task checklist</h3>
-          <p className="text-sm text-brand-muted">Save each response and upload task evidence directly to the helper task contract.</p>
+          <p className="text-sm text-brand-muted">Save each answer and add a photo.</p>
         </div>
 
         {helperJob.tasks.map((task) => (

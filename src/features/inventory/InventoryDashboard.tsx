@@ -4,10 +4,10 @@
  */
 
 import * as React from "react"
+import { EmptyState, money } from "@/features/billing/shared"
 import { AdminCard } from "@/components/shared/Cards"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
 import { inventoryRepository } from "@/core/network/inventory-repository"
-import { toast } from "sonner"
 import { 
   Package, 
   AlertTriangle, 
@@ -16,6 +16,7 @@ import {
   TrendingUp, 
   Plus,
   RefreshCw,
+  History,
   FileText
 } from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
@@ -52,20 +53,24 @@ export default function InventoryDashboard() {
     setErrorMessage(null)
 
     try {
-      const [data, alerts] = await Promise.all([
+      // Counted from the same parts and requests the catalogue and queue show, so they cannot disagree.
+      const [parts, requests, data] = await Promise.all([
+        inventoryRepository.getParts({}),
+        inventoryRepository.getPartsRequests({}),
         inventoryRepository.getInventoryStats(),
-        inventoryRepository.getLowStockAlerts(),
       ])
+      const outOfStock = parts.filter((part) => part.status === "out_of_stock")
+      const lowStock = parts.filter((part) => part.status === "low_stock")
 
       setStats({
-        totalSKUs: Number(data?.totalSKUs ?? 0),
-        totalStockValue: Number(data?.totalStockValue ?? 0),
-        lowStockCount: Number(data?.lowStockCount ?? 0),
-        outOfStockCount: Number(data?.outOfStockCount ?? 0),
-        pendingRequests: Number(data?.pendingRequests ?? 0),
+        totalSKUs: parts.length,
+        totalStockValue: parts.reduce((sum, part) => sum + part.stockQuantity * part.unitCost, 0),
+        lowStockCount: lowStock.length,
+        outOfStockCount: outOfStock.length,
+        pendingRequests: requests.filter((request) => request.status === "pending").length,
         openPOs: Number(data?.openPOs ?? 0),
       })
-      setLowStockAlerts(Array.isArray(alerts) ? alerts.slice(0, 3) : [])
+      setLowStockAlerts([...outOfStock, ...lowStock])
     } catch (error) {
       console.error(error)
       setStats(EMPTY_STATS)
@@ -92,16 +97,10 @@ export default function InventoryDashboard() {
         <div className="flex gap-2">
           <AdminButton 
             variant="outline" 
-            icon={<RefreshCw size={18} />}
-            onClick={() => {
-              if (errorMessage) {
-                void fetchStats()
-                return
-              }
-              toast.info('Stock audit requested for primary warehouse.')
-            }}
+            icon={errorMessage ? <RefreshCw size={18} /> : <History size={18} />}
+            onClick={() => (errorMessage ? void fetchStats() : navigate('/inventory/ledger'))}
           >
-            {errorMessage ? "Retry" : "Stock Audit"}
+            {errorMessage ? "Retry" : "Stock Ledger"}
           </AdminButton>
           <AdminButton icon={<Plus size={18} />} onClick={() => navigate('/inventory/catalog/create')}>Add New Part</AdminButton>
         </div>
@@ -111,12 +110,11 @@ export default function InventoryDashboard() {
         <AdminCard className="w-full p-5 sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-status-emergency">Inventory Service Issue</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-status-emergency">Could not load</p>
               <h2 className="text-xl font-bold text-brand-navy">Inventory data is temporarily unavailable</h2>
               <p className="max-w-2xl break-words text-sm leading-6 text-brand-muted">
-                The dashboard stayed available, but the live inventory API did not return the expected data. You can retry now or continue into catalog and supplier screens.
+                The figures could not be loaded. Try again, or open the parts catalogue.
               </p>
-              <p className="break-words text-xs leading-5 text-brand-muted">{errorMessage}</p>
             </div>
             <div className="flex shrink-0 gap-2">
               <AdminButton variant="outline" onClick={() => void fetchStats()}>
@@ -133,7 +131,7 @@ export default function InventoryDashboard() {
       {/* KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard label="Total SKUs" value={stats.totalSKUs} icon={<Package size={20} />} color="navy" />
-        <StatCard label="Stock Value" value={`₹${(stats.totalStockValue / 1000).toFixed(0)}k`} icon={<TrendingUp size={20} />} color="gold" />
+        <StatCard label="Stock Value" value={money(stats.totalStockValue)} icon={<TrendingUp size={20} />} color="gold" />
         <StatCard label="Low Stock" value={stats.lowStockCount} icon={<AlertTriangle size={20} />} color="orange" alert={stats.lowStockCount > 0} />
         <StatCard label="Out of Stock" value={stats.outOfStockCount} icon={<AlertTriangle size={20} />} color="red" alert={stats.outOfStockCount > 0} />
       </div>
@@ -143,7 +141,7 @@ export default function InventoryDashboard() {
         <ActionTile 
           title="Process Requests" 
           count={stats.pendingRequests} 
-          desc="Technician parts requests awaiting approval"
+          desc="Parts requests waiting for approval"
           icon={<ClipboardList size={24} />}
           onClick={() => navigate('/inventory/requests')}
           color="blue"
@@ -173,7 +171,8 @@ export default function InventoryDashboard() {
             <button className="text-xs font-bold text-brand-gold uppercase tracking-widest hover:underline" onClick={() => navigate('/inventory/catalog?status=low_stock')}>View All</button>
           </div>
           <div className="space-y-4">
-            {lowStockAlerts.map((item) => (
+            {!errorMessage && lowStockAlerts.length === 0 && <EmptyState message="No parts are low or out of stock." />}
+            {lowStockAlerts.slice(0, 3).map((item) => (
               <div key={item.id} className="p-4 bg-white border border-border rounded-2xl hover:border-brand-gold transition-all group cursor-pointer">
                 <div className="flex justify-between items-start mb-2">
                   <p className="text-sm font-bold text-brand-navy">{item.name}</p>
@@ -193,10 +192,7 @@ export default function InventoryDashboard() {
                     size="sm" 
                     variant="outline" 
                     className="h-7 text-[8px] px-2"
-                    onClick={() => {
-                      toast.success(`Purchase order draft created for ${item.name}`);
-                      navigate('/inventory/orders');
-                    }}
+                    onClick={() => navigate('/inventory/orders/new')}
                   >
                     Order
                   </AdminButton>
@@ -204,9 +200,11 @@ export default function InventoryDashboard() {
               </div>
             ))}
           </div>
-          <AdminButton className="w-full mt-8" onClick={() => navigate('/inventory/orders')}>
-            Create Bulk PO
-          </AdminButton>
+          {lowStockAlerts.length > 0 && (
+            <AdminButton className="w-full mt-8" onClick={() => navigate('/inventory/orders/new')}>
+              Create Purchase Order
+            </AdminButton>
+          )}
         </AdminCard>
       </div>
     </div>

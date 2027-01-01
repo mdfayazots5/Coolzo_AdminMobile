@@ -5,7 +5,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { Bell, Eye, History, Mail, MessageSquare, Save, Smartphone, Tag, Zap } from "lucide-react"
+import { Bell, Eye, Mail, MessageSquare, Save, Smartphone, Tag, Zap } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader } from "@/components/shared/Layout"
@@ -15,7 +15,29 @@ import {
   NotificationSendLog,
   NotificationTemplate,
 } from "@/core/network/governance-repository"
-import { cn } from "@/lib/utils"
+import { cn, formatDate, formatDateTime } from "@/lib/utils"
+
+const SAMPLE_VALUES: Record<string, string> = {
+  CustomerName: "Aditi Sharma",
+  TechnicianName: "Suresh Kumar",
+  BookingReference: "BK-10234",
+  ServiceName: "General AC Service",
+  VisitDate: "13 Jan 2027",
+  SlotLabel: "10 am to 12 noon",
+  JobNo: "SR-99281",
+  JobNumber: "SR-99281",
+  ETATime: "2:00 pm",
+  InvoiceNumber: "INV-1024",
+  Amount: "\u20B91,500",
+  OtpCode: "123456",
+  TicketNumber: "TKT-512",
+}
+
+// Fills both {{Tag}} and {Tag}; a tag with no sample still reads as words, never as braces.
+const fillPreview = (body: string) =>
+  body.replace(/\{{1,2}\s*(\w+)\s*\}{1,2}/g, (_match, tag: string) =>
+    SAMPLE_VALUES[tag] ?? `[sample ${tag.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase()}]`,
+  )
 
 export default function NotificationTemplates() {
   const [templates, setTemplates] = React.useState<NotificationTemplate[]>([])
@@ -23,6 +45,9 @@ export default function NotificationTemplates() {
   const [selectedTemplate, setSelectedTemplate] = React.useState<NotificationTemplate | null>(null)
   const [editBody, setEditBody] = React.useState("")
   const [isLoading, setIsLoading] = React.useState(true)
+  // On narrow screens the list and the editor take turns, so a tap always changes what is on screen.
+  const [isEditing, setIsEditing] = React.useState(false)
+  const bodyRef = React.useRef<HTMLTextAreaElement>(null)
 
   React.useEffect(() => {
     const loadData = async () => {
@@ -46,6 +71,19 @@ export default function NotificationTemplates() {
   const selectTemplate = (template: NotificationTemplate) => {
     setSelectedTemplate(template)
     setEditBody(template.body)
+    setIsEditing(true)
+    window.scrollTo(0, 0)
+  }
+
+  const insertTag = (tag: string) => {
+    const text = `{{${tag.replace(/[{}]/g, "")}}}`
+    const start = bodyRef.current?.selectionStart ?? editBody.length
+    const end = bodyRef.current?.selectionEnd ?? editBody.length
+    setEditBody(editBody.slice(0, start) + text + editBody.slice(end))
+    requestAnimationFrame(() => {
+      bodyRef.current?.focus()
+      bodyRef.current?.setSelectionRange(start + text.length, start + text.length)
+    })
   }
 
   const handleSave = async () => {
@@ -79,11 +117,12 @@ export default function NotificationTemplates() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-brand-navy">Notification Templates</h1>
-        <p className="text-sm text-brand-muted">Trigger templates, channel toggles, previews, and delivery logs</p>
+        <p className="text-sm text-brand-muted">Edit the messages sent to customers and staff.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
-        <div className="space-y-4 xl:col-span-1">
+        <div className={cn("space-y-4 xl:col-span-1 xl:block", isEditing && "hidden")}>
+          {templates.length === 0 && <p className="text-sm text-brand-muted">No templates yet.</p>}
           {templates.map((template) => (
             <AdminCard
               key={template.id}
@@ -108,18 +147,18 @@ export default function NotificationTemplates() {
           ))}
         </div>
 
-        <div className="xl:col-span-2">
+        <div className={cn("xl:col-span-2 xl:block", !isEditing && "hidden")}>
+          <button type="button" onClick={() => setIsEditing(false)} className="mb-3 min-h-11 text-sm font-bold text-brand-navy underline xl:hidden">
+            Back to templates
+          </button>
           {selectedTemplate ? (
-            <AdminCard className="p-8">
+            <AdminCard className="p-4 sm:p-8">
               <div className="mb-6 flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-bold text-brand-navy">{selectedTemplate.triggerEvent}</h2>
                   <p className="text-[10px] uppercase tracking-widest text-brand-muted">{selectedTemplate.recipientType.replace("_", " ")}</p>
                 </div>
                 <div className="flex gap-2">
-                  <AdminButton variant="outline" size="sm" icon={<History size={14} />}>
-                    History
-                  </AdminButton>
                   <AdminButton size="sm" icon={<Save size={14} />} onClick={() => void handleSave()}>
                     Save
                   </AdminButton>
@@ -128,8 +167,10 @@ export default function NotificationTemplates() {
 
               <div className="space-y-6">
                 <div>
-                  <label className="mb-2 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Template Body</label>
+                  <label className="mb-2 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Message</label>
                   <textarea
+                    ref={bodyRef}
+                    aria-label="Message"
                     maxLength={4000}
                     value={editBody}
                     onChange={(event) => setEditBody(event.target.value)}
@@ -138,30 +179,36 @@ export default function NotificationTemplates() {
                 </div>
 
                 <div>
-                  <label className="mb-3 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Merge Tags</label>
+                  <label className="mb-3 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Insert a detail</label>
                   <div className="flex flex-wrap gap-2">
                     {selectedTemplate.mergeTags.map((tag) => (
-                      <button key={tag} onClick={() => setEditBody((current) => `${current}{${tag}}`)} className="flex items-center gap-1 rounded-xl border border-border bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-brand-navy">
+                      <button key={tag} type="button" onClick={() => insertTag(tag)} className="flex items-center gap-1 rounded-xl border border-border bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-brand-navy">
                         <Tag size={10} />
-                        {tag}
+                        {tag.replace(/[{}]/g, "")}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-3 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Channel Toggles</label>
-                  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  <label className="mb-3 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Send by</label>
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-2">
                     {(Object.keys(selectedTemplate.channelToggles) as NotificationChannel[]).map((channel) => (
                       <button
                         key={channel}
+                        type="button"
+                        role="switch"
+                        aria-checked={selectedTemplate.channelToggles[channel]}
                         onClick={() => toggleChannel(channel)}
-                        className={cn(
-                          "rounded-2xl border px-4 py-3 text-xs font-bold uppercase tracking-widest transition-all",
-                          selectedTemplate.channelToggles[channel] ? "border-brand-gold bg-brand-gold/10 text-brand-navy" : "border-border bg-white text-brand-muted",
-                        )}
+                        className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-border bg-white px-3 py-2 text-sm font-bold text-brand-navy"
                       >
-                        {channel}
+                        <span>{{ whatsapp: "WhatsApp", email: "Email", sms: "SMS", push: "Push" }[channel] ?? channel}</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-6 text-right text-xs">{selectedTemplate.channelToggles[channel] ? "On" : "Off"}</span>
+                          <span className={cn("flex h-5 w-9 items-center rounded-full p-0.5", selectedTemplate.channelToggles[channel] ? "justify-end bg-status-completed" : "justify-start bg-brand-muted/40")}>
+                            <span className="size-4 rounded-full bg-white shadow" />
+                          </span>
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -173,15 +220,7 @@ export default function NotificationTemplates() {
                     <span className="text-xs font-bold uppercase tracking-widest text-brand-navy">Preview</span>
                   </div>
                   <p className="text-sm italic leading-relaxed text-brand-navy">
-                    {editBody.replace(/{(\w+)}/g, (_match, value) => {
-                      const samples: Record<string, string> = {
-                        CustomerName: "Aditi Sharma",
-                        TechnicianName: "Suresh Kumar",
-                        JobNo: "SR-99281",
-                        ETATime: "2:00 PM",
-                      }
-                      return samples[value] ?? `{${value}}`
-                    })}
+                    {fillPreview(editBody)}
                   </p>
                 </div>
 
@@ -192,7 +231,7 @@ export default function NotificationTemplates() {
                       <div key={`${selectedTemplate.id}-${version.version}`} className="flex items-center justify-between rounded-2xl bg-brand-navy/5 px-4 py-3">
                         <span className="text-xs font-bold text-brand-navy">v{version.version}</span>
                         <span className="text-[10px] uppercase tracking-widest text-brand-muted">{version.updatedBy}</span>
-                        <span className="text-[10px] uppercase tracking-widest text-brand-muted">{new Date(version.updatedAt).toLocaleDateString()}</span>
+                        <span className="text-[10px] uppercase tracking-widest text-brand-muted">{formatDate(version.updatedAt)}</span>
                       </div>
                     ))}
                   </div>
@@ -202,16 +241,18 @@ export default function NotificationTemplates() {
           ) : null}
         </div>
 
-        <AdminCard className="p-6">
+        <AdminCard className={cn("p-6 xl:block", isEditing && "hidden")}>
           <div className="mb-4 flex items-center gap-2">
             <Zap size={18} className="text-brand-navy" />
-            <h3 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Send Log</h3>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Sent messages</h3>
           </div>
           <div className="space-y-3">
+            {sendLogs.length === 0 && <p className="text-sm text-brand-muted">No messages sent yet.</p>}
             {sendLogs.map((log) => (
               <div key={log.id} className="rounded-2xl bg-brand-navy/5 p-4">
                 <p className="text-sm font-bold text-brand-navy">{log.triggerEvent}</p>
                 <p className="text-[10px] uppercase tracking-widest text-brand-muted">{log.channel} • {log.recipient}</p>
+                <p className="text-xs text-brand-muted">{formatDateTime(log.sentAt)}</p>
                 <p className={cn("mt-2 text-[10px] font-bold uppercase tracking-widest", log.status === "failed" ? "text-status-emergency" : "text-status-completed")}>
                   {log.status}
                 </p>

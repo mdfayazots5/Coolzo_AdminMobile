@@ -52,7 +52,7 @@ export default function EquipmentDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
@@ -62,7 +62,7 @@ export default function EquipmentDetail() {
             <p className="text-sm text-brand-muted">{eq.brand} {eq.model} • {eq.locationLabel}</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <AdminButton variant="outline" icon={<Edit2 size={18} />}>Edit Details</AdminButton>
           <AdminButton icon={<Plus size={18} />}>Book Service</AdminButton>
         </div>

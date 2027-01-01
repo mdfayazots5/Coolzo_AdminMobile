@@ -162,9 +162,9 @@ export default function CreateCustomerScreen() {
               <label className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1 block">Customer Type</label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'residential', icon: <User size={14} />, label: 'Resi' },
-                  { id: 'commercial', icon: <Building2 size={14} />, label: 'Comm' },
-                  { id: 'enterprise', icon: <Users size={14} />, label: 'Ent' }
+                  { id: 'residential', icon: <User size={14} />, label: 'Residential' },
+                  { id: 'commercial', icon: <Building2 size={14} />, label: 'Commercial' },
+                  { id: 'enterprise', icon: <Users size={14} />, label: 'Enterprise' }
                 ].map(t => (
                   <button
                     key={t.id}
@@ -178,7 +178,7 @@ export default function CreateCustomerScreen() {
                     )}
                   >
                     {t.icon}
-                    <span className="text-[9px] font-bold uppercase tracking-widest">{t.label}</span>
+                    <span className="text-[11px] font-bold">{t.label}</span>
                   </button>
                 ))}
               </div>

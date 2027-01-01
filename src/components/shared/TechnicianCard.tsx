@@ -40,17 +40,17 @@ export function TechnicianCard({ technician, onClick, className }: TechnicianCar
         className
       )}
     >
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="size-12 bg-brand-navy/5 rounded-2xl flex items-center justify-center text-brand-navy group-hover:bg-brand-navy group-hover:text-brand-gold transition-colors overflow-hidden border border-brand-navy/10">
+      <div className="flex items-start justify-between gap-2 mb-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="shrink-0 size-12bg-brand-navy/5 rounded-2xl flex items-center justify-center text-brand-navy group-hover:bg-brand-navy group-hover:text-brand-gold transition-colors overflow-hidden border border-brand-navy/10">
             {technician.photo ? (
               <img src={technician.photo} alt={technician.name} className="size-full object-cover" referrerPolicy="no-referrer" />
             ) : (
               <User size={24} />
             )}
           </div>
-          <div>
-            <h3 className="font-bold text-brand-navy group-hover:text-brand-gold transition-colors">
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 break-words font-bold text-brand-navy group-hover:text-brand-gold transition-colors">
               {technician.name}
             </h3>
             <p className="text-[10px] text-brand-muted font-bold uppercase tracking-widest">
@@ -66,8 +66,11 @@ export function TechnicianCard({ technician, onClick, className }: TechnicianCar
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-brand-muted">
-            <MapPin size={12} className="text-brand-gold" />
-            <span className="text-[11px] font-medium">{technician.zones.join(', ')}</span>
+            <MapPin size={12} className="shrink-0 text-brand-gold" />
+            <span className="text-[11px] font-medium" title={technician.zones.join(', ')}>
+              {technician.zones.slice(0, 2).join(', ')}
+              {technician.zones.length > 2 && ` +${technician.zones.length - 2} more`}
+            </span>
           </div>
           <div className="flex items-center gap-2 text-brand-muted">
             <Star size={12} className="text-status-pending fill-status-pending" />

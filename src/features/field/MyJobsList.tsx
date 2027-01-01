@@ -17,10 +17,16 @@ import {
 } from "@/core/network/field-workflow-repository";
 import { UserRole, useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { FieldStaffOnly, isFieldStaff } from "./fieldStaff";
 
 type JobTab = "today" | "history";
 
 export default function MyJobsList() {
+  const { user } = useAuthStore();
+  return isFieldStaff(user?.role) ? <FieldJobs /> : <FieldStaffOnly />;
+}
+
+function FieldJobs() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const isHelper = user?.role === UserRole.HELPER;
@@ -87,7 +93,7 @@ export default function MyJobsList() {
         </button>
         <div>
           <h1 className="text-xl font-bold text-brand-navy">My field jobs</h1>
-          <p className="text-sm text-brand-muted">Phase 10 live queue backed by `/api/field`.</p>
+          <p className="text-sm text-brand-muted">Visits assigned to you.</p>
         </div>
       </div>
 
@@ -100,8 +106,8 @@ export default function MyJobsList() {
           <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
           <input
             className="w-full rounded-2xl border border-border bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-brand-gold/40"
-            placeholder="Search SR number, customer, service"
-            aria-label="Search SR number, customer, service"
+            placeholder="Search request number, customer, service"
+            aria-label="Search request number, customer, service"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -117,8 +123,8 @@ export default function MyJobsList() {
           <h2 className="text-base font-bold text-brand-navy">No jobs in this view.</h2>
           <p className="mt-2 text-sm text-brand-muted">
             {tab === "today"
-              ? "Dispatch has not assigned any live jobs to this queue yet."
-              : "Completed field jobs will appear here after submission for closure."}
+              ? "No jobs are assigned to you yet."
+              : "Jobs you complete appear here."}
           </p>
         </AdminCard>
       ) : (
@@ -168,7 +174,7 @@ function HelperAssignmentList(props: {
         </button>
         <div>
           <h1 className="text-xl font-bold text-brand-navy">Helper assignments</h1>
-          <p className="text-sm text-brand-muted">Simplified job list with helper-only task visibility.</p>
+          <p className="text-sm text-brand-muted">The job you are helping with.</p>
         </div>
       </div>
 
@@ -203,7 +209,7 @@ function HelperAssignmentList(props: {
           <ClipboardList size={30} className="mx-auto mb-3 text-brand-muted" />
           <h2 className="text-base font-bold text-brand-navy">No helper assignment available.</h2>
           <p className="mt-2 text-sm text-brand-muted">
-            Once dispatch pairs the helper to a technician job, it will appear here.
+            Your job appears here once you are assigned to a technician.
           </p>
         </AdminCard>
       )}

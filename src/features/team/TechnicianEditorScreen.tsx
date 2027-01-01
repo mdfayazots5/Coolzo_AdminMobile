@@ -62,6 +62,7 @@ export default function TechnicianEditorScreen() {
   const [newSkillCode, setNewSkillCode] = React.useState("")
   const [newSkillCategory, setNewSkillCategory] = React.useState<TechnicianSkillCategory>("brand")
   const [errors, setErrors] = React.useState<FormErrors>({})
+  const [zoneSearch, setZoneSearch] = React.useState("")
   const [isFetching, setIsFetching] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
 
@@ -271,7 +272,7 @@ export default function TechnicianEditorScreen() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <AdminCard className="p-8 space-y-6">
+        <AdminCard className="p-5 md:p-8 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <AdminTextField
               label="Technician Name"
@@ -339,31 +340,38 @@ export default function TechnicianEditorScreen() {
         </AdminCard>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <AdminCard className="p-8 space-y-5">
+          <AdminCard className="p-5 md:p-8 space-y-5">
             <div>
               <h2 className="text-lg font-bold text-brand-navy">Zone Assignment Manager</h2>
               <p className="text-sm text-brand-muted">Technicians can cover more than one service zone, with one primary dispatch base.</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {zones.map((zone) => {
+            <AdminTextField
+              label={`Search zones (${selectedZoneIds.length} selected)`}
+              value={zoneSearch}
+              onChange={(event) => setZoneSearch(event.target.value)}
+              onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
+              placeholder="Zone or city name"
+            />
+            <div className="grid max-h-80 grid-cols-2 content-start gap-2 overflow-y-auto">
+              {zones.filter((zone) => `${zone.name} ${zone.cityName || ""}`.toLowerCase().includes(zoneSearch.trim().toLowerCase())).map((zone) => {
                 const isChecked = selectedZoneIds.includes(zone.id)
                 const isPrimary = form.baseZoneId === zone.id
 
                 return (
                   <label
                     key={zone.id}
-                    className="rounded-2xl border border-border p-4 flex items-start gap-3 cursor-pointer hover:border-brand-gold transition-colors"
+                    className={`rounded-lg border p-2 flex items-start gap-2 cursor-pointer hover:border-brand-gold transition-colors ${isChecked ? "border-brand-gold bg-brand-gold/10" : "border-border"}`}
                   >
                     <input
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => toggleZone(zone.id)}
-                      className="mt-1 size-4"
+                      className="mt-0.5 size-4 shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-brand-navy">{zone.name}</p>
-                      <p className="text-[11px] text-brand-muted uppercase tracking-widest">{zone.cityName || zone.code || "Zone"}</p>
-                      {isPrimary && <p className="text-[10px] font-bold text-brand-gold uppercase tracking-widest mt-2">Primary Dispatch Zone</p>}
+                      <p className="text-xs font-bold text-brand-navy">{zone.name}</p>
+                      <p className="text-[11px] text-brand-muted">{zone.cityName || zone.code || "Zone"}</p>
+                      {isPrimary && <p className="text-[10px] font-bold text-brand-gold uppercase">Primary</p>}
                     </div>
                   </label>
                 )
@@ -371,13 +379,13 @@ export default function TechnicianEditorScreen() {
             </div>
           </AdminCard>
 
-          <AdminCard className="p-8 space-y-5">
+          <AdminCard className="p-5 md:p-8 space-y-5">
             <div>
               <h2 className="text-lg font-bold text-brand-navy">Skill Tag Manager</h2>
               <p className="text-sm text-brand-muted">Capture brand, equipment, and special-service skills used in availability and dispatch views.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-[1.2fr,1fr,auto] gap-3 items-end">
+            <div className="grid grid-cols-1 md:grid-cols-[1.2fr,1fr] gap-3 items-end">
               <AdminTextField
                 label="Skill Name"
                 value={newSkillName}
@@ -390,9 +398,6 @@ export default function TechnicianEditorScreen() {
                 value={newSkillCategory}
                 onChange={(value) => setNewSkillCategory(value as TechnicianSkillCategory)}
               />
-              <AdminButton type="button" onClick={addSkill} iconLeft={<Plus size={16} />}>
-                Add Skill
-              </AdminButton>
             </div>
 
             <AdminTextField
@@ -401,6 +406,10 @@ export default function TechnicianEditorScreen() {
               onChange={(event) => setNewSkillCode(event.target.value)}
               placeholder="Optional short code"
             />
+
+            <AdminButton type="button" onClick={addSkill} iconLeft={<Plus size={16} />}>
+              Add Skill
+            </AdminButton>
 
             <div className="space-y-3">
               {skills.length === 0 ? (

@@ -353,11 +353,11 @@ export default function ServiceCatalogManager() {
             const services = servicesByCategory.get(category.serviceCategoryId) ?? []
             return (
               <AdminCard key={category.serviceCategoryId} className="overflow-hidden p-0">
-                <div className="flex items-center gap-3 p-4">
+                <div className="flex flex-wrap items-center justify-end gap-3 p-4">
                   <button
                     type="button"
                     onClick={() => setExpandedCategoryId(isExpanded ? null : category.serviceCategoryId)}
-                    className="flex flex-1 items-center gap-3 text-left"
+                    className="flex basis-full sm:basis-0 flex-1 min-w-0 items-center gap-3 text-left"
                   >
                     {isExpanded ? <ChevronDown size={18} className="text-brand-navy" /> : <ChevronRight size={18} className="text-brand-muted" />}
                     <div className="h-10 w-14 shrink-0 overflow-hidden rounded-[8px] border border-border bg-brand-surface">
@@ -380,7 +380,7 @@ export default function ServiceCatalogManager() {
                   <AdminButton type="button" variant="secondary" size="sm" iconLeft={<Pencil size={14} />} onClick={() => openEditCategory(category)}>
                     Edit
                   </AdminButton>
-                  <AdminButton type="button" variant="destructive" size="sm" iconLeft={<Trash2 size={14} />} onClick={() => void deleteCategory(category)}>
+                  <AdminButton type="button" variant="destructive" size="sm" className="sm:ml-4" iconLeft={<Trash2 size={14} />} onClick={() => void deleteCategory(category)}>
                     Delete
                   </AdminButton>
                 </div>
@@ -391,7 +391,7 @@ export default function ServiceCatalogManager() {
                       <p className="text-sm text-brand-muted">No services in this category yet.</p>
                     ) : (
                       services.map((service) => (
-                        <div key={service.serviceId} className="flex items-center gap-4 rounded-[12px] border border-border bg-white p-3">
+                        <div key={service.serviceId} className="flex flex-wrap items-center justify-end gap-3 rounded-[12px] border border-border bg-white p-3">
                           <div className="h-12 w-16 shrink-0 overflow-hidden rounded-[8px] border border-border bg-brand-surface">
                             {service.imageUrl ? (
                               <img src={service.imageUrl} alt={service.serviceName} className="h-full w-full object-cover" />
@@ -399,9 +399,9 @@ export default function ServiceCatalogManager() {
                               <div className="flex h-full w-full items-center justify-center text-brand-muted"><ImageIcon size={16} /></div>
                             )}
                           </div>
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1 basis-[calc(100%-6rem)] sm:basis-0">
                             <div className="flex items-center gap-2">
-                              <h4 className="truncate font-semibold text-brand-navy">{service.serviceName}</h4>
+                              <h4 className="sm:truncate font-semibold text-brand-navy">{service.serviceName}</h4>
                               {!service.isActive && <StatusBadge status="cancelled">inactive</StatusBadge>}
                             </div>
                             <p className="text-xs text-brand-muted">
@@ -411,7 +411,7 @@ export default function ServiceCatalogManager() {
                           <AdminButton type="button" variant="secondary" size="sm" iconLeft={<Pencil size={14} />} onClick={() => openEditService(service)}>
                             Edit
                           </AdminButton>
-                          <AdminButton type="button" variant="destructive" size="sm" iconLeft={<Trash2 size={14} />} onClick={() => void deleteService(service)}>
+                          <AdminButton type="button" variant="destructive" size="sm" className="sm:ml-4" iconLeft={<Trash2 size={14} />} onClick={() => void deleteService(service)}>
                             Delete
                           </AdminButton>
                         </div>

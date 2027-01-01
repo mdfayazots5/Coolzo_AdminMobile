@@ -12,6 +12,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { Feedback, supportRepository } from "@/core/network/support-repository"
 import { cn } from "@/lib/utils"
+import { useBookingNumbers } from "./bookingNumbers"
 
 export default function FeedbackDetail() {
   const { id } = useParams()
@@ -19,6 +20,7 @@ export default function FeedbackDetail() {
   const [feedback, setFeedback] = React.useState<Feedback | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
   const [response, setResponse] = React.useState("")
+  const bookingNumber = useBookingNumbers()
 
   React.useEffect(() => {
     const loadFeedback = async () => {
@@ -75,7 +77,7 @@ export default function FeedbackDetail() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">Feedback Detail</h1>
-            <p className="text-sm text-brand-muted">{feedback.customerName} • {feedback.srNumber}</p>
+            <p className="text-sm text-brand-muted">{feedback.customerName} • {bookingNumber(feedback.id, feedback.srNumber)}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -93,8 +95,8 @@ export default function FeedbackDetail() {
           <AdminCard className="p-6">
             <SectionHeader title="Service Context" icon={<ExternalLink size={18} />} />
             <div className="mt-4 space-y-4">
-              <InfoRow label="SR" value={feedback.srNumber} />
-              <InfoRow label="Technician" value={feedback.technicianName} />
+              <InfoRow label="Booking" value={bookingNumber(feedback.id, feedback.srNumber)} />
+              <InfoRow label="Technician" value={feedback.technicianName === "Unassigned" ? "Not recorded" : feedback.technicianName} />
               <InfoRow label="Date" value={new Date(feedback.date).toLocaleDateString()} />
               <InfoRow label="Status" value={feedback.status} />
             </div>

@@ -22,6 +22,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { AccountsReceivableDashboard, invoiceRepository } from "@/core/network/invoice-repository"
 import { getApiErrorMessage } from "@/core/network/api-error"
 import { cn } from "@/lib/utils"
+import { money } from "@/features/billing/shared"
 
 export default function ARDashboard() {
   const navigate = useNavigate()
@@ -118,7 +119,7 @@ export default function ARDashboard() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
         <AdminCard className="p-8 bg-brand-navy text-brand-gold lg:col-span-1">
           <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Total Outstanding</p>
-          <p className="mt-3 text-4xl font-bold">₹{dashboard.totalOutstanding.toLocaleString()}</p>
+          <p className="mt-3 text-4xl font-bold">{money(dashboard.totalOutstanding)}</p>
           <div className="mt-4 flex items-center gap-2 text-xs text-white/70">
             <ArrowUpRight size={14} />
             <span>Collections need daily follow-up</span>
@@ -131,7 +132,7 @@ export default function ARDashboard() {
             {dashboard.aging.map((bucket) => (
               <div key={bucket.label} className="relative overflow-hidden rounded-2xl bg-brand-navy/5 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">{bucket.label}</p>
-                <p className="mt-2 text-xl font-bold text-brand-navy">₹{bucket.amount.toLocaleString()}</p>
+                <p className="mt-2 text-xl font-bold text-brand-navy">{money(bucket.amount)}</p>
                 <p className="text-[10px] uppercase tracking-widest text-brand-muted">{bucket.count} invoices</p>
                 <div className={cn("absolute bottom-0 left-0 h-1 w-1/2", bucket.color)} />
               </div>
@@ -164,7 +165,7 @@ export default function ARDashboard() {
                 </div>
                 <div className="flex items-center justify-between gap-6 lg:justify-end">
                   <div className="text-right">
-                    <p className="text-sm font-bold text-status-emergency">₹{invoice.balanceDue.toLocaleString()}</p>
+                    <p className="text-sm font-bold text-status-emergency">{money(invoice.balanceDue)}</p>
                     <p className="text-[10px] uppercase tracking-widest text-brand-muted">Balance due</p>
                   </div>
                   <div className="flex gap-2">
@@ -216,7 +217,7 @@ export default function ARDashboard() {
                   </button>
                 </div>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-sm font-bold text-status-emergency">₹{customer.outstandingAmount.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-status-emergency">{money(customer.outstandingAmount)}</span>
                   <span className="text-[10px] uppercase tracking-widest text-brand-muted">{customer.overdueInvoices} overdue</span>
                 </div>
               </div>

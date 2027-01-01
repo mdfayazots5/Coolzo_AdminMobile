@@ -12,6 +12,8 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader } from "@/components/shared/Layout"
 import { SupportTicket, TicketPriority, TicketStatus, supportRepository } from "@/core/network/support-repository"
 import { cn } from "@/lib/utils"
+import { slaState } from "./sla"
+import { EmptyState } from "@/features/billing/shared"
 
 export default function SupportTicketQueue() {
   const navigate = useNavigate()
@@ -61,7 +63,7 @@ export default function SupportTicketQueue() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Support Tickets</h1>
-          <p className="text-sm text-brand-muted">Escalated-first queue with SLA-driven follow-up</p>
+          <p className="text-sm text-brand-muted">Escalated tickets first, then newest</p>
         </div>
         <AdminButton icon={<Plus size={18} />} onClick={() => navigate("/support/new")}>
           Create Ticket
@@ -101,6 +103,7 @@ export default function SupportTicketQueue() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
+        {filtered.length === 0 && <EmptyState message={tickets.length === 0 ? "No support tickets yet." : "No tickets match this search or filter."} />}
         {filtered.map((ticket, index) => (
           <motion.div key={ticket.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
             <TicketCard ticket={ticket} onClick={() => navigate(`/support/tickets/${ticket.id}`)} />
@@ -126,6 +129,8 @@ function TicketCard({ ticket, onClick }: { ticket: SupportTicket; onClick: () =>
     high: "bg-status-emergency/10 text-status-emergency",
     urgent: "bg-status-emergency text-white",
   }
+
+  const sla = slaState(ticket)
 
   return (
     <AdminCard onClick={onClick} className={cn("cursor-pointer p-6 transition-all hover:shadow-xl", ticket.status === "escalated" && "border-l-4 border-l-status-emergency")}>
@@ -154,6 +159,9 @@ function TicketCard({ ticket, onClick }: { ticket: SupportTicket; onClick: () =>
           </div>
         </div>
         <div className="text-right">
+          {sla && (
+            <p className={cn("mb-2 text-xs font-bold", sla.overdue ? "text-status-emergency" : "text-status-completed")}>{sla.label}</p>
+          )}
           <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Last Activity</p>
           <p className="text-xs font-bold text-brand-navy">{new Date(ticket.lastReplyAt).toLocaleString()}</p>
         </div>

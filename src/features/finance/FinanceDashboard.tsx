@@ -9,7 +9,6 @@ import { toast } from "sonner"
 import {
   BarChart3,
   CreditCard,
-  Download,
   FileText,
   PieChart,
   TrendingUp,
@@ -28,9 +27,9 @@ import {
 } from "recharts"
 import { AdminCard } from "@/components/shared/Cards"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
-import { AdminButton } from "@/components/shared/AdminButton"
 import { FinancialKPIs, paymentRepository } from "@/core/network/payment-repository"
 import { cn } from "@/lib/utils"
+import { EmptyState, money } from "@/features/billing/shared"
 
 export default function FinanceDashboard() {
   const navigate = useNavigate()
@@ -75,25 +74,23 @@ export default function FinanceDashboard() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Finance Overview</h1>
-          <p className="text-sm text-brand-muted">Collections, cashflow, refunds, receipts, and reporting controls</p>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<Download size={18} />} onClick={() => navigate("/finance/reports/financial-summary")}>
-            Financial Summary
-          </AdminButton>
+          <p className="text-sm text-brand-muted">Money invoiced, collected and still to collect</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Revenue Today" value={`₹${kpis.revenueToday.toLocaleString()}`} icon={<TrendingUp size={20} />} tone="navy" />
-        <KpiCard label="Revenue This Month" value={`₹${kpis.revenueThisMonth.toLocaleString()}`} icon={<BarChart3 size={20} />} tone="muted" />
+        <KpiCard label="Revenue Today" value={money(kpis.revenueToday)} icon={<TrendingUp size={20} />} tone="navy" />
+        <KpiCard label="Revenue This Month" value={money(kpis.revenueThisMonth)} icon={<BarChart3 size={20} />} tone="muted" />
         <KpiCard label="Collection Rate, 30 Days" value={`${kpis.collectionRate}%`} icon={<CreditCard size={20} />} tone="gold" />
-        <KpiCard label="Outstanding AR" value={`₹${kpis.outstandingReceivables.toLocaleString()}`} icon={<FileText size={20} />} tone="red" />
+        <KpiCard label="Outstanding to Collect" value={money(kpis.outstandingReceivables)} icon={<FileText size={20} />} tone={kpis.outstandingReceivables > 0 ? "red" : "muted"} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <AdminCard className="p-8 xl:col-span-2">
           <SectionHeader title="Monthly Revenue" icon={<BarChart3 size={18} />} />
+          {!revenueTrend.some((item) => item.amount > 0) ? (
+            <EmptyState className="mt-6" message="No revenue recorded in the last 30 days." />
+          ) : (
           <div className="mt-8 h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revenueTrend}>
@@ -105,10 +102,14 @@ export default function FinanceDashboard() {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          )}
         </AdminCard>
 
         <AdminCard className="p-8">
           <SectionHeader title="Revenue Mix" icon={<PieChart size={18} />} />
+          {!revenueByType.some((item) => item.amount > 0) ? (
+            <EmptyState className="mt-6" message="No revenue to split by service yet." />
+          ) : (
           <div className="mt-4 h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <RePieChart>
@@ -121,6 +122,7 @@ export default function FinanceDashboard() {
               </RePieChart>
             </ResponsiveContainer>
           </div>
+          )}
           <div className="mt-6 space-y-3">
             {revenueByType.map((item, index) => (
               <div key={item.type} className="flex items-center justify-between">
@@ -128,7 +130,7 @@ export default function FinanceDashboard() {
                   <div className="size-2 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
                   <span className="text-xs font-bold text-brand-navy">{item.type}</span>
                 </div>
-                <span className="text-xs font-bold text-brand-muted">₹{item.amount.toLocaleString()}</span>
+                <span className="text-xs font-bold text-brand-muted">{money(item.amount)}</span>
               </div>
             ))}
           </div>
@@ -139,7 +141,8 @@ export default function FinanceDashboard() {
         <AdminCard className="p-8">
           <SectionHeader title="Collection Efficiency" icon={<CreditCard size={18} />} />
           <div className="mt-6 space-y-4">
-            {collectionEfficiency.map((item) => (
+            {!collectionEfficiency.some((item) => item.value > 0) && <EmptyState message="Nothing to measure yet." />}
+            {collectionEfficiency.some((item) => item.value > 0) && collectionEfficiency.map((item) => (
               <div key={item.label}>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">{item.label}</span>
@@ -156,12 +159,12 @@ export default function FinanceDashboard() {
         <AdminCard className="p-8">
           <SectionHeader title="Finance Reports" icon={<FileText size={18} />} />
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ReportButton title="Revenue Analytics" description="Period and zone revenue" onClick={() => navigate("/finance/reports/revenue")} />
-            <ReportButton title="Collection Efficiency" description="Recovery and aging performance" onClick={() => navigate("/finance/reports/collection-efficiency")} />
+            <ReportButton title="Revenue Analytics" description="Revenue by period" onClick={() => navigate("/finance/reports/revenue")} />
+            <ReportButton title="Collection Efficiency" description="Collected and overdue share" onClick={() => navigate("/finance/reports/collection-efficiency")} />
             <ReportButton title="Tax Liability" description="GST summary and HSN/SAC" onClick={() => navigate("/finance/tax")} />
-            <ReportButton title="Discount Usage" description="Coupon and manual discount impact" onClick={() => navigate("/finance/reports/discount-coupon-usage")} />
-            <ReportButton title="Financial Summary" description="P&L summary" onClick={() => navigate("/finance/reports/financial-summary")} />
-            <ReportButton title="Receipts" description="Receipt list and resend" onClick={() => navigate("/finance/receipts")} />
+            <ReportButton title="Discount Usage" description="Not available yet" onClick={() => navigate("/finance/reports/discount-coupon-usage")} />
+            <ReportButton title="Financial Summary" description="Not available yet" onClick={() => navigate("/finance/reports/financial-summary")} />
+            <ReportButton title="Receipts" description="Find and download receipts" onClick={() => navigate("/finance/receipts")} />
           </div>
         </AdminCard>
       </div>

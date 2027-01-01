@@ -132,6 +132,29 @@ export default function TechnicianShiftScheduler() {
     });
   };
 
+  // copies one day's hours and break onto the other working days (saved only on Save)
+  const handleCopyToOtherDays = (source: SchedulingShiftDay) => {
+    if (!selectedTechnicianId) {
+      return;
+    }
+
+    setShiftState((current) => ({
+      ...current,
+      [selectedTechnicianId]: (current[selectedTechnicianId] || buildFallbackShiftDays()).map((day) =>
+        day.isOffDuty
+          ? day
+          : {
+              ...day,
+              shiftStartTime: source.shiftStartTime,
+              shiftEndTime: source.shiftEndTime,
+              breakStartTime: source.breakStartTime,
+              breakEndTime: source.breakEndTime,
+            },
+      ),
+    }));
+    toast.info(`${source.dayName} hours copied to the other working days. Save to keep them.`);
+  };
+
   const handleSave = async () => {
     if (!selectedTechnicianId) {
       return;
@@ -169,25 +192,17 @@ export default function TechnicianShiftScheduler() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="rounded-full p-2 transition-colors hover:bg-brand-navy/5"
-          >
-            <ArrowLeft size={20} className="text-brand-navy" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">Technician Shift Scheduler</h1>
-            <p className="text-sm text-brand-muted">
-              Weekly roster management for shifts, breaks, and off-duty windows
-            </p>
-          </div>
+      <div className="flex items-center gap-4">
+        <button
+          onClick={() => navigate(-1)}
+          className="rounded-full p-2 transition-colors hover:bg-brand-navy/5"
+        >
+          <ArrowLeft size={20} className="text-brand-navy" />
+        </button>
+        <div>
+          <h1 className="text-2xl font-bold text-brand-navy">Technician Shift Scheduler</h1>
+          <p className="text-sm text-brand-muted">Weekly working hours, breaks and days off</p>
         </div>
-
-        <AdminButton onClick={handleSave} disabled={!selectedTechnicianId || isSaving} iconLeft={<Save size={18} />}>
-          {isSaving ? "Saving..." : "Save Shift Schedule"}
-        </AdminButton>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -223,7 +238,6 @@ export default function TechnicianShiftScheduler() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-brand-navy">{technician.name}</p>
-                        <p className="text-[10px] uppercase tracking-widest text-brand-muted">{technician.designation}</p>
                         <p className="mt-1 text-xs text-brand-muted">
                           {activeDays} working days
                           {technician.zoneAssignments.find((assignment) => assignment.isPrimary)?.name
@@ -260,10 +274,7 @@ export default function TechnicianShiftScheduler() {
                   <div>
                     <h2 className="text-xl font-bold text-brand-navy">{selectedTechnician.name}</h2>
                     <p className="text-sm text-brand-muted">
-                      {selectedTechnician.designation}
-                      {selectedTechnician.zoneAssignments.find((assignment) => assignment.isPrimary)?.name
-                        ? ` • ${selectedTechnician.zoneAssignments.find((assignment) => assignment.isPrimary)?.name}`
-                        : ""}
+                      {selectedTechnician.zoneAssignments.find((assignment) => assignment.isPrimary)?.name}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -283,91 +294,79 @@ export default function TechnicianShiftScheduler() {
                 <div className="border-b border-border bg-brand-navy/[0.02] px-6 py-4">
                   <SectionHeader title="Weekly Shift Plan" icon={<CalendarClock size={18} />} className="mb-0" />
                 </div>
-                <div className="space-y-4 p-6">
+                <div className="divide-y divide-border">
                   {selectedDays.map((day) => {
                     const hasBreak = Boolean(day.breakStartTime || day.breakEndTime);
                     return (
                       <div
                         key={day.dayOfWeekNumber}
-                        className={cn(
-                          "rounded-3xl border p-5",
-                          day.isOffDuty ? "border-dashed border-brand-navy/15 bg-brand-navy/[0.02]" : "border-border bg-white",
-                        )}
+                        className={cn("flex flex-wrap items-center gap-3 px-4 py-3 md:px-6", day.isOffDuty && "bg-brand-navy/[0.02]")}
                       >
-                        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                          <div>
-                            <p className="text-sm font-bold text-brand-navy">{day.dayName}</p>
-                            <p className="text-[11px] uppercase tracking-widest text-brand-muted">
-                              {day.isOffDuty
-                                ? "Off duty"
-                                : `${day.shiftStartTime || DEFAULT_SHIFT_START} - ${day.shiftEndTime || DEFAULT_SHIFT_END}`}
-                            </p>
-                          </div>
+                        <p className="w-24 text-sm font-bold text-brand-navy">{day.dayName}</p>
 
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              onClick={() => handleBreakToggle(day.dayOfWeekNumber)}
-                              disabled={day.isOffDuty}
-                              className={cn(
-                                "rounded-xl px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors",
-                                day.isOffDuty
-                                  ? "cursor-not-allowed bg-brand-navy/5 text-brand-muted"
-                                  : hasBreak
-                                    ? "bg-brand-gold/10 text-brand-gold"
-                                    : "bg-brand-navy/5 text-brand-navy hover:bg-brand-navy/10",
-                              )}
-                            >
-                              {hasBreak ? "Remove Break" : "Add Break"}
-                            </button>
-                            <button
-                              onClick={() => handleOffDutyToggle(day.dayOfWeekNumber)}
-                              className={cn(
-                                "rounded-xl px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors",
-                                day.isOffDuty
-                                  ? "bg-brand-gold text-brand-navy"
-                                  : "bg-brand-navy/5 text-brand-navy hover:bg-brand-navy/10",
-                              )}
-                            >
-                              {day.isOffDuty ? "Set Working Day" : "Set Off Duty"}
-                            </button>
-                          </div>
-                        </div>
-
-                        {!day.isOffDuty ? (
-                          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {day.isOffDuty ? (
+                          <p className="text-sm text-brand-muted">Off duty</p>
+                        ) : (
+                          <>
                             <TimeField
-                              label="Shift Start"
+                              label={`${day.dayName} shift start`}
                               icon={<Clock3 size={14} className="text-brand-muted" />}
                               value={day.shiftStartTime || ""}
                               onChange={(value) => handleTimeChange(day.dayOfWeekNumber, "shiftStartTime", value)}
                             />
+                            <span className="text-sm text-brand-muted">to</span>
                             <TimeField
-                              label="Shift End"
+                              label={`${day.dayName} shift end`}
                               icon={<Clock3 size={14} className="text-brand-muted" />}
                               value={day.shiftEndTime || ""}
                               onChange={(value) => handleTimeChange(day.dayOfWeekNumber, "shiftEndTime", value)}
                             />
-                            <TimeField
-                              label="Break Start"
-                              icon={<Coffee size={14} className="text-brand-muted" />}
-                              value={day.breakStartTime || ""}
-                              onChange={(value) => handleTimeChange(day.dayOfWeekNumber, "breakStartTime", value)}
-                              placeholder={hasBreak ? undefined : "Optional"}
-                            />
-                            <TimeField
-                              label="Break End"
-                              icon={<Coffee size={14} className="text-brand-muted" />}
-                              value={day.breakEndTime || ""}
-                              onChange={(value) => handleTimeChange(day.dayOfWeekNumber, "breakEndTime", value)}
-                              placeholder={hasBreak ? undefined : "Optional"}
-                            />
-                          </div>
-                        ) : null}
+                            {hasBreak && (
+                              <div className="flex flex-wrap items-center gap-3">
+                                <TimeField
+                                  label={`${day.dayName} break start`}
+                                  icon={<Coffee size={14} className="text-brand-muted" />}
+                                  value={day.breakStartTime || ""}
+                                  onChange={(value) => handleTimeChange(day.dayOfWeekNumber, "breakStartTime", value)}
+                                />
+                                <span className="text-sm text-brand-muted">to</span>
+                                <TimeField
+                                  label={`${day.dayName} break end`}
+                                  icon={<Coffee size={14} className="text-brand-muted" />}
+                                  value={day.breakEndTime || ""}
+                                  onChange={(value) => handleTimeChange(day.dayOfWeekNumber, "breakEndTime", value)}
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                        <div className="ml-auto flex flex-wrap gap-2">
+                          {!day.isOffDuty && (
+                            <>
+                              <button onClick={() => handleBreakToggle(day.dayOfWeekNumber)} className={rowButtonClass}>
+                                {hasBreak ? "Remove break" : "Add break"}
+                              </button>
+                              <button onClick={() => handleCopyToOtherDays(day)} className={rowButtonClass}>
+                                Copy to other days
+                              </button>
+                            </>
+                          )}
+                          <button onClick={() => handleOffDutyToggle(day.dayOfWeekNumber)} className={rowButtonClass}>
+                            {day.isOffDuty ? "Set working day" : "Set off duty"}
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
               </AdminCard>
+
+              <div className="sticky bottom-20 z-10 flex justify-end rounded-xl border border-border bg-white p-3 shadow-lg md:bottom-4">
+                <AdminButton onClick={handleSave} disabled={isSaving} iconLeft={<Save size={18} />}>
+                  {isSaving ? "Saving..." : "Save Shift Schedule"}
+                </AdminButton>
+              </div>
             </div>
           ) : (
             <AdminCard className="p-10 text-center text-sm text-brand-muted">
@@ -385,24 +384,23 @@ function TimeField(props: {
   icon: React.ReactNode;
   value: string;
   onChange: (value: string) => void;
-  placeholder?: string;
 }) {
   return (
-    <label className="space-y-2">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">{props.label}</span>
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-brand-navy/[0.03] px-4 py-3">
-        {props.icon}
-        <input
-          type="time"
-          value={props.value}
-          onChange={(event) => props.onChange(event.target.value)}
-          placeholder={props.placeholder}
-          className="w-full border-none bg-transparent text-sm font-bold text-brand-navy outline-none"
-        />
-      </div>
+    <label className="flex items-center gap-2 rounded-xl border border-border bg-brand-navy/[0.03] px-3 py-2">
+      {props.icon}
+      <input
+        type="time"
+        aria-label={props.label}
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+        className="border-none bg-transparent text-sm font-bold text-brand-navy outline-none"
+      />
     </label>
   );
 }
+
+const rowButtonClass =
+  "rounded-lg bg-brand-navy/5 px-3 py-2 text-xs font-bold text-brand-navy transition-colors hover:bg-brand-navy/10";
 
 function buildFallbackShiftDays(): SchedulingShiftDay[] {
   return DAY_NAMES.map((dayName, dayOfWeekNumber) => ({

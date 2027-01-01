@@ -4,50 +4,53 @@
  */
 
 import * as React from "react"
-import { motion } from "motion/react"
+import { useNavigate } from "react-router-dom"
+import { ChevronLeft, Download, Table as TableIcon } from "lucide-react"
 import { AdminCard } from "@/components/shared/Cards"
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout"
-import { paymentRepository } from "@/core/network/payment-repository"
-import { 
-  FileText, 
-  Download, 
-  ChevronLeft, 
-  Calendar, 
-  ShieldCheck, 
-  PieChart,
-  Table as TableIcon,
-  ArrowRight
-} from "lucide-react"
 import { AdminButton } from "@/components/shared/AdminButton"
+import { paymentRepository, TaxSummary } from "@/core/network/payment-repository"
 import { cn } from "@/lib/utils"
-import { useNavigate } from "react-router-dom"
+import { downloadCsv, EmptyState, money } from "@/features/billing/shared"
 
 export default function TaxReport() {
-  const navigate = useNavigate();
-  const [taxData, setTaxData] = React.useState<any>(null)
+  const navigate = useNavigate()
+  const [taxData, setTaxData] = React.useState<TaxSummary | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
 
-  React.useEffect(() => {
-    const fetchTax = async () => {
-      try {
-        const data = await paymentRepository.getTaxSummary('all');
-        setTaxData(data);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setIsLoading(false);
-      }
+  const load = React.useCallback(async () => {
+    setIsLoading(true)
+    try {
+      setTaxData(await paymentRepository.getTaxSummary("all"))
+    } catch (error) {
+      console.error(error)
+      setTaxData(null)
+    } finally {
+      setIsLoading(false)
     }
-    fetchTax();
   }, [])
 
-  if (isLoading || !taxData) return <InlineLoader className="h-screen" />;
+  React.useEffect(() => {
+    void load()
+  }, [load])
+
+  if (isLoading) return <InlineLoader className="h-screen" />
+
+  const exportSummary = () =>
+    taxData &&
+    downloadCsv("gst-summary-all-invoices.csv", [
+      ["Measure", "Amount"],
+      ["Total output GST", taxData.totalGst],
+      ["GST on services and labour", taxData.laborGst],
+      ["GST on parts", taxData.partsGst],
+      ...taxData.hsnBreakdown.map((item) => [`HSN/SAC ${item.code}`, item.tax]),
+    ])
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
+          <button aria-label="Back" onClick={() => navigate(-1)} className="p-2 hover:bg-brand-navy/5 rounded-xl transition-colors">
             <ChevronLeft size={20} className="text-brand-navy" />
           </button>
           <div>
@@ -55,83 +58,64 @@ export default function TaxReport() {
             <p className="text-sm text-brand-muted">GST on all invoices to date</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<Download size={18} />}>Export for GST Filing</AdminButton>
-        </div>
+        <AdminButton variant="outline" icon={<Download size={18} />} disabled={!taxData} onClick={exportSummary}>
+          Export summary
+        </AdminButton>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <TaxMetricCard label="Total Output GST" value={`₹${taxData.totalGst.toLocaleString()}`} color="navy" />
-        <TaxMetricCard label="GST on services and labour" value={`₹${taxData.laborGst.toLocaleString()}`} color="gold" />
-        <TaxMetricCard label="GST on parts" value={`₹${taxData.partsGst.toLocaleString()}`} color="muted" />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <AdminCard className="lg:col-span-2 p-8">
-          <SectionHeader title="HSN/SAC Code Breakdown" icon={<TableIcon size={18} />} />
-          <div className="overflow-x-auto mt-6">
-            <table className="w-full">
-              <thead>
-                <tr className="text-left border-b border-border">
-                  <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest">HSN/SAC Code</th>
-                  <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest">Description</th>
-                  <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest text-right">Taxable Amount</th>
-                  <th className="pb-4 text-[10px] font-bold text-brand-muted uppercase tracking-widest text-right">GST Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {taxData.hsnBreakdown.map((item: any, i: number) => (
-                  <tr key={i}>
-                    <td className="py-4 text-sm font-bold text-brand-navy">{item.code}</td>
-                    <td className="py-4 text-xs text-brand-muted">{item.description}</td>
-                    <td className="py-4 text-sm text-right text-brand-navy">₹{item.amount.toLocaleString()}</td>
-                    <td className="py-4 text-sm text-right font-bold text-brand-navy">₹{item.tax.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      {!taxData ? (
+        <AdminCard className="p-6">
+          <EmptyState message="The tax report could not be loaded." actionLabel="Retry" onAction={() => void load()} />
         </AdminCard>
-
-        <AdminCard className="lg:col-span-1 p-8">
-          <SectionHeader title="Compliance Status" icon={<ShieldCheck size={18} />} />
-          <div className="mt-6 space-y-6">
-            <div className="p-4 bg-status-completed/5 border border-status-completed/20 rounded-2xl">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="size-2 bg-status-completed rounded-full" />
-                <p className="text-xs font-bold text-status-completed uppercase tracking-widest">Ready for Filing</p>
-              </div>
-              <p className="text-xs text-brand-muted">All invoices for this period have verified tax calculations.</p>
-            </div>
-
-            <div className="space-y-4">
-              <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Filing Deadlines</p>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-brand-navy font-bold">GSTR-1</span>
-                <span className="text-xs text-status-emergency font-bold">May 11, 2024</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-brand-navy font-bold">GSTR-3B</span>
-                <span className="text-xs text-status-emergency font-bold">May 20, 2024</span>
-              </div>
-            </div>
-
-            <AdminButton className="w-full" variant="outline">
-              View Tax Reconciliation
-            </AdminButton>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <TaxMetricCard label="Total Output GST" value={money(taxData.totalGst)} color="navy" />
+            <TaxMetricCard label="GST on services and labour" value={money(taxData.laborGst)} color="gold" />
+            <TaxMetricCard label="GST on parts" value={money(taxData.partsGst)} color="muted" />
           </div>
-        </AdminCard>
-      </div>
+
+          <AdminCard className="p-6">
+            <SectionHeader title="HSN/SAC Code Breakdown" icon={<TableIcon size={18} />} />
+            {taxData.hsnBreakdown.length === 0 ? (
+              <EmptyState message="No code breakdown: invoices do not record HSN/SAC codes yet." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="text-left border-b border-border text-[10px] font-bold text-brand-muted uppercase tracking-widest">
+                      <th className="pb-4">HSN/SAC Code</th>
+                      <th className="pb-4">Description</th>
+                      <th className="pb-4 text-right">Taxable Amount</th>
+                      <th className="pb-4 text-right">GST Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {taxData.hsnBreakdown.map((item) => (
+                      <tr key={item.code}>
+                        <td className="py-4 text-sm font-bold text-brand-navy">{item.code}</td>
+                        <td className="py-4 text-xs text-brand-muted">{item.description}</td>
+                        <td className="py-4 text-sm text-right text-brand-navy">{money(item.amount)}</td>
+                        <td className="py-4 text-sm text-right font-bold text-brand-navy">{money(item.tax)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </AdminCard>
+        </>
+      )}
     </div>
   )
 }
 
-function TaxMetricCard({ label, value, color }: any) {
-  const colors: any = {
+function TaxMetricCard({ label, value, color }: { label: string; value: string; color: "navy" | "gold" | "muted" }) {
+  const colors = {
     navy: "bg-brand-navy text-white",
     gold: "bg-brand-gold text-brand-navy",
-    muted: "bg-white border border-border text-brand-navy"
-  };
+    muted: "bg-white border border-border text-brand-navy",
+  }
   return (
     <AdminCard className={cn("p-6", colors[color])}>
       <p className="text-[10px] font-bold uppercase tracking-widest opacity-60 mb-1">{label}</p>

@@ -26,6 +26,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
+import { money } from "@/features/billing/shared"
 
 export default function PartDetail() {
   const { id } = useParams();
@@ -115,7 +116,7 @@ export default function PartDetail() {
               <InfoRow icon={<MapPin size={14} />} label="Location" value={part.location} />
               <InfoRow icon={<AlertTriangle size={14} />} label="Min Level" value={part.minReorderLevel.toString()} />
               <InfoRow icon={<RefreshCw size={14} />} label="Reorder Qty" value={part.reorderQuantity.toString()} />
-              <InfoRow icon={<DollarSign size={14} />} label="Unit Cost" value={`₹${part.unitCost.toLocaleString()}`} />
+              <InfoRow icon={<DollarSign size={14} />} label="Unit Cost" value={money(part.unitCost)} />
             </div>
           </AdminCard>
 

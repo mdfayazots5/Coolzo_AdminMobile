@@ -15,7 +15,7 @@ export function SectionHeader({ title, actionLabel, onAction, className, icon }:
   icon?: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex items-center justify-between border-t border-brand-navy/10 pt-4 mb-4", className)}>
+    <div className={cn("section-header flex items-center justify-between gap-3 mb-4", className)}>
       <div className="flex items-center gap-2">
         {icon && <div className="text-brand-navy">{icon}</div>}
         <h3 className="text-sm font-bold text-brand-navy uppercase tracking-widest">{title}</h3>

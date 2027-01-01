@@ -12,6 +12,7 @@ import {
   type OperationsLiveMap,
   type OperationsServiceRequestMapPin,
   type OperationsTechnicianMapPin,
+  type OperationsTechnicianStatus,
 } from "@/core/network/operations-dashboard-repository"
 import { useLivePolling } from "@/lib/hooks/useLivePolling"
 import { cn } from "@/lib/utils"
@@ -52,16 +53,26 @@ const createCircleIcon = (background: string, border: string, size = 18) =>
     iconAnchor: [size / 2, size / 2],
   })
 
-const createTechnicianIcon = (status: OperationsTechnicianMapPin["status"]) => {
-  if (status === "on-job") return createCircleIcon("#10243f", "#c9a84c", 20)
-  if (status === "available") return createCircleIcon("#16a34a", "#ffffff", 18)
-  return createCircleIcon("#64748b", "#ffffff", 18)
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+
+// a large dot with the technician's name under it
+const createTechnicianIcon = ({ status, name }: OperationsTechnicianMapPin) => {
+  const [background, border] =
+    status === "on-job" ? ["#10243f", "#c9a84c"] : status === "available" ? ["#16a34a", "#ffffff"] : ["#64748b", "#ffffff"]
+
+  return L.divIcon({
+    className: "coolzo-live-map-pin",
+    html: `<div style="width:28px;height:28px;border-radius:9999px;background:${background};border:4px solid ${border};box-shadow:0 4px 12px rgba(16,36,63,0.35);"></div><div style="position:absolute;top:30px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffffff;border:1px solid #E2E4EE;border-radius:4px;padding:0 6px;font-size:12px;font-weight:700;color:#10243f;">${escapeHtml(name)}</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+  })
 }
 
 const createRequestIcon = (priority: OperationsServiceRequestMapPin["priority"]) => {
-  if (priority === "emergency") return createCircleIcon("#dc2626", "#ffffff", 20)
-  if (priority === "urgent") return createCircleIcon("#f59e0b", "#ffffff", 18)
-  return createCircleIcon("#1d4ed8", "#ffffff", 16)
+  if (priority === "emergency") return createCircleIcon("#dc2626", "#ffffff", 24)
+  if (priority === "urgent") return createCircleIcon("#f59e0b", "#ffffff", 22)
+  return createCircleIcon("#1d4ed8", "#ffffff", 22)
 }
 
 const createUserIcon = () =>
@@ -85,6 +96,7 @@ function MapRefocus({ center, zoom }: { center: [number, number]; zoom: number }
 export default function LiveJobMap() {
   const { user } = useAuthStore()
   const [liveMap, setLiveMap] = React.useState<OperationsLiveMap | null>(null)
+  const [allTechnicians, setAllTechnicians] = React.useState<OperationsTechnicianStatus[]>([])
   const [activeZone, setActiveZone] = React.useState<string>("All")
   const [isLoading, setIsLoading] = React.useState(true)
   const [userPosition, setUserPosition] = React.useState<[number, number] | null>(null)
@@ -100,8 +112,13 @@ export default function LiveJobMap() {
 
     isLoadingMapRef.current = true
     try {
-      const response = await operationsDashboardRepository.getLiveMap()
+      const [response, technicians] = await Promise.all([
+        operationsDashboardRepository.getLiveMap(),
+        // only used to name who is missing from the map
+        operationsDashboardRepository.getTechnicianStatus().catch(() => []),
+      ])
       setLiveMap(response)
+      setAllTechnicians(technicians)
     } catch {
       toast.error("Failed to load the live operations map")
     } finally {
@@ -171,6 +188,18 @@ export default function LiveJobMap() {
     })
   }, [activeZone, isTechnicianView, liveMap, user?.name])
 
+  const withoutLocation = React.useMemo(() => {
+    if (!liveMap || isTechnicianView) {
+      return []
+    }
+
+    return allTechnicians.filter(
+      (technician) =>
+        !liveMap.technicianPins.some((pin) => pin.id === technician.id) &&
+        (activeZone === "All" || (technician.baseZone || "").toLowerCase() === activeZone.toLowerCase()),
+    )
+  }, [activeZone, allTechnicians, isTechnicianView, liveMap])
+
   const visibleRequestPins = React.useMemo(() => {
     if (!liveMap) {
       return []
@@ -216,7 +245,7 @@ export default function LiveJobMap() {
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Live Operations Map</h1>
           <p className="mt-1 text-sm text-brand-muted">
-            Real technician GPS breadcrumbs and service request pins. Last updated {lastUpdated.toLocaleTimeString()}.
+            Where technicians and visits are. Last updated {lastUpdated.toLocaleTimeString()}.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -229,7 +258,7 @@ export default function LiveJobMap() {
             onClick={() => setIsLiveGpsEnabled((current) => !current)}
             iconLeft={<Navigation size={14} />}
           >
-            {isLiveGpsEnabled ? "Disable GPS" : "Enable GPS"}
+            {isLiveGpsEnabled ? "Hide my location" : "Show my location"}
           </AdminButton>
         </div>
       </div>
@@ -265,7 +294,7 @@ export default function LiveJobMap() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
-        <AdminCard className="relative h-[640px] overflow-hidden p-0 xl:col-span-3">
+        <AdminCard className="relative h-[360px] overflow-hidden p-0 md:h-[640px] xl:col-span-3">
           <MapContainer center={mapCenter} zoom={mapZoom} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -279,7 +308,7 @@ export default function LiveJobMap() {
                   positions={pin.breadcrumbs.map((point) => [point.lat, point.lng] as [number, number])}
                   pathOptions={{ color: "#c9a84c", weight: 3, opacity: 0.75 }}
                 />
-                <Marker position={[pin.lat, pin.lng]} icon={createTechnicianIcon(pin.status)}>
+                <Marker position={[pin.lat, pin.lng]} icon={createTechnicianIcon(pin)}>
                   <Popup>
                     <div className="min-w-[160px] space-y-1 text-xs">
                       <div className="font-bold text-brand-navy">{pin.name}</div>
@@ -324,8 +353,10 @@ export default function LiveJobMap() {
             <div className="border-b border-border bg-brand-navy/[0.02] p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Technician Pins</h2>
-                  <p className="text-[11px] text-brand-muted">{visibleTechnicianPins.length} visible</p>
+                  <h2 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Technicians</h2>
+                  <p className="text-[11px] text-brand-muted">
+                    {visibleTechnicianPins.length} on the map{withoutLocation.length > 0 ? `, ${withoutLocation.length} without a location` : ""}
+                  </p>
                 </div>
                 <Users size={18} className="text-brand-gold" />
               </div>
@@ -347,9 +378,15 @@ export default function LiveJobMap() {
                   {pin.currentJobId && <p className="mt-2 text-[11px] text-brand-muted">Current job {pin.currentJobId}</p>}
                 </div>
               ))}
-              {visibleTechnicianPins.length === 0 && (
+              {withoutLocation.map((technician) => (
+                <div key={technician.id} className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-border p-3">
+                  <h3 className="text-sm font-bold text-brand-navy">{technician.name}</h3>
+                  <span className="text-xs text-brand-muted">Not sharing location</span>
+                </div>
+              ))}
+              {visibleTechnicianPins.length === 0 && withoutLocation.length === 0 && (
                 <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-brand-muted">
-                  No technician pins are visible for the current slice.
+                  No technicians in this zone.
                 </div>
               )}
             </div>
@@ -359,8 +396,8 @@ export default function LiveJobMap() {
             <div className="border-b border-border bg-brand-navy/[0.02] p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Service Pins</h2>
-                  <p className="text-[11px] text-brand-muted">{visibleRequestPins.length} visible</p>
+                  <h2 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Visits</h2>
+                  <p className="text-[11px] text-brand-muted">{visibleRequestPins.length} on the map</p>
                 </div>
                 <MapPin size={18} className="text-brand-gold" />
               </div>
@@ -392,7 +429,7 @@ export default function LiveJobMap() {
               ))}
               {visibleRequestPins.length === 0 && (
                 <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-brand-muted">
-                  No service request pins are visible for the current slice.
+                  No visits to show on the map.
                 </div>
               )}
             </div>
@@ -402,9 +439,9 @@ export default function LiveJobMap() {
             <div className="flex items-center gap-3">
               <Route size={18} className="text-brand-gold" />
               <div>
-                <h2 className="text-sm font-bold uppercase tracking-widest">Live Feed Notes</h2>
+                <h2 className="text-sm font-bold uppercase tracking-widest">About this map</h2>
                 <p className="mt-2 text-sm text-white/70">
-                  Technician markers use the latest GPS log of the day. Service markers use customer address coordinates from the booking.
+                  Technicians show at the last location they shared today. Visits show at the customer's address.
                 </p>
               </div>
             </div>

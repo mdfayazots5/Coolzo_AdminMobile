@@ -10,7 +10,7 @@ import { apiClient } from "@/core/network/api-client"
 import { getApiErrorMessage } from "@/core/network/api-error"
 
 // The server activates a technician only when all three are verified.
-const REQUIRED_DOCUMENTS = [
+export const REQUIRED_DOCUMENTS = [
   { type: "IdentityProof", label: "Identity proof" },
   { type: "AddressProof", label: "Address proof" },
   { type: "TechnicalCertificate", label: "Technical certificate" },
@@ -73,6 +73,9 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
       .sort((a, b) => b.technicianDocumentId - a.technicianDocumentId)[0]
 
   const allVerified = REQUIRED_DOCUMENTS.every(({ type }) => latest(type)?.verificationStatus === "Verified")
+  const verifiedCount = REQUIRED_DOCUMENTS.filter(({ type }) => latest(type)?.verificationStatus === "Verified").length
+  // Only the step in hand starts open.
+  const currentType = REQUIRED_DOCUMENTS.find(({ type }) => latest(type)?.verificationStatus !== "Verified")?.type
   const validScore = (value: string) => value !== "" && Number(value) >= PASS_SCORE && Number(value) <= 100
   const canActivate = allVerified && assessmentCode.trim() && trainingName.trim() && validScore(score) && validScore(trainingScore)
 
@@ -82,6 +85,9 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
       <p className="text-sm text-brand-muted">
         Record and verify all three documents, then enter the assessment and training results to activate.
       </p>
+      <p className="text-sm font-bold text-brand-navy">
+        {verifiedCount} of {REQUIRED_DOCUMENTS.length} documents verified
+      </p>
 
       {REQUIRED_DOCUMENTS.map(({ type, label }) => {
         const document = latest(type)
@@ -89,11 +95,13 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
         const needsEntry = !document || status === "Rejected"
 
         return (
-          <div key={type} className="rounded-xl border border-brand-navy/10 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-bold text-brand-navy">{label}</span>
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">{status || "Missing"}</span>
-            </div>
+          <details key={type} open={type === currentType} className="rounded-xl border border-brand-navy/10 p-4 space-y-3">
+            <summary className="cursor-pointer">
+              <span className="inline-flex w-[calc(100%-1.5rem)] flex-wrap items-center justify-between gap-2 align-middle">
+                <span className="text-sm font-bold text-brand-navy">{label}</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">{status || "Missing"}</span>
+              </span>
+            </summary>
 
             {document && (
               <p className="text-xs text-brand-muted break-all">
@@ -168,12 +176,13 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
                 </AdminButton>
               </div>
             )}
-          </div>
+          </details>
         )
       })}
 
       {canManage && (
-        <div className="space-y-2">
+        <details open={allVerified} className="space-y-2">
+          <summary className="cursor-pointer text-sm font-bold text-brand-navy">Assessment and training</summary>
           <AdminTextField label="Assessment code" maxLength={64} value={assessmentCode} onChange={(event) => setAssessmentCode(event.target.value)} />
           <AdminTextField label={`Assessment score (${PASS_SCORE} to 100)`} type="number" value={score} onChange={(event) => setScore(event.target.value)} />
           <AdminTextField label="Training name" maxLength={128} value={trainingName} onChange={(event) => setTrainingName(event.target.value)} />
@@ -201,7 +210,7 @@ export function TechnicianOnboardingPanel({ technicianId, onChanged }: { technic
             Activate technician
           </AdminButton>
           {!allVerified && <p className="text-xs text-brand-muted">All three documents must be verified first.</p>}
-        </div>
+        </details>
       )}
     </AdminCard>
   )

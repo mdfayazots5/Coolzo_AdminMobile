@@ -21,6 +21,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { EmptyState } from "@/features/billing/shared"
 
 export default function ReportQualityDashboard() {
   const [metrics, setMetrics] = React.useState<any>(null)
@@ -46,7 +47,7 @@ export default function ReportQualityDashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-brand-navy">Report Quality Dashboard</h1>
-        <p className="text-sm text-brand-muted">Monitoring service documentation standards and technician performance</p>
+        <p className="text-sm text-brand-muted">How complete the technicians' job reports are</p>
       </div>
 
       {!metrics ? (
@@ -55,7 +56,7 @@ export default function ReportQualityDashboard() {
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <StatCard label="Reports" value={metrics.reportCount} icon={<Star size={20} />} />
-            <StatCard label="Checklist Completion" value={`${metrics.avgChecklistCompletion}%`} icon={<CheckCircle2 size={20} />} />
+            <StatCard label="Checklist Completion" value={metrics.avgChecklistCompletion > 0 ? `${metrics.avgChecklistCompletion}%` : "-"} icon={<CheckCircle2 size={20} />} />
             <StatCard label="Avg Photo Count" value={metrics.avgPhotoCount} icon={<Camera size={20} />} />
             <StatCard label="Signed by Customer" value={`${metrics.signatureRate}%`} icon={<CheckCircle2 size={20} />} />
           </div>
@@ -63,11 +64,12 @@ export default function ReportQualityDashboard() {
           <AdminCard className="p-8">
             <SectionHeader title="Technician Quality Score" icon={<Users size={18} />} />
             <div className="space-y-6 mt-4">
+              {metrics.technicianPerformance.length === 0 && <EmptyState message="No technician reports yet." />}
               {metrics.technicianPerformance.map((tech: any) => (
                 <div key={tech.name} className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-bold text-brand-navy">{tech.name}</span>
-                    <span className="text-xs font-bold text-brand-gold">{tech.score}</span>
+                    <span className="text-xs font-bold text-brand-navy">{tech.score > 0 ? tech.score : "Not scored"}</span>
                   </div>
                   <div className="h-2 w-full bg-brand-navy/5 rounded-full overflow-hidden">
                     <div className="h-full bg-brand-gold" style={{ width: `${tech.score}%` }} />

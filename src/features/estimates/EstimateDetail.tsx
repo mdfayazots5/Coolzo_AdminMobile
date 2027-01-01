@@ -14,7 +14,6 @@ import {
   CheckCircle2, 
   XCircle, 
   ArrowRight,
-  Download,
   MessageSquare,
   AlertCircle,
   ShieldCheck,
@@ -24,6 +23,7 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
+import { EmptyState, money } from "@/features/billing/shared"
 
 export default function EstimateDetail() {
   const { id } = useParams();
@@ -71,13 +71,10 @@ export default function EstimateDetail() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">{estimate.estimateNumber}</h1>
-            <p className="text-sm text-brand-muted">Linked to SR: {estimate.srNumber}</p>
+            <p className="text-sm text-brand-muted">Service request {estimate.srNumber}</p>
           </div>
         </div>
         <div className="flex gap-2">
-          <button className="p-3 bg-white border border-border rounded-2xl text-brand-navy hover:border-brand-gold transition-all">
-            <Download size={20} />
-          </button>
           {estimate.status === 'pending' && (
             <AdminButton variant="outline" onClick={() => handleStatusUpdate('rejected')}>Reject</AdminButton>
           )}
@@ -98,11 +95,10 @@ export default function EstimateDetail() {
                 <StatusBadge status={estimate.status} />
               </div>
               <InfoRow label="Customer" value={estimate.customerName} />
-              <InfoRow label="Technician" value={estimate.technicianName} />
+              <InfoRow label="Technician" value={estimate.technicianName || "Not recorded"} />
               <InfoRow label="Created On" value={new Date(estimate.createdAt).toLocaleDateString()} />
-              <InfoRow label="Channel" value={estimate.channel} />
               {estimate.expiryAt ? <InfoRow label="Expires On" value={new Date(estimate.expiryAt).toLocaleDateString()} /> : null}
-              {estimate.customerResponse ? <InfoRow label="Customer Response" value={estimate.customerResponse} /> : null}
+              <InfoRow label="Customer Response" value={estimate.status === 'approved' ? 'Approved by customer' : estimate.status === 'rejected' ? 'Rejected by customer' : 'Waiting for customer'} />
               {estimate.requiresCorporateApproval ? <InfoRow label="Approval Chain" value="Corporate Threshold" /> : null}
               {estimate.respondedAt && (
                 <InfoRow label="Responded On" value={new Date(estimate.respondedAt).toLocaleDateString()} />
@@ -111,33 +107,37 @@ export default function EstimateDetail() {
           </AdminCard>
 
           <AdminCard className="p-6 bg-brand-navy text-brand-gold">
-            <SectionHeader title="Financial Summary" icon={<ShieldCheck size={18} />} />
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-white">
+              <ShieldCheck size={18} /> Totals
+            </h3>
             <div className="space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-xs opacity-60">Subtotal</span>
-                <span className="text-sm font-bold">₹{estimate.subtotal.toLocaleString()}</span>
+                <span className="text-xs">Subtotal</span>
+                <span className="text-sm font-bold">{money(estimate.subtotal)}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-xs opacity-60">Tax</span>
-                <span className="text-sm font-bold">₹{estimate.tax.toLocaleString()}</span>
+                <span className="text-xs">Tax</span>
+                <span className="text-sm font-bold">{money(estimate.tax)}</span>
               </div>
               <div className="h-px bg-brand-gold/20" />
               <div className="flex justify-between items-center">
                 <span className="text-sm font-bold">Total Amount</span>
-                <span className="text-2xl font-bold">₹{estimate.total.toLocaleString()}</span>
+                <span className="text-2xl font-bold">{money(estimate.total)}</span>
               </div>
             </div>
           </AdminCard>
 
+          {estimate.status === 'pending' && (
           <AdminCard className="p-6">
             <SectionHeader title="Approval Controls" icon={<MessageSquare size={18} />} />
             <textarea
               className="mt-4 h-28 w-full rounded-2xl border border-border bg-brand-navy/5 p-4 text-sm outline-none transition-all focus:border-brand-gold"
-              placeholder="Reason for approval, rejection, resend, or override"
+              placeholder="Reason for approval or rejection"
               value={reviewReason}
               onChange={(event) => setReviewReason(event.target.value)}
             />
           </AdminCard>
+          )}
 
           {estimate.workOrderId && (
             <AdminCard className="p-6 border-2 border-status-completed/20 bg-status-completed/5">
@@ -160,7 +160,18 @@ export default function EstimateDetail() {
         <div className="lg:col-span-2 space-y-6">
           <AdminCard className="p-8">
             <SectionHeader title="Scope of Work & Parts" icon={<FileText size={18} />} />
-            <div className="overflow-x-auto">
+            <ul className="divide-y divide-border sm:hidden">
+              {estimate.lineItems.map(item => (
+                <li key={item.id} className="py-3">
+                  <p className="text-sm font-bold text-brand-navy">{item.description}</p>
+                  <div className="mt-1 flex items-center justify-between gap-3 text-sm">
+                    <span className="text-brand-muted">{item.quantity} x {money(item.unitPrice)}</span>
+                    <span className="font-bold text-brand-navy">{money(item.total)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full">
                 <thead>
                   <tr className="text-left border-b border-border">
@@ -182,17 +193,17 @@ export default function EstimateDetail() {
                           "px-2 py-0.5 rounded-full text-[8px] font-bold uppercase",
                           item.type === 'part' ? "bg-brand-gold/10 text-brand-gold" : "bg-brand-navy/5 text-brand-navy"
                         )}>
-                          {item.type}
+                          {item.type === 'labor' ? 'labour' : item.type}
                         </span>
                       </td>
                       <td className="py-4 text-center">
                         <span className="text-sm text-brand-navy">{item.quantity}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm text-brand-muted">₹{item.unitPrice.toLocaleString()}</span>
+                        <span className="text-sm text-brand-muted">{money(item.unitPrice)}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm font-bold text-brand-navy">₹{item.total.toLocaleString()}</span>
+                        <span className="text-sm font-bold text-brand-navy">{money(item.total)}</span>
                       </td>
                     </tr>
                   ))}
@@ -203,6 +214,9 @@ export default function EstimateDetail() {
 
           <AdminCard className="p-8">
             <SectionHeader title="Approval Timeline" icon={<Clock size={18} />} />
+            {!estimate.approvalHistory?.length ? (
+              <EmptyState message="No approval steps recorded." />
+            ) : (
             <div className="space-y-6 relative before:absolute before:inset-0 before:ml-4 before:-translate-x-px before:h-full before:w-0.5 before:bg-border">
               {(estimate.approvalHistory || []).map((event) => (
                 <TimelineItem
@@ -215,6 +229,7 @@ export default function EstimateDetail() {
                 />
               ))}
             </div>
+            )}
           </AdminCard>
         </div>
       </div>

@@ -12,9 +12,6 @@ import {
   ClipboardCheck, 
   Search, 
   Filter, 
-  Clock, 
-  CheckCircle2, 
-  AlertCircle,
   ChevronRight,
   User,
   Camera,
@@ -28,7 +25,6 @@ export default function JobReportQueue() {
   const navigate = useNavigate();
   const [reports, setReports] = React.useState<JobReport[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
-  const [filter, setFilter] = React.useState<'all' | 'pending_review' | 'approved' | 'flagged'>('all')
   const [searchTerm, setSearchTerm] = React.useState("")
 
   React.useEffect(() => {
@@ -46,10 +42,8 @@ export default function JobReportQueue() {
   }, [])
 
   const filteredReports = reports.filter((report) => {
-    const matchesFilter = filter === 'all' || report.status === filter;
-    const matchesSearch = [report.srNumber, report.technicianName, report.serviceType]
+    return [report.srNumber, report.technicianName, report.serviceType]
       .some((value) => value.toLowerCase().includes(searchTerm.toLowerCase()));
-    return matchesFilter && matchesSearch;
   });
 
   if (isLoading) return <InlineLoader className="h-screen" />;
@@ -59,7 +53,7 @@ export default function JobReportQueue() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Job Reports Queue</h1>
-          <p className="text-sm text-brand-muted">Review and approve technician service reports</p>
+          <p className="text-sm text-brand-muted">Service reports submitted by technicians</p>
         </div>
         <div className="flex gap-2">
         </div>
@@ -70,17 +64,11 @@ export default function JobReportQueue() {
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
           <input 
             type="text" 
-            placeholder="Search by SR #, Technician or Service Type..."
+            placeholder="Search by service request, technician or service..."
             className="w-full pl-12 pr-4 py-3 bg-white border border-border rounded-2xl text-sm focus:ring-2 focus:ring-brand-gold outline-none transition-all"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
-        </div>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 md:pb-0">
-          <FilterButton active={filter === 'all'} onClick={() => setFilter('all')} label="All Reports" />
-          <FilterButton active={filter === 'pending_review'} onClick={() => setFilter('pending_review')} label="Pending Review" />
-          <FilterButton active={filter === 'approved'} onClick={() => setFilter('approved')} label="Approved" />
-          <FilterButton active={filter === 'flagged'} onClick={() => setFilter('flagged')} label="Flagged" />
         </div>
       </div>
 
@@ -98,7 +86,7 @@ export default function JobReportQueue() {
         {filteredReports.length === 0 && (
           <div className="text-center py-20 bg-white rounded-[40px] border border-dashed border-border">
             <ClipboardCheck size={48} className="mx-auto text-brand-muted mb-4 opacity-20" />
-            <p className="text-brand-muted">No reports found in the queue.</p>
+            <p className="text-brand-muted">{reports.length === 0 ? "No job reports submitted yet." : "No reports match this search."}</p>
           </div>
         )}
       </div>
@@ -106,29 +94,7 @@ export default function JobReportQueue() {
   )
 }
 
-function FilterButton({ active, onClick, label }: any) {
-  return (
-    <button 
-      onClick={onClick}
-      className={cn(
-        "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap",
-        active ? "bg-brand-navy text-brand-gold" : "bg-white text-brand-muted border border-border hover:border-brand-gold"
-      )}
-    >
-      {label}
-    </button>
-  )
-}
-
 function ReportCard({ report, onClick }: { report: JobReport, onClick: () => void }) {
-  const statusConfig = {
-    pending_review: { icon: <Clock size={14} />, class: "bg-status-pending/10 text-status-pending", label: "Pending Review" },
-    approved: { icon: <CheckCircle2 size={14} />, class: "bg-status-completed/10 text-status-completed", label: "Approved" },
-    flagged: { icon: <AlertCircle size={14} />, class: "bg-status-emergency/10 text-status-emergency", label: "Flagged" }
-  };
-
-  const config = statusConfig[report.status];
-
   return (
     <AdminCard 
       onClick={onClick}
@@ -136,15 +102,12 @@ function ReportCard({ report, onClick }: { report: JobReport, onClick: () => voi
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-start gap-4">
-          <div className={cn("size-12 rounded-2xl flex items-center justify-center shrink-0", config.class)}>
+          <div className="size-12 rounded-2xl flex items-center justify-center shrink-0 bg-brand-navy/5 text-brand-navy">
             <ClipboardCheck size={24} />
           </div>
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <h3 className="font-bold text-brand-navy">SR: {report.srNumber}</h3>
-              <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold uppercase flex items-center gap-1", config.class)}>
-                {config.icon} {config.label}
-              </span>
+              <h3 className="font-bold text-brand-navy">{report.srNumber}</h3>
             </div>
             <div className="flex items-center gap-3 text-xs text-brand-muted">
               <span className="font-bold text-brand-navy">{report.serviceType}</span>
@@ -179,9 +142,9 @@ function ReportCard({ report, onClick }: { report: JobReport, onClick: () => voi
             <div className="text-center">
               <div className="flex items-center gap-1 text-brand-navy font-bold">
                 <Star size={14} className="text-brand-gold" />
-                <span>{report.qualityScore}</span>
+                <span>{report.qualityScore > 0 ? report.qualityScore : "-"}</span>
               </div>
-              <p className="text-[8px] text-brand-muted font-bold uppercase tracking-widest">Score</p>
+              <p className="text-[8px] text-brand-muted font-bold uppercase tracking-widest">{report.qualityScore > 0 ? "Score" : "Not scored"}</p>
             </div>
           </div>
           <ChevronRight size={20} className="text-brand-gold group-hover:translate-x-1 transition-transform" />

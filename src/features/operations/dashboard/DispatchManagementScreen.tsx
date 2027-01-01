@@ -26,6 +26,7 @@ import {
   User,
   Zap,
 } from "lucide-react"
+import { formatDay } from "../format"
 import { toast } from "sonner"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
@@ -151,7 +152,7 @@ export default function DispatchManagementScreen() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-120px)] flex-col gap-6">
+    <div className="flex flex-col gap-6 pb-20">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
           <button type="button" onClick={() => navigate(-1)} className="rounded-full p-2 transition-colors hover:bg-brand-navy/5">
@@ -159,7 +160,7 @@ export default function DispatchManagementScreen() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">Dispatch Management</h1>
-            <p className="text-sm text-brand-muted">Assign unallocated service requests to available technicians.</p>
+            <p className="text-sm text-brand-muted">Assign waiting service requests to available technicians.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -172,8 +173,8 @@ export default function DispatchManagementScreen() {
         </div>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-6 overflow-hidden lg:grid-cols-12">
-        <div className="flex min-h-0 flex-col gap-4 lg:col-span-4">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:col-span-4">
           <AdminCard className="p-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" size={16} />
@@ -215,7 +216,7 @@ export default function DispatchManagementScreen() {
             </div>
           </AdminCard>
 
-          <AdminCard className="min-h-0 flex-1 overflow-hidden p-0">
+          <AdminCard className="overflow-hidden p-0">
             <div className="flex items-center justify-between border-b border-border bg-brand-navy/[0.02] p-4">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Unassigned Queue</h3>
@@ -223,7 +224,7 @@ export default function DispatchManagementScreen() {
               </div>
               <Filter size={16} className="text-brand-muted" />
             </div>
-            <div className="divide-y divide-border overflow-y-auto">
+            <div className="divide-y divide-border lg:max-h-[calc(100vh-360px)] lg:overflow-y-auto">
               {visibleQueue.map((request) => (
                 <button
                   key={request.id}
@@ -254,15 +255,15 @@ export default function DispatchManagementScreen() {
                 </button>
               ))}
               {visibleQueue.length === 0 && (
-                <div className="p-8 text-center text-sm text-brand-muted">No queue items match the current filters.</div>
+                <div className="p-8 text-center text-sm text-brand-muted">{pendingQueue.length === 0 ? "No requests are waiting for a technician." : "No requests match your search or zone."}</div>
               )}
             </div>
           </AdminCard>
         </div>
 
-        <div className="min-h-0 lg:col-span-8">
+        <div className="lg:col-span-8">
           {selectedRequest ? (
-            <div className="flex h-full flex-col gap-4">
+            <div className="flex flex-col gap-4">
               <AdminCard className="border-none bg-brand-navy p-5 text-white shadow-lg">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex items-start gap-3">
@@ -304,14 +305,14 @@ export default function DispatchManagementScreen() {
                 </div>
               </AdminCard>
 
-              <AdminCard className="min-h-0 flex-1 overflow-hidden p-0">
+              <AdminCard className="overflow-hidden p-0">
                 <div className="flex items-center justify-between border-b border-border bg-brand-navy/[0.02] p-4">
                   <div>
-                    <h3 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Technician Match Cards</h3>
-                    <p className="text-[11px] text-brand-muted">Availability is ranked by the existing technician availability API.</p>
+                    <h3 className="text-sm font-bold uppercase tracking-widest text-brand-navy">Technicians</h3>
+                    <p className="text-[11px] text-brand-muted">Load and availability are for the visit date, {formatDay(selectedRequest.slotDate)}.</p>
                   </div>
                 </div>
-                <div className="grid min-h-0 grid-cols-1 gap-4 overflow-y-auto p-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
                   {technicians.map((technician) => {
                     const isZoneMatch = technician.zones.some(
                       (zone) => zone.trim().toLowerCase() === selectedRequest.zoneName.trim().toLowerCase(),
@@ -338,10 +339,7 @@ export default function DispatchManagementScreen() {
                                   <User size={22} />
                                 )}
                               </div>
-                              <div>
-                                <h3 className="text-sm font-bold text-brand-navy">{technician.name}</h3>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">{technician.designation}</p>
-                              </div>
+                              <h3 className="text-sm font-bold text-brand-navy">{technician.name}</h3>
                             </div>
                             <StatusBadge status={getTechnicianBadge(technician.status)}>{technician.status.replace("-", " ")}</StatusBadge>
                           </div>
@@ -353,8 +351,8 @@ export default function DispatchManagementScreen() {
                             </p>
                             <p>Zones: {technician.zones.join(", ")}</p>
                             <p>Skills: {skillPreview || "No mapped skills"}</p>
-                            <p>Jobs today: {technician.todayJobCount} • Rating {technician.rating.toFixed(1)}</p>
-                            <p>{technician.nextFreeSlot || "Live availability active"}</p>
+                            <p>Jobs on {formatDay(selectedRequest.slotDate)}: {technician.todayJobCount} • Rating {technician.rating.toFixed(1)}</p>
+                            {technician.nextFreeSlot && <p>{technician.nextFreeSlot}</p>}
                           </div>
                         </div>
 
@@ -376,33 +374,18 @@ export default function DispatchManagementScreen() {
                   })}
                   {technicians.length === 0 && (
                     <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-brand-muted md:col-span-2">
-                      No technicians are available for this queue item right now.
+                      No technicians are available for this visit.
                     </div>
                   )}
                 </div>
               </AdminCard>
             </div>
           ) : (
-            <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-border bg-[linear-gradient(180deg,rgba(27,42,74,0.02),rgba(255,255,255,0.96))]">
-              <div className="max-w-md text-center">
-                <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-[28px] bg-brand-navy/5 text-brand-navy shadow-inner">
-                  <Search size={28} />
-                </div>
-                <h2 className="text-xl font-bold text-brand-navy">Select a queue item</h2>
-                <p className="mt-3 text-sm leading-relaxed text-brand-muted">
-                  Pick a service request from the left panel to review technician match cards and complete the assignment.
-                </p>
-                <div className="mt-6 grid grid-cols-2 gap-3 text-left">
-                  <div className="rounded-2xl border border-border bg-white p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Queue</p>
-                    <p className="mt-2 text-sm font-semibold text-brand-navy">{visibleQueue.length} open request{visibleQueue.length === 1 ? "" : "s"}</p>
-                  </div>
-                  <div className="rounded-2xl border border-border bg-white p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Action</p>
-                    <p className="mt-2 text-sm font-semibold text-brand-navy">Assign, reassign, or review</p>
-                  </div>
-                </div>
-              </div>
+            <div className="rounded-3xl border border-dashed border-border p-10 text-center">
+              <h2 className="text-xl font-bold text-brand-navy">No request selected</h2>
+              <p className="mt-3 text-sm leading-relaxed text-brand-muted">
+                Pick a waiting request to see technicians for it.
+              </p>
             </div>
           )}
         </div>

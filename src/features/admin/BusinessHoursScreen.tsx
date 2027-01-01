@@ -10,9 +10,11 @@ import { AdminButton } from "@/components/shared/AdminButton"
 import { AdminTextField } from "@/components/shared/AdminTextField"
 import { StatusBadge } from "@/components/shared/Badges"
 import { useMasterData } from "@/core/master-data/MasterDataProvider"
-import { asOptionalNumber, getMetadataNumber, getMetadataString } from "./configuration-utils"
+import { asOptionalNumber, getMetadataNumber, getMetadataString, toSlugCode } from "./configuration-utils"
 import { CalendarClock, Clock3, Plus, Save } from "lucide-react"
 import { toast } from "sonner"
+import { formatDate } from "@/lib/utils"
+import { SectionTabs } from "./SectionTabs"
 
 interface SlotRuleFormState {
   id?: string
@@ -68,7 +70,7 @@ const mergeBusinessHours = (
   })
 
 const createEmptySlotForm = (): SlotRuleFormState => ({
-  key: "weekday-default",
+  key: "",
   label: "Default Working Slots",
   slotDurationMinutes: "120",
   bufferMinutes: "15",
@@ -77,7 +79,20 @@ const createEmptySlotForm = (): SlotRuleFormState => ({
   isActive: true,
 })
 
+const TABS = [
+  { id: "hours", label: "Business hours" },
+  { id: "slots", label: "Booking slots" },
+  { id: "holidays", label: "Holidays" },
+] as const
+
+const timeClass = "h-11 w-full min-w-0 rounded-[8px] border border-input bg-brand-surface px-2 text-sm text-brand-navy disabled:opacity-40"
+
+// A holiday that repeats has no meaningful year: "26 Jan, every year".
+const holidayDay = (date: string, recurring: boolean) =>
+  recurring ? `${formatDate(date).replace(/ \d{4}$/, "")}, every year` : formatDate(date)
+
 export default function BusinessHoursScreen() {
+  const [tab, setTab] = React.useState<(typeof TABS)[number]["id"]>("hours")
   const {
     businessHours,
     holidays,
@@ -133,6 +148,7 @@ export default function BusinessHoursScreen() {
         ])
 
         setHoursForm(mergeBusinessHours(loadedHours))
+        // The first saved rule is shown for editing; with none, the defaults are marked as not saved.
         resetSlotForm(loadedSlots[0])
       } catch (error) {
         console.error(error)
@@ -193,8 +209,8 @@ export default function BusinessHoursScreen() {
   }
 
   const handleSaveSlotRules = async () => {
-    if (!slotForm.key.trim()) {
-      toast.error("Slot rule key is required")
+    if (!slotForm.label.trim()) {
+      toast.error("Rule name is required")
       return
     }
 
@@ -202,7 +218,7 @@ export default function BusinessHoursScreen() {
     try {
       await saveConfiguration("slot-availability", {
         id: slotForm.id,
-        key: slotForm.key.trim(),
+        key: slotForm.key.trim() || toSlugCode(slotForm.label),
         valueType: "json",
         isActive: slotForm.isActive,
         metadata: {
@@ -256,86 +272,111 @@ export default function BusinessHoursScreen() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Business Hours & Slot Rules</h1>
-        <p className="text-sm text-brand-muted">
-          Configure operating days, holiday exceptions, and slot-generation rules for dispatch and booking.
-        </p>
+        <h1 className="text-2xl font-bold text-brand-navy">Hours, Slots and Holidays</h1>
+        <p className="text-sm text-brand-muted">When you work and when customers can book.</p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_0.9fr] gap-6">
-        <div className="space-y-6">
-          <AdminCard className="p-6 space-y-5">
+      <SectionTabs tabs={[...TABS]} value={tab} onChange={setTab} />
+
+      <div className="max-w-3xl">
+        {tab === "hours" && (
+          <AdminCard className="p-4 sm:p-6 space-y-4">
             <SectionHeader title="Business Hours" icon={<Clock3 size={18} />} />
-            <div className="space-y-3">
+            <div className="divide-y divide-border">
               {hoursForm.map((day) => (
-                <div
-                  key={day.dayOfWeekNumber}
-                  className="grid grid-cols-1 md:grid-cols-[160px_1fr_1fr_120px] gap-3 items-center rounded-2xl border border-border p-4"
-                >
-                  <p className="text-sm font-bold text-brand-navy">{day.dayName}</p>
-                  <AdminTextField
-                    label="Start"
-                    type="time"
-                    value={day.startTimeLocal || ""}
-                    readOnly={day.isClosed}
-                    onChange={(event) => handleHourChange(day.dayOfWeekNumber, "startTimeLocal", event.target.value)}
-                  />
-                  <AdminTextField
-                    label="End"
-                    type="time"
-                    value={day.endTimeLocal || ""}
-                    readOnly={day.isClosed}
-                    onChange={(event) => handleHourChange(day.dayOfWeekNumber, "endTimeLocal", event.target.value)}
-                  />
-                  <label className="inline-flex items-center gap-2 text-sm text-brand-navy pt-4 md:pt-0">
+                <div key={day.dayOfWeekNumber} className="grid grid-cols-[2.5rem_1fr_1fr] sm:grid-cols-[2.5rem_1fr_1fr_auto] items-center gap-2 py-2">
+                  <p className="text-sm font-bold text-brand-navy" title={day.dayName}>{day.dayName.slice(0, 3)}</p>
+                  {(["startTimeLocal", "endTimeLocal"] as const).map((field) => (
                     <input
-                      type="checkbox"
-                      checked={day.isClosed}
-                      onChange={(event) => handleHourChange(day.dayOfWeekNumber, "isClosed", event.target.checked)}
+                      key={field}
+                      type="time"
+                      aria-label={`${day.dayName} ${field === "startTimeLocal" ? "opens" : "closes"}`}
+                      value={day[field] || ""}
+                      disabled={day.isClosed}
+                      onChange={(event) => handleHourChange(day.dayOfWeekNumber, field, event.target.value)}
+                      className={timeClass}
                     />
+                  ))}
+                  <label className="col-start-2 sm:col-start-auto inline-flex min-h-11 items-center gap-1.5 text-sm text-brand-navy">
+                    <input type="checkbox" className="size-4" checked={day.isClosed} onChange={(event) => handleHourChange(day.dayOfWeekNumber, "isClosed", event.target.checked)} />
                     Closed
                   </label>
                 </div>
               ))}
             </div>
-            <AdminButton onClick={handleSaveHours} isLoading={isSaving} iconLeft={<Save size={18} />}>
-              Save Business Hours
-            </AdminButton>
+            <div className="flex flex-wrap gap-3">
+              <AdminButton
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setHoursForm((current) =>
+                    current.map((day) => ({ ...day, startTimeLocal: current[0].startTimeLocal, endTimeLocal: current[0].endTimeLocal, isClosed: current[0].isClosed }))
+                  )
+                }
+              >
+                Copy Monday to all days
+              </AdminButton>
+              <AdminButton onClick={handleSaveHours} isLoading={isSaving} iconLeft={<Save size={18} />}>
+                Save Business Hours
+              </AdminButton>
+            </div>
           </AdminCard>
+        )}
 
+        {tab === "slots" && (
           <AdminCard className="p-6 space-y-5">
-            <SectionHeader title="Slot Availability Rules" icon={<CalendarClock size={18} />} />
+            <SectionHeader title="Booking slot rules" icon={<CalendarClock size={18} />} />
+            <div className="space-y-3">
+              {slotRules.length === 0 ? (
+                <p className="text-sm text-brand-muted">No slot rule saved yet.</p>
+              ) : (
+                slotRules.map((rule) => (
+                  <button
+                    key={rule.id}
+                    type="button"
+                    onClick={() => resetSlotForm(rule)}
+                    className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-bold text-brand-navy">{getMetadataString(rule.metadata, "label", rule.key)}</p>
+                      <StatusBadge status={rule.isActive ? "completed" : "cancelled"}>{rule.isActive ? "active" : "inactive"}</StatusBadge>
+                    </div>
+                    <p className="mt-1 text-xs text-brand-navy">
+                      {getMetadataNumber(rule.metadata, "slotDurationMinutes", 0)} min slots, {getMetadataNumber(rule.metadata, "bufferMinutes", 0)} min gap, {getMetadataNumber(rule.metadata, "maxConcurrentPerTech", 0)} jobs at once per technician, book up to {getMetadataNumber(rule.metadata, "advanceBookingWindowDays", 0)} days ahead
+                    </p>
+                  </button>
+                ))
+              )}
+            </div>
+            <h3 className="border-t border-border pt-4 text-sm font-bold text-brand-navy">
+              {slotForm.id ? "Edit rule" : "New rule (not saved yet - these are suggested values)"}
+            </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <AdminTextField
-                label="Rule Key" helperText="Short unique name used to find this rule"
-                value={slotForm.key}
-                onChange={(event) => setSlotForm((current) => ({ ...current, key: event.target.value }))}
-              />
-              <AdminTextField
-                label="Rule Label"
+                label="Rule name"
                 value={slotForm.label}
                 onChange={(event) => setSlotForm((current) => ({ ...current, label: event.target.value }))}
               />
               <AdminTextField
-                label="Slot Duration (Minutes)"
+                label="Slot length (minutes)"
                 type="number"
                 value={slotForm.slotDurationMinutes}
                 onChange={(event) => setSlotForm((current) => ({ ...current, slotDurationMinutes: event.target.value }))}
               />
               <AdminTextField
-                label="Buffer Minutes"
+                label="Gap between jobs (minutes)"
                 type="number"
                 value={slotForm.bufferMinutes}
                 onChange={(event) => setSlotForm((current) => ({ ...current, bufferMinutes: event.target.value }))}
               />
               <AdminTextField
-                label="Max Concurrent Per Tech"
+                label="Jobs at once per technician"
                 type="number"
                 value={slotForm.maxConcurrentPerTech}
                 onChange={(event) => setSlotForm((current) => ({ ...current, maxConcurrentPerTech: event.target.value }))}
               />
               <AdminTextField
-                label="Advance Booking Window (Days)" helperText="How many days ahead a customer can book"
+                label="Book up to (days ahead)" helperText="How many days ahead a customer can book"
                 type="number"
                 value={slotForm.advanceBookingWindowDays}
                 onChange={(event) => setSlotForm((current) => ({ ...current, advanceBookingWindowDays: event.target.value }))}
@@ -354,13 +395,13 @@ export default function BusinessHoursScreen() {
                 {slotForm.id ? "Update Slot Rule" : "Create Slot Rule"}
               </AdminButton>
               <AdminButton type="button" variant="secondary" onClick={() => resetSlotForm()}>
-                Clear Form
+                New rule
               </AdminButton>
             </div>
           </AdminCard>
-        </div>
+        )}
 
-        <div className="space-y-6">
+        {tab === "holidays" && (
           <AdminCard className="p-6 space-y-5">
             <div className="flex items-center justify-between">
               <SectionHeader title="Holiday Calendar" icon={<CalendarClock size={18} />} className="mb-0 border-t-0 pt-0" />
@@ -373,23 +414,23 @@ export default function BusinessHoursScreen() {
               </AdminButton>
             </div>
             <AdminTextField
-              label="Holiday Date"
+              label="Date"
               type="date"
               value={holidayDate}
               onChange={(event) => setHolidayDate(event.target.value)}
             />
             <AdminTextField
-              label="Holiday Name"
+              label="Name"
               value={holidayName}
               onChange={(event) => setHolidayName(event.target.value)}
             />
-            <label className="inline-flex items-center gap-2 text-sm text-brand-navy">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-brand-navy">
               <input
                 type="checkbox"
                 checked={isRecurringAnnually}
                 onChange={(event) => setIsRecurringAnnually(event.target.checked)}
               />
-              Recurs annually
+              Repeats every year
             </label>
             <AdminButton onClick={handleCreateHoliday} isLoading={isSaving}>
               Save Holiday
@@ -406,10 +447,10 @@ export default function BusinessHoursScreen() {
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <p className="text-sm font-bold text-brand-navy">{holiday.holidayName}</p>
-                          <p className="text-xs text-brand-muted">{holiday.holidayDate}</p>
+                          <p className="text-xs text-brand-muted">{holidayDay(holiday.holidayDate, holiday.isRecurringAnnually)}</p>
                         </div>
                         <StatusBadge status={holiday.isActive ? "completed" : "cancelled"}>
-                          {holiday.isRecurringAnnually ? "recurring" : "one-off"}
+                          {holiday.isRecurringAnnually ? "yearly" : "one time"}
                         </StatusBadge>
                       </div>
                     </div>
@@ -417,41 +458,7 @@ export default function BusinessHoursScreen() {
               )}
             </div>
           </AdminCard>
-
-          <AdminCard className="p-6 space-y-4">
-            <SectionHeader title="Existing Slot Rules" icon={<Clock3 size={18} />} />
-            {slotRules.length === 0 ? (
-              <p className="text-sm text-brand-muted">No slot rules configured yet.</p>
-            ) : (
-              slotRules.map((rule) => (
-                <button
-                  key={rule.id}
-                  type="button"
-                  onClick={() => resetSlotForm(rule)}
-                  className="w-full rounded-2xl border border-border p-4 text-left transition-all hover:border-brand-gold"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-brand-navy">
-                        {getMetadataString(rule.metadata, "label", rule.key)}
-                      </p>
-                      <p className="text-xs text-brand-muted">{rule.key}</p>
-                    </div>
-                    <StatusBadge status={rule.isActive ? "completed" : "cancelled"}>
-                      {rule.isActive ? "active" : "inactive"}
-                    </StatusBadge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-navy">
-                    <span>{getMetadataNumber(rule.metadata, "slotDurationMinutes", 0)} min slots</span>
-                    <span>{getMetadataNumber(rule.metadata, "bufferMinutes", 0)} min buffer</span>
-                    <span>{getMetadataNumber(rule.metadata, "maxConcurrentPerTech", 0)} max per tech</span>
-                    <span>{getMetadataNumber(rule.metadata, "advanceBookingWindowDays", 0)} day window</span>
-                  </div>
-                </button>
-              ))
-            )}
-          </AdminCard>
-        </div>
+        )}
       </div>
     </div>
   )

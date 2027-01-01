@@ -122,7 +122,7 @@ export default function ServiceImagesScreen() {
             <span className="font-medium text-brand-navy">
               {services.filter((service) => service.imageAIPrompt).length}
             </span>{" "}
-            custom prompts saved
+            with their own AI image instructions
           </span>
         </div>
       )}
@@ -138,9 +138,9 @@ export default function ServiceImagesScreen() {
           {services.map((service) => {
             const isBusy = busyId === service.serviceId
             return (
-              <AdminCard key={service.serviceId} className="p-5">
-                <div className="flex gap-4">
-                  <div className="h-20 w-28 shrink-0 overflow-hidden rounded-[8px] border border-border bg-brand-surface">
+              <AdminCard key={service.serviceId} className="p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+                  <div className="h-28 w-40 shrink-0 overflow-hidden rounded-[8px] border border-border bg-brand-surface">
                     {service.imageUrl ? (
                       <img src={service.imageUrl} alt={service.serviceName} className="h-full w-full object-cover" />
                     ) : (
@@ -149,12 +149,12 @@ export default function ServiceImagesScreen() {
                       </div>
                     )}
                   </div>
-                  <div className="flex-1 space-y-2">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <h3 className="font-bold text-brand-navy">{service.serviceName}</h3>
                     {service.summary && (
-                      <p className="text-xs text-brand-muted leading-relaxed line-clamp-2">{service.summary}</p>
+                      <p className="break-words text-sm text-brand-muted leading-relaxed">{service.summary}</p>
                     )}
-                    <div className="flex items-center gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       <label className="inline-flex cursor-pointer items-center gap-2 rounded-[8px] border border-border bg-white px-3 py-2 text-sm font-medium text-brand-navy hover:border-brand-navy/30">
                         <Upload size={16} />
                         {isBusy ? "Saving…" : service.imageUrl ? "Replace" : "Upload"}
@@ -187,10 +187,13 @@ export default function ServiceImagesScreen() {
                       {service.imageUrl && (
                         <AdminButton
                           type="button"
-                          variant="secondary"
+                          variant="outline"
                           size="sm"
+                          className="border-destructive text-destructive sm:ml-4"
                           disabled={isBusy}
-                          onClick={() => void handleRemove(service)}
+                          onClick={() => {
+                            if (window.confirm(`Remove the picture of "${service.serviceName}" from the website?`)) void handleRemove(service)
+                          }}
                         >
                           Remove
                         </AdminButton>

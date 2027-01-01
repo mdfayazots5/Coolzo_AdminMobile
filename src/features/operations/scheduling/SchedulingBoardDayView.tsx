@@ -19,7 +19,8 @@ import {
   Users,
 } from "lucide-react";
 import { addDays, format } from "date-fns";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { formatTime } from "../format";
 import { toast } from "sonner";
 import { AdminCard } from "@/components/shared/Cards";
 import { SectionHeader, InlineLoader } from "@/components/shared/Layout";
@@ -42,7 +43,12 @@ type BoardViewMode = "day" | "week" | "technician";
 export default function SchedulingBoardDayView() {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = React.useState<BoardViewMode>("day");
-  const [selectedDate, setSelectedDate] = React.useState(() => new Date());
+  const [searchParams] = useSearchParams();
+  const [selectedDate, setSelectedDate] = React.useState(() => {
+    const requested = new Date(`${searchParams.get("date")}T00:00:00`);
+    return Number.isNaN(requested.getTime()) ? new Date() : requested;
+  });
+  const [tappedCell, setTappedCell] = React.useState<{ technician: SchedulingTechnician; slot: SchedulingTimeSlot }>();
   const [selectedTechnicianId, setSelectedTechnicianId] = React.useState<string>();
   const [selectedZoneId, setSelectedZoneId] = React.useState<string>();
   const [board, setBoard] = React.useState<SchedulingBoard | null>(null);
@@ -274,7 +280,7 @@ export default function SchedulingBoardDayView() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="space-y-4">
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate(-1)}
@@ -284,9 +290,7 @@ export default function SchedulingBoardDayView() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">Scheduling Board</h1>
-            <p className="text-sm text-brand-muted">
-              Live job scheduling, AMC review, conflict detection, and slot control
-            </p>
+            <p className="text-sm text-brand-muted">Plan visits, assign technicians and block slots</p>
           </div>
         </div>
 
@@ -330,8 +334,8 @@ export default function SchedulingBoardDayView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-9">
+      <div className="flex flex-col gap-6">
+        <div className="order-2">
           <AdminCard className="overflow-hidden p-0">
             <div className="border-b border-border bg-brand-navy/[0.02] px-6 py-4">
               <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
@@ -357,6 +361,7 @@ export default function SchedulingBoardDayView() {
                 onDragEnd={() => setDraggingJobId(undefined)}
                 onDrop={handleDrop}
                 onJobClick={(job) => setSelectedZoneId(job.zoneId)}
+                onSlotTap={(technician, slot) => setTappedCell({ technician, slot })}
               />
             ) : null}
 
@@ -386,12 +391,11 @@ export default function SchedulingBoardDayView() {
           </AdminCard>
         </div>
 
-        <div className="space-y-6 xl:col-span-3">
-          <AdminCard className="p-0 overflow-hidden">
+          <AdminCard className="order-1 p-0 overflow-hidden">
             <div className="border-b border-border bg-brand-navy/[0.02] px-4 py-4">
               <SectionHeader title="Unassigned Queue" icon={<ShieldAlert size={18} className="text-brand-gold" />} className="mb-0" />
             </div>
-            <div className="max-h-[360px] space-y-3 overflow-y-auto p-4">
+            <div className="grid max-h-[240px] grid-cols-1 gap-3 overflow-y-auto p-4 md:grid-cols-2 xl:grid-cols-4">
               {board?.unassignedJobs.map((job) => (
                 <div
                   key={job.id}
@@ -411,30 +415,30 @@ export default function SchedulingBoardDayView() {
                 </div>
               ))}
               {board && board.unassignedJobs.length === 0 ? (
-                <p className="px-2 py-8 text-center text-sm text-brand-muted">No jobs waiting for technician assignment.</p>
+                <p className="col-span-full px-2 py-2 text-center text-sm text-brand-muted">No jobs waiting for technician assignment.</p>
               ) : null}
             </div>
           </AdminCard>
 
-          <AdminCard className="p-0 overflow-hidden">
+          <AdminCard className="order-3 p-0 overflow-hidden">
             <div className="border-b border-border bg-brand-navy/[0.02] px-4 py-4">
               <SectionHeader title="Slot Availability Manager" icon={<MapPinned size={18} />} className="mb-0" />
             </div>
-            <div className="space-y-3 p-4">
+            <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-4">
               {zoneSlots.map((slot) => (
                 <div key={slot.id} className="rounded-2xl border border-border p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-brand-navy">{slot.slotLabel}</p>
                       <p className="text-[11px] uppercase tracking-widest text-brand-muted">
-                        {slot.startTime} - {slot.endTime}
+                        {formatTime(slot.startTime)} - {formatTime(slot.endTime)}
                       </p>
                     </div>
                     <span className={cn(
                       "rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-widest",
                       slot.isBlocked ? "bg-status-emergency/10 text-status-emergency" : "bg-brand-navy/5 text-brand-navy",
                     )}>
-                      {slot.isBlocked ? "Blocked" : `${slot.reservedCapacity}/${slot.availableCapacity}`}
+                      {slot.isBlocked ? "Blocked" : `${slot.reservedCapacity} of ${slot.availableCapacity} booked`}
                     </span>
                   </div>
                   <AdminButton
@@ -448,14 +452,52 @@ export default function SchedulingBoardDayView() {
                 </div>
               ))}
               {zoneSlots.length === 0 ? (
-                <p className="py-8 text-center text-sm text-brand-muted">
-                  Select a job zone to inspect schedule slots.
+                <p className="col-span-full py-2 text-center text-sm text-brand-muted">
+                  Tap a job to see the slots in its zone.
                 </p>
               ) : null}
             </div>
           </AdminCard>
-        </div>
       </div>
+
+      {tappedCell && board ? (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-brand-navy/50 md:items-center" onClick={() => setTappedCell(undefined)}>
+          <div
+            role="dialog"
+            aria-label="Pick a job for this slot"
+            className="max-h-[75vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-4 md:rounded-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 className="text-base font-bold text-brand-navy">Pick a job</h2>
+            <p className="mb-3 text-sm text-brand-muted">
+              {tappedCell.technician.name}, {formatTime(tappedCell.slot.startTime)}, {format(selectedDate, "dd MMM")}
+            </p>
+            <div className="space-y-2">
+              {[...board.unassignedJobs, ...board.jobs.filter((job) => job.technicianId !== tappedCell.technician.id || job.startTime !== tappedCell.slot.startTime)].map((job) => (
+                <button
+                  key={job.id}
+                  onClick={() => {
+                    setTappedCell(undefined);
+                    void handleDrop(job.id, tappedCell.technician.id, tappedCell.slot, format(selectedDate, "yyyy-MM-dd"));
+                  }}
+                  className="w-full rounded-xl border border-border p-3 text-left hover:border-brand-gold"
+                >
+                  <p className="text-sm font-bold text-brand-navy">{job.srNumber} • {job.customerName}</p>
+                  <p className="text-xs text-brand-muted">
+                    {job.serviceName} • {job.technicianName ? `Now with ${job.technicianName}` : "Waiting"}
+                  </p>
+                </button>
+              ))}
+              {board.unassignedJobs.length + board.jobs.length === 0 ? (
+                <p className="py-4 text-center text-sm text-brand-muted">There are no jobs to place on this date.</p>
+              ) : null}
+            </div>
+            <AdminButton variant="outline" className="mt-3 w-full" onClick={() => setTappedCell(undefined)}>
+              Close
+            </AdminButton>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -485,16 +527,17 @@ function DayGrid(props: {
   onDragEnd: () => void;
   onDrop: (jobId: string, technicianId: string, slot: SchedulingTimeSlot, slotDate: string) => Promise<void>;
   onJobClick: (job: SchedulingJob) => void;
+  onSlotTap: (technician: SchedulingTechnician, slot: SchedulingTimeSlot) => void;
 }) {
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[960px]">
+      <div style={{ minWidth: 96 + props.technicians.length * 170 }}>
         <div className="flex border-b border-border bg-brand-navy/[0.02]">
           <div className="w-24 shrink-0 border-r border-border px-4 py-4 text-xs font-bold uppercase tracking-widest text-brand-muted">
             Slot
           </div>
           {props.technicians.map((technician) => (
-            <div key={technician.id} className="min-w-[220px] flex-1 border-r border-border px-4 py-4 last:border-r-0">
+            <div key={technician.id} className="min-w-0 flex-1 basis-0 border-r border-border px-3 py-4 last:border-r-0">
               <p className="text-sm font-bold text-brand-navy">{technician.name}</p>
               <p className="text-[10px] uppercase tracking-widest text-brand-muted">{technician.status}</p>
             </div>
@@ -504,7 +547,7 @@ function DayGrid(props: {
         {props.timeSlots.map((slot) => (
           <div key={slot.key} className="flex border-b border-border last:border-b-0">
             <div className="w-24 shrink-0 border-r border-border px-4 py-4">
-              <p className="text-xs font-bold text-brand-navy">{slot.startTime}</p>
+              <p className="text-xs font-bold text-brand-navy">{formatTime(slot.startTime)}</p>
               <p className="text-[10px] uppercase tracking-widest text-brand-muted">{slot.label}</p>
             </div>
             {props.technicians.map((technician) => {
@@ -527,7 +570,7 @@ function DayGrid(props: {
                     await props.onDrop(props.draggingJobId, technician.id, slot, props.dateLabel);
                     props.onDragEnd();
                   }}
-                  className="min-h-[104px] flex-1 border-r border-border bg-white p-3 last:border-r-0"
+                  className="min-h-[104px] min-w-0 flex-1 basis-0 border-r border-border bg-white p-2 last:border-r-0"
                 >
                   <div className="space-y-2">
                     {cellJobs.map((job) => (
@@ -542,18 +585,23 @@ function DayGrid(props: {
                           JobCardClass[job.priority],
                         )}
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-xs font-bold">{job.srNumber}</span>
-                          <span className="text-[10px] uppercase tracking-widest opacity-70">{job.endTime}</span>
-                        </div>
+                        <span className="text-xs font-bold break-words">{job.srNumber}</span>
+                        <p className="text-xs opacity-80">{formatTime(job.startTime)} - {formatTime(job.endTime)}</p>
                         <p className="mt-1 text-sm font-bold">{job.customerName}</p>
                         <p className="mt-1 text-[11px] uppercase tracking-widest opacity-80">{job.serviceName}</p>
+                        <span className="mt-2 inline-block rounded bg-white px-2 py-0.5 text-xs font-bold capitalize text-brand-navy">
+                          {job.status.replace("-", " ")}
+                        </span>
                       </button>
                     ))}
                     {cellJobs.length === 0 ? (
-                      <div className="flex h-[72px] items-center justify-center rounded-2xl border border-dashed border-border text-[11px] uppercase tracking-widest text-brand-muted">
-                        Drop Job Here
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => props.onSlotTap(technician, slot)}
+                        className="flex h-[72px] w-full items-center justify-center rounded-2xl border border-dashed border-border text-xs text-brand-muted hover:border-brand-gold hover:text-brand-navy"
+                      >
+                        Assign job
+                      </button>
                     ) : null}
                   </div>
                 </div>

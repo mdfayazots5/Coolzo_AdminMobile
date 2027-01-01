@@ -21,6 +21,9 @@ import { SectionHeader } from "@/components/shared/Layout"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InvoiceLineItem, invoiceRepository } from "@/core/network/invoice-repository"
 import { cn } from "@/lib/utils"
+import { Customer } from "@/core/network/customer-repository"
+import { CustomerPicker, useCustomerServiceRequests } from "./CustomerPicker"
+import { money } from "./shared"
 
 type CustomerType = "individual" | "corporate"
 
@@ -38,8 +41,10 @@ export default function CreateManualInvoice() {
   const navigate = useNavigate()
   const dueDateFieldId = React.useId()
   const notesFieldId = React.useId()
-  const [customerId, setCustomerId] = React.useState("")
-  const [customerName, setCustomerName] = React.useState("")
+  const srFieldId = React.useId()
+  const [customer, setCustomer] = React.useState<Customer | null>(null)
+  const [serviceRequestId, setServiceRequestId] = React.useState("")
+  const serviceRequests = useCustomerServiceRequests(customer?.id)
   const [customerType, setCustomerType] = React.useState<CustomerType>("individual")
   const [dueDate, setDueDate] = React.useState("")
   const [discount, setDiscount] = React.useState(0)
@@ -75,17 +80,18 @@ export default function CreateManualInvoice() {
   const removeItem = (id: string) => setItems((current) => (current.length > 1 ? current.filter((item) => item.id !== id) : current))
 
   const saveInvoice = async (status: "draft" | "sent") => {
-    if (!customerName.trim() || !dueDate || !customerId.trim()) {
-      toast.error("Customer, customer ID, and due date are required")
+    if (!customer || !dueDate) {
+      toast.error("Choose a customer and a due date")
       return
     }
 
     setIsSubmitting(true)
     try {
       const invoice = await invoiceRepository.createInvoice({
-        customerId,
-        customerName,
+        customerId: customer.id,
+        customerName: customer.name,
         customerType,
+        srId: serviceRequestId || undefined,
         dueDate,
         status,
         notes,
@@ -95,7 +101,7 @@ export default function CreateManualInvoice() {
         taxTotal: tax,
         netPayable,
         technicianName: "Billing Team",
-        srNumber: `MANUAL-${Date.now().toString().slice(-5)}`,
+        srNumber: serviceRequests.find((request) => request.id === serviceRequestId)?.number ?? `MANUAL-${Date.now().toString().slice(-5)}`,
       })
       toast.success(status === "draft" ? "Invoice draft saved" : "Invoice generated and sent")
       navigate(`/billing/invoices/${invoice.id}`)
@@ -115,16 +121,8 @@ export default function CreateManualInvoice() {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-brand-navy">Create Manual Invoice</h1>
-            <p className="text-sm text-brand-muted">Manual billing for standalone jobs, proforma, and corporate requests</p>
+            <p className="text-sm text-brand-muted">Bill a customer for work that has no invoice yet</p>
           </div>
-        </div>
-        <div className="flex gap-2">
-          <AdminButton variant="outline" icon={<Save size={18} />} disabled={isSubmitting} onClick={() => saveInvoice("draft")}>
-            Save Draft
-          </AdminButton>
-          <AdminButton icon={<Send size={18} />} disabled={isSubmitting} onClick={() => saveInvoice("sent")}>
-            Generate & Send
-          </AdminButton>
         </div>
       </div>
 
@@ -133,8 +131,31 @@ export default function CreateManualInvoice() {
           <AdminCard className="p-6">
             <SectionHeader title="Customer Details" icon={<User size={18} />} />
             <div className="mt-6 space-y-4">
-              <Field label="Customer ID" helperText="The customer's number in the system" value={customerId} onChange={setCustomerId} placeholder="CUST-10001" />
-              <Field label="Customer Name" value={customerName} onChange={setCustomerName} placeholder="Customer full name" />
+              <CustomerPicker
+                selected={customer}
+                onSelect={(next) => {
+                  setCustomer(next)
+                  setServiceRequestId("")
+                }}
+              />
+              {customer && (
+                <div>
+                  <label htmlFor={srFieldId} className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Service Request (optional)</label>
+                  <select
+                    id={srFieldId}
+                    value={serviceRequestId}
+                    onChange={(event) => setServiceRequestId(event.target.value)}
+                    className="w-full rounded-2xl bg-brand-navy/5 px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
+                  >
+                    <option value="">Not linked</option>
+                    {serviceRequests.map((request) => (
+                      <option key={request.id} value={request.id}>
+                        {request.number} - {request.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="mb-1 ml-4 block text-[10px] font-bold uppercase tracking-widest text-brand-muted">Customer Type</label>
                 <div className="flex gap-2">
@@ -220,7 +241,7 @@ export default function CreateManualInvoice() {
                         </button>
                       ))}
                     </div>
-                    <p className="text-sm font-bold text-brand-navy">Line Total: ₹{item.total.toLocaleString()}</p>
+                    <p className="text-sm font-bold text-brand-navy">Line Total: {money(item.total)}</p>
                   </div>
                 </div>
               ))}
@@ -234,11 +255,26 @@ export default function CreateManualInvoice() {
                 <div className="h-px bg-border" />
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-brand-navy">Net Payable</span>
-                  <span className="text-2xl font-bold text-brand-navy">₹{netPayable.toLocaleString()}</span>
+                  <span className="text-2xl font-bold text-brand-navy">{money(netPayable)}</span>
                 </div>
               </div>
             </div>
           </AdminCard>
+        </div>
+      </div>
+
+      <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white p-4 shadow-lg lg:bottom-4">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Net Payable</p>
+          <p className="text-xl font-bold text-brand-navy">{money(netPayable)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <AdminButton variant="outline" icon={<Save size={18} />} disabled={isSubmitting} onClick={() => saveInvoice("draft")}>
+            Save Draft
+          </AdminButton>
+          <AdminButton icon={<Send size={18} />} disabled={isSubmitting} onClick={() => saveInvoice("sent")}>
+            Generate & Send
+          </AdminButton>
         </div>
       </div>
     </div>
@@ -323,7 +359,7 @@ function SummaryRow({ label, value, danger = false }: { label: string; value: nu
     <div className="flex items-center justify-between">
       <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">{label}</span>
       <span className={cn("text-sm font-bold", danger ? "text-status-emergency" : "text-brand-navy")}>
-        {danger ? "-" : ""}₹{value.toLocaleString()}
+        {danger ? "-" : ""}{money(value)}
       </span>
     </div>
   )

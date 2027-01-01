@@ -11,6 +11,7 @@ import { AdminCard } from "@/components/shared/Cards"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { InlineLoader, SectionHeader } from "@/components/shared/Layout"
 import { inventoryRepository, Part, Supplier } from "@/core/network/inventory-repository"
+import { money } from "@/features/billing/shared"
 
 type DraftPurchaseOrderItem = {
   id: string
@@ -251,7 +252,7 @@ export default function PurchaseOrderCreateScreen() {
                       onChange={(event) => handleItemChange(line.id, "unitPrice", event.target.value)}
                       className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-brand-gold"
                     />
-                    <p className="text-xs font-bold text-brand-navy">₹{lineTotal.toLocaleString()}</p>
+                    <p className="text-xs font-bold text-brand-navy">{money(lineTotal)}</p>
                   </label>
 
                   <div className="flex items-end">
@@ -280,7 +281,7 @@ export default function PurchaseOrderCreateScreen() {
             <SummaryRow label="Supplier" value={suppliers.find((supplier) => supplier.id === supplierId)?.name ?? "Unassigned"} />
             <SummaryRow label="Expected" value={expectedDeliveryDate || "Not set"} />
             <SummaryRow label="Line Items" value={String(totals.totalLines)} />
-            <SummaryRow label="Subtotal" value={`₹${totals.subtotal.toLocaleString()}`} />
+            <SummaryRow label="Subtotal" value={money(totals.subtotal)} />
           </div>
           <p className="text-xs leading-6 text-brand-muted">
             Receipt confirmation stays on the PO detail view. Stock increments only when the receive action is completed.

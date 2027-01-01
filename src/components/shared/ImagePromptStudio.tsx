@@ -64,9 +64,9 @@ export default function ImagePromptStudio({
         className={cn("relative", className)}
         onClick={() => setIsOpen(true)}
       >
-        Prompt
+        AI image instructions
         {hasCustom && (
-          <span className="ml-1 inline-block h-2 w-2 rounded-full bg-brand-gold" aria-label="Custom prompt saved" />
+          <span className="ml-1 inline-block h-2 w-2 rounded-full bg-brand-gold" aria-label="Your own instructions are saved" />
         )}
       </AdminButton>
 
@@ -128,10 +128,10 @@ function PromptModal({
     setIsSaving(true)
     try {
       await onSave(seed.trim())
-      toast.success("Prompt saved.")
+      toast.success("Instructions saved.")
       onClose()
     } catch {
-      toast.error("Failed to save prompt.")
+      toast.error("Failed to save instructions.")
     } finally {
       setIsSaving(false)
     }
@@ -142,7 +142,7 @@ function PromptModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={`AI image prompt for ${title}`}
+      aria-label={`AI image instructions for ${title}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -152,8 +152,9 @@ function PromptModal({
           <div>
             <div className="flex items-center gap-2 text-brand-navy">
               <Sparkles size={18} className="text-brand-gold" />
-              <h2 className="text-base font-bold">AI image prompt · Gemini-ready</h2>
+              <h2 className="text-base font-bold">AI image instructions</h2>
             </div>
+            <p className="mt-1 text-sm text-brand-muted">Describe the picture you want, then copy the text into an AI picture tool.</p>
             <p className="mt-0.5 text-sm text-brand-muted">
               {title}
               {dimensionHint ? <span className="ml-2 text-xs text-brand-muted">· {dimensionHint}</span> : null}

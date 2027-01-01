@@ -22,6 +22,7 @@ import {
   Plus,
   ArrowRight
 } from "lucide-react"
+import { money } from "@/features/billing/shared"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
@@ -190,7 +191,7 @@ export default function AMCEnrollmentForm() {
                   <div className="mb-6">
                     <h3 className="text-lg font-bold text-brand-navy mb-1">{plan.name}</h3>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-bold text-brand-navy">₹{plan.price}</span>
+                      <span className="text-2xl font-bold text-brand-navy">{money(plan.price)}</span>
                       <span className="text-xs text-brand-muted">/ unit / yr</span>
                     </div>
                   </div>
@@ -321,7 +322,7 @@ export default function AMCEnrollmentForm() {
                   <div className="space-y-4 mb-8">
                     <div className="flex justify-between text-sm">
                       <span className="opacity-60">Plan Price</span>
-                      <span>₹{selectedPlan.price}</span>
+                      <span>{money(selectedPlan.price)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="opacity-60">Units</span>
@@ -330,7 +331,7 @@ export default function AMCEnrollmentForm() {
                     <div className="h-px bg-brand-gold/20" />
                     <div className="flex justify-between items-center">
                       <span className="font-bold">Total Amount</span>
-                      <span className="text-2xl font-bold">₹{(selectedPlan.price * selectedEquipmentIds.length).toLocaleString()}</span>
+                      <span className="text-2xl font-bold">{money(selectedPlan.price * selectedEquipmentIds.length)}</span>
                     </div>
                   </div>
                   <AdminButton 

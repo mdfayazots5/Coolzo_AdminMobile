@@ -15,12 +15,9 @@ export function SettingsHomeScreen() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="rounded-3xl bg-brand-navy p-6 text-white shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-brand-gold">Common Module</p>
-        <h1 className="mt-2 text-3xl font-bold">Settings</h1>
-        <p className="mt-2 max-w-2xl text-sm text-white/75">
-          Shared admin controls for configuration, notifications, workflow, pricing, and access management.
-        </p>
+      <div>
+        <h1 className="text-2xl font-bold text-brand-navy">Settings</h1>
+        <p className="text-sm text-brand-muted">Choose what you want to set up.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

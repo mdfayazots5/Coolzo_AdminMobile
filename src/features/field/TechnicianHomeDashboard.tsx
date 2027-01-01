@@ -27,6 +27,7 @@ import {
 } from "@/core/network/field-workflow-repository";
 import { UserRole, useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { FieldStaffOnly, isFieldStaff } from "./fieldStaff";
 
 const isTodayRecord = (attendance?: FieldAttendanceRecord | null) =>
   attendance?.attendanceDate === new Date().toISOString().slice(0, 10);
@@ -50,6 +51,11 @@ const captureLocation = async () =>
   });
 
 export default function TechnicianHomeDashboard() {
+  const { user } = useAuthStore();
+  return isFieldStaff(user?.role) ? <FieldDashboard /> : <FieldStaffOnly />;
+}
+
+function FieldDashboard() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const isHelper = user?.role === UserRole.HELPER;
@@ -175,15 +181,14 @@ export default function TechnicianHomeDashboard() {
       </div>
 
       <AdminCard className="overflow-hidden border-none bg-brand-navy p-6 text-white">
-        <div className="grid gap-5 md:grid-cols-[1.2fr_0.8fr]">
+        <div className="grid gap-5 md:grid-cols-[1.2fr_0.8fr] md:items-start">
           <div className="space-y-3">
             <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/55">Shift readiness</p>
             <h2 className="text-2xl font-bold">
               {isCheckedIn ? "Field shift is active." : "Check in before you head to the first job."}
             </h2>
             <p className="max-w-xl text-sm text-white/70">
-              Attendance is linked to the Phase 10 field workflow API. Once checked in, your jobs,
-              arrival GPS, report capture, payment collection, and completion flow are ready from the same module.
+              After you check in, open each job to record your arrival, photos, report and payment.
             </p>
           </div>
           <div className="rounded-[28px] bg-white/8 p-5">
@@ -192,14 +197,6 @@ export default function TechnicianHomeDashboard() {
               <div className="flex items-center justify-between">
                 <span className="text-white/65">Attendance</span>
                 <span className="font-semibold">{isCheckedIn ? "Checked in" : "Not checked in"}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-white/65">Open jobs</span>
-                <span className="font-semibold">{openJobs.length}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-white/65">Completed</span>
-                <span className="font-semibold">{completedCount}</span>
               </div>
             </div>
             <div className="mt-5 flex gap-3">
@@ -216,9 +213,19 @@ export default function TechnicianHomeDashboard() {
       </AdminCard>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <KpiCard label="Assigned Jobs" value={jobs.length} icon={<ClipboardList size={18} />} />
-        <KpiCard label="Ready to Visit" value={openJobs.length} icon={<Navigation size={18} />} />
-        <KpiCard label="Submitted" value={completedCount} icon={<ShieldCheck size={18} />} />
+        <KpiCard label="Assigned jobs" value={jobs.length} icon={<ClipboardList size={18} />} />
+        <KpiCard label="Open jobs" value={openJobs.length} icon={<Navigation size={18} />} />
+        <KpiCard label="Completed" value={completedCount} icon={<ShieldCheck size={18} />} />
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-bold text-brand-navy">Open jobs</h3>
+          <p className="text-sm text-brand-muted">In order of their scheduled time.</p>
+        </div>
+        <AdminButton variant="secondary" onClick={() => navigate("/field/jobs")}>
+          View All
+        </AdminButton>
       </div>
 
       {nextJob ? (
@@ -242,7 +249,7 @@ export default function TechnicianHomeDashboard() {
               </div>
             </div>
             <div className="flex flex-col gap-3">
-              <AdminButton onClick={() => navigate(`/field/job/${nextJob.id}`)}>Open Workflow</AdminButton>
+              <AdminButton onClick={() => navigate(`/field/job/${nextJob.id}`)}>Open job</AdminButton>
               <AdminButton
                 variant="secondary"
                 onClick={() => window.open(`tel:${nextJob.mobileNumber}`, "_self")}
@@ -255,24 +262,13 @@ export default function TechnicianHomeDashboard() {
       ) : (
         <AdminCard className="rounded-[32px] border-dashed p-8 text-center">
           <ClipboardList size={28} className="mx-auto mb-3 text-brand-muted" />
-          <h3 className="text-base font-bold text-brand-navy">No active jobs in the current queue.</h3>
-          <p className="mt-2 text-sm text-brand-muted">New assignments will appear here as soon as dispatch confirms them.</p>
+          <h3 className="text-base font-bold text-brand-navy">No open jobs.</h3>
+          <p className="mt-2 text-sm text-brand-muted">New jobs appear here once they are assigned to you.</p>
         </AdminCard>
       )}
 
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-brand-navy">Open jobs</h3>
-            <p className="text-sm text-brand-muted">Sorted by scheduled slot from the new field workflow endpoint.</p>
-          </div>
-          <AdminButton variant="secondary" onClick={() => navigate("/field/jobs")}>
-            View All
-          </AdminButton>
-        </div>
-
         <div className="space-y-3">
-          {jobs.map((job) => (
+          {openJobs.slice(1).map((job) => (
             <button
               key={job.id}
               className="w-full rounded-[28px] border border-border bg-white p-5 text-left transition hover:border-brand-gold/40"
@@ -296,7 +292,6 @@ export default function TechnicianHomeDashboard() {
             </button>
           ))}
         </div>
-      </div>
     </div>
   );
 }
@@ -319,7 +314,7 @@ function HelperDashboard(props: {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-brand-navy">Helper field dashboard</h1>
-          <p className="text-sm text-brand-muted">Simplified attendance, assignment, and task capture.</p>
+          <p className="text-sm text-brand-muted">Your attendance, job and tasks.</p>
         </div>
         <AdminButton variant="secondary" onClick={() => void onRefresh()}>
           Refresh
@@ -334,8 +329,7 @@ function HelperDashboard(props: {
               {isCheckedIn ? "Checked in with the field team." : "Check in before helper tasks begin."}
             </h2>
             <p className="mt-2 text-sm text-white/65">
-              Helper mode does not expose financials, parts ordering, or customer contact. It only surfaces the
-              assignment, task checklist, attendance, and task photo capture.
+              Check in, then work through your tasks and add photos.
             </p>
           </div>
           <AdminButton
@@ -385,7 +379,7 @@ function HelperDashboard(props: {
         <AdminCard className="rounded-[32px] border-dashed p-8 text-center">
           <ClipboardList size={28} className="mx-auto mb-3 text-brand-muted" />
           <h3 className="text-base font-bold text-brand-navy">No active helper assignment.</h3>
-          <p className="mt-2 text-sm text-brand-muted">Dispatch will surface the assigned technician job here.</p>
+          <p className="mt-2 text-sm text-brand-muted">Your job appears here once you are assigned to a technician.</p>
         </AdminCard>
       )}
     </div>

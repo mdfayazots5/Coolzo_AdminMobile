@@ -47,7 +47,8 @@ interface PricingMatrixWidgetProps {
 export function PricingMatrixWidget({ rows, cols, data, onCellChange }: PricingMatrixWidgetProps) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full text-left border-collapse">
+      <p className="sm:hidden px-3 py-2 text-xs text-brand-muted">Swipe sideways to see every column.</p>
+      <table className="keep-grid w-full text-left border-collapse">
         <thead>
           <tr className="bg-brand-navy/5">
             <th className="p-4 text-[11px] font-bold uppercase tracking-widest text-brand-navy border-b border-border">Service / Tonnage</th>

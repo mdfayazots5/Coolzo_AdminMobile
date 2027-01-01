@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TechnicianOnboardingPanel } from "./TechnicianOnboardingPanel"
+import { REQUIRED_DOCUMENTS, TechnicianOnboardingPanel } from "./TechnicianOnboardingPanel"
+import { plainLabel, ratingLabel } from "./labels"
 import * as React from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { MapContainer, Marker, Popup, Polyline, TileLayer, useMap } from "react-leaflet"
@@ -88,7 +89,7 @@ const tabOptions: { id: DetailTab; label: string; icon: React.ReactNode }[] = [
   { id: "attendance", label: "Attendance", icon: <Calendar size={16} /> },
   { id: "skills", label: "Skills", icon: <Award size={16} /> },
   { id: "coverage", label: "Zone Coverage", icon: <MapPin size={16} /> },
-  { id: "gps", label: "GPS Trail", icon: <Navigation size={16} /> },
+  { id: "gps", label: "Location history", icon: <Navigation size={16} /> },
 ]
 
 const skillCategoryOptions: { label: string; value: TechnicianSkillCategory }[] = [
@@ -548,6 +549,7 @@ export default function TechnicianDetailScreen() {
     ? [lastGpsPoint.latitude, lastGpsPoint.longitude]
     : [19.076, 72.8777]
   const gpsPolyline = gpsLog.map((record) => [record.latitude, record.longitude] as [number, number])
+  const hasResults = technician.performance.completedJobs > 0
   const slaDelta = Number((technician.performance.slaCompliance - technician.performance.teamAverageSlaCompliance).toFixed(1))
 
   return (
@@ -659,13 +661,13 @@ export default function TechnicianDetailScreen() {
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-xl bg-brand-navy/5 p-3">
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-muted">Onboarding</span>
-                <span className="text-sm font-bold text-brand-navy">{technician.onboardingStatus}</span>
+                <span className="text-sm font-bold text-brand-navy">{plainLabel(technician.onboardingStatus)}</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-brand-navy/5 p-3">
                   <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-brand-muted">Docs Verified</p>
                   <p className="text-sm font-bold text-brand-navy">
-                    {technician.verifiedDocumentCount}/{technician.uploadedDocumentCount}
+                    {Math.min(technician.verifiedDocumentCount, REQUIRED_DOCUMENTS.length)}/{REQUIRED_DOCUMENTS.length}
                   </p>
                 </div>
                 <div className="rounded-xl bg-brand-navy/5 p-3">
@@ -675,7 +677,7 @@ export default function TechnicianDetailScreen() {
               </div>
               <div className="rounded-xl border border-brand-navy/10 bg-brand-navy/[0.02] p-3">
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-brand-muted">Latest Assessment</p>
-                <p className="text-sm font-bold text-brand-navy">{technician.latestAssessmentResult}</p>
+                <p className="text-sm font-bold text-brand-navy">{plainLabel(technician.latestAssessmentResult)}</p>
               </div>
               {technician.pendingEligibilityItems.length > 0 && (
                 <div className="rounded-xl border border-status-emergency/20 bg-status-emergency/5 p-3">
@@ -684,7 +686,7 @@ export default function TechnicianDetailScreen() {
                     {technician.pendingEligibilityItems.map((item) => (
                       <div key={item} className="flex items-start gap-2 text-xs text-brand-navy">
                         <AlertCircle size={14} className="mt-0.5 shrink-0 text-status-emergency" />
-                        <span>{item}</span>
+                        <span>{plainLabel(item)}</span>
                       </div>
                     ))}
                   </div>
@@ -724,7 +726,7 @@ export default function TechnicianDetailScreen() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <PerformanceKPIBlock
                   label="Average Rating"
-                  value={technician.performance.avgRating.toFixed(1)}
+                  value={ratingLabel(technician.performance.avgRating)}
                   icon={<Star size={20} />}
                   colorClass="bg-status-pending/10 text-status-pending"
                 />
@@ -737,19 +739,26 @@ export default function TechnicianDetailScreen() {
                 />
                 <PerformanceKPIBlock
                   label="SLA Compliance"
-                  value={`${technician.performance.slaCompliance}%`}
-                  trend={{ val: Math.abs(slaDelta), positive: slaDelta >= 0 }}
+                  value={hasResults ? `${technician.performance.slaCompliance}%` : "No data"}
+                  trend={hasResults ? { val: Math.abs(slaDelta), positive: slaDelta >= 0 } : undefined}
                   icon={<ShieldCheck size={20} />}
                   colorClass="bg-status-completed/10 text-status-completed"
                 />
                 <PerformanceKPIBlock
                   label="Revisit Rate"
-                  value={`${technician.performance.revisitRate}%`}
+                  value={hasResults ? `${technician.performance.revisitRate}%` : "No data"}
                   icon={<Route size={20} />}
                   colorClass="bg-status-emergency/10 text-status-emergency"
                 />
               </div>
 
+              {!hasResults ? (
+                <AdminCard className="p-8 text-center">
+                  <h3 className="text-lg font-bold text-brand-navy">No completed jobs yet</h3>
+                  <p className="mt-2 text-sm text-brand-muted">Trends and team comparison appear after the first completed job.</p>
+                </AdminCard>
+              ) : (
+              <>
               <AdminCard className="p-6">
                 <SectionHeader title="Performance Trend" icon={<TrendingUp size={18} />} className="mb-4 border-t-0 pt-0" />
                 <div className="h-[320px] w-full">
@@ -798,6 +807,8 @@ export default function TechnicianDetailScreen() {
                   </p>
                 </div>
               </AdminCard>
+              </>
+              )}
             </div>
           )}
 
@@ -807,7 +818,7 @@ export default function TechnicianDetailScreen() {
                 <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                   <div>
                     <h3 className="text-lg font-bold text-brand-navy">{formatMonthHeading(monthValue)} Attendance</h3>
-                    <p className="text-sm text-brand-muted">Attendance calendar and workflow state for technician shifts and leave.</p>
+                    <p className="text-sm text-brand-muted">Shifts and leave for the selected month.</p>
                   </div>
                   <div className="w-full md:w-52">
                     <AdminTextField
@@ -849,7 +860,7 @@ export default function TechnicianDetailScreen() {
                             </div>
                             {cell.attendance && (
                               <div className="mt-2 space-y-1 text-[10px]">
-                                <p className="font-bold uppercase tracking-widest">{cell.attendance.workflowStatus}</p>
+                                <p className="font-bold uppercase tracking-widest">{plainLabel(cell.attendance.workflowStatus)}</p>
                                 {cell.attendance.checkIn && <p>In: {formatDateTimeLabel(cell.attendance.checkIn)}</p>}
                                 {cell.attendance.checkOut && <p>Out: {formatDateTimeLabel(cell.attendance.checkOut)}</p>}
                               </div>
@@ -903,7 +914,7 @@ export default function TechnicianDetailScreen() {
                               <p className="text-sm font-bold text-brand-navy">{formatDateLabel(record.date)}</p>
                               <p className="mt-1 text-xs text-brand-muted">{record.leaveReason || "No leave reason provided."}</p>
                             </div>
-                            <StatusBadge status="pending">{record.workflowStatus}</StatusBadge>
+                            <StatusBadge status="pending">{plainLabel(record.workflowStatus)}</StatusBadge>
                           </div>
                           <div className="mt-4 flex gap-2">
                             <AdminButton
@@ -935,7 +946,7 @@ export default function TechnicianDetailScreen() {
             <div className="grid gap-6 xl:grid-cols-[1.45fr,1fr]">
               <AdminCard className="p-6">
                 <SectionHeader title="Skill Tag Manager" icon={<Award size={18} />} className="mb-4 border-t-0 pt-0" />
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.4fr,1fr,auto]">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.4fr,1fr]">
                   <AdminTextField
                     label="Skill Name"
                     value={newSkillName}
@@ -948,11 +959,6 @@ export default function TechnicianDetailScreen() {
                     value={newSkillCategory}
                     onChange={(value) => setNewSkillCategory(value as TechnicianSkillCategory)}
                   />
-                  <div className="md:pt-6">
-                    <AdminButton type="button" onClick={addSkillDraft} iconLeft={<Plus size={16} />}>
-                      Add Skill
-                    </AdminButton>
-                  </div>
                 </div>
 
                 <div className="mt-4">
@@ -962,6 +968,12 @@ export default function TechnicianDetailScreen() {
                     onChange={(event) => setNewSkillCode(event.target.value)}
                     placeholder="Optional short code"
                   />
+                </div>
+
+                <div className="mt-3">
+                  <AdminButton type="button" onClick={addSkillDraft} iconLeft={<Plus size={16} />}>
+                    Add Skill
+                  </AdminButton>
                 </div>
 
                 <div className="mt-6 space-y-3">
@@ -1117,8 +1129,8 @@ export default function TechnicianDetailScreen() {
             <div className="space-y-6">
               <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-brand-navy">GPS Breadcrumb Trail</h3>
-                  <p className="text-sm text-brand-muted">Daily movement log for attendance verification and route review.</p>
+                  <h3 className="text-lg font-bold text-brand-navy">Location history</h3>
+                  <p className="text-sm text-brand-muted">Where the technician was on the selected day.</p>
                 </div>
                 <div className="w-full md:w-56">
                   <AdminTextField
@@ -1134,9 +1146,9 @@ export default function TechnicianDetailScreen() {
                 <InlineLoader />
               ) : gpsLog.length === 0 ? (
                 <AdminCard className="p-10 text-center">
-                  <h3 className="text-lg font-bold text-brand-navy">No GPS log for the selected date</h3>
+                  <h3 className="text-lg font-bold text-brand-navy">No locations for this date</h3>
                   <p className="mt-2 text-sm text-brand-muted">
-                    Choose another date once GPS tracking entries are available for this technician.
+                    Choose another date.
                   </p>
                 </AdminCard>
               ) : (
@@ -1156,7 +1168,7 @@ export default function TechnicianDetailScreen() {
                               <p className="font-bold">{record.locationText}</p>
                               <p>{formatDateTimeLabel(record.trackedOn)}</p>
                               <p className="capitalize">{record.trackingSource}</p>
-                              {record.serviceRequestId && <p>SR #{record.serviceRequestId}</p>}
+                              {record.serviceRequestId && <p>Service request #{record.serviceRequestId}</p>}
                             </div>
                           </Popup>
                         </Marker>
@@ -1165,7 +1177,7 @@ export default function TechnicianDetailScreen() {
                   </AdminCard>
 
                   <AdminCard className="p-6">
-                    <SectionHeader title="Breadcrumb Log" icon={<Route size={18} />} className="mb-4 border-t-0 pt-0" />
+                    <SectionHeader title="Stops" icon={<Route size={18} />} className="mb-4 border-t-0 pt-0" />
                     <div className="space-y-3">
                       {gpsLog.map((record, index) => (
                         <div key={record.id} className="rounded-2xl border border-border p-4">
@@ -1182,7 +1194,7 @@ export default function TechnicianDetailScreen() {
                             <span>Lat: {record.latitude.toFixed(5)}</span>
                             <span>Lng: {record.longitude.toFixed(5)}</span>
                             <span className="capitalize">Source: {record.trackingSource}</span>
-                            <span>SR: {record.serviceRequestId || "N/A"}</span>
+                            <span>Request: {record.serviceRequestId || "None"}</span>
                           </div>
                         </div>
                       ))}

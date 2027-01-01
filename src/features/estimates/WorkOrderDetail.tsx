@@ -22,6 +22,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useParams, useNavigate } from "react-router-dom"
+import { money } from "@/features/billing/shared"
 
 export default function WorkOrderDetail() {
   const { id } = useParams();
@@ -100,7 +101,7 @@ export default function WorkOrderDetail() {
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <span className="text-xs opacity-60">Approved Value</span>
-                <span className="text-xl font-bold">₹{wo.totalValue.toLocaleString()}</span>
+                <span className="text-xl font-bold">{money(wo.totalValue)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-xs opacity-60">Estimate Ref</span>
@@ -148,10 +149,10 @@ export default function WorkOrderDetail() {
                         <span className="text-sm text-brand-navy">{item.quantity}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm text-brand-muted">₹{item.unitPrice.toLocaleString()}</span>
+                        <span className="text-sm text-brand-muted">{money(item.unitPrice)}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm font-bold text-brand-navy">₹{item.total.toLocaleString()}</span>
+                        <span className="text-sm font-bold text-brand-navy">{money(item.total)}</span>
                       </td>
                     </tr>
                   ))}

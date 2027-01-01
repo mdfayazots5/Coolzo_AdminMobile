@@ -19,6 +19,7 @@ import {
   LogOut, 
   User, 
   Settings, 
+  ChevronLeft,
   ChevronRight,
   X,
   ShieldAlert
@@ -27,6 +28,60 @@ import { AdminBottomSheet } from "@/components/shared/Pickers"
 import { AdminButton } from "@/components/shared/AdminButton"
 import { RoleBadge } from "@/components/shared/Badges"
 import { getNavigationForRole } from "../../../app/navigation/menu"
+
+// Pages that have no menu entry of their own belong to the first of these the role has.
+const SECTION_OWNERS: Record<string, string[]> = {
+  scheduling: ["operations", "dispatch"],
+  "job-reports": ["operations", "dispatch"],
+  estimates: ["operations", "billing"],
+  "work-orders": ["operations"],
+  amc: ["customers", "operations"],
+  equipment: ["customers", "operations"],
+  warranty: ["customers", "operations"],
+  attendance: ["team"],
+  finance: ["billing"],
+  governance: ["settings"],
+}
+
+type SectionPage = { label: string; path: string; module: Parameters<ReturnType<typeof useRBAC>["canView"]>[0] }
+
+const SECTION_PAGES: SectionPage[][] = [
+  [
+    { label: "Overview", path: "/operations/dashboard", module: "operations" },
+    { label: "Dispatch", path: "/operations/dispatch", module: "operations" },
+    { label: "Live map", path: "/operations/map", module: "operations" },
+    { label: "SLA alerts", path: "/operations/sla-alerts", module: "operations" },
+    { label: "Scheduling", path: "/scheduling", module: "scheduling" },
+    { label: "Shifts", path: "/scheduling/shifts", module: "scheduling" },
+    { label: "AMC visits", path: "/scheduling/amc", module: "scheduling" },
+  ],
+  [
+    { label: "Technicians", path: "/team", module: "team" },
+    { label: "Availability", path: "/team/availability", module: "team" },
+    { label: "Attendance", path: "/attendance", module: "attendance" },
+  ],
+  [
+    { label: "Receivables", path: "/billing/dashboard", module: "billing" },
+    { label: "Invoices", path: "/billing/invoices", module: "billing" },
+    { label: "Finance", path: "/finance/dashboard", module: "finance" },
+    { label: "Payments", path: "/finance/payments", module: "finance" },
+    { label: "Receipts", path: "/finance/receipts", module: "finance" },
+    { label: "Tax", path: "/finance/tax", module: "finance" },
+  ],
+  [
+    { label: "Overview", path: "/inventory", module: "inventory" },
+    { label: "Catalog", path: "/inventory/catalog", module: "inventory" },
+    { label: "Requests", path: "/inventory/requests", module: "inventory" },
+    { label: "Orders", path: "/inventory/orders", module: "inventory" },
+    { label: "Suppliers", path: "/inventory/suppliers", module: "inventory" },
+    { label: "Stock ledger", path: "/inventory/ledger", module: "inventory" },
+  ],
+  [
+    { label: "Overview", path: "/support/dashboard", module: "support" },
+    { label: "Tickets", path: "/support/tickets", module: "support" },
+    { label: "Feedback", path: "/support/feedback", module: "support" },
+  ],
+]
 
 export function AdminScaffold({ children }: { children: React.ReactNode }) {
   const { user, refreshToken, logout } = useAuthStore()
@@ -38,10 +93,51 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
   const [isSearchOpen, setIsSearchOpen] = React.useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false)
 
-  if (!user) return <>{children}</>
-
-  const activeRole = effectiveRole || user.role
+  const activeRole = effectiveRole || user?.role
   const navItems = getNavigationForRole(activeRole).filter((item) => canView(item.module))
+
+  // The section the user is in: the menu path that best matches the address,
+  // or else the section that owns the page.
+  const { canOpen } = useRBAC()
+  const matches = (path: string) => location.pathname === path || location.pathname.startsWith(path + "/")
+  const root = location.pathname.split("/")[1]
+  const activeId = (
+    [...navItems].sort((x, y) => y.path.length - x.path.length).find((item) => matches(item.path)) ??
+    navItems.find((item) => item.path.split("/")[1] === root) ??
+    (SECTION_OWNERS[root] ?? []).map((id) => navItems.find((item) => item.id === id)).find(Boolean)
+  )?.id
+
+  const subNav = (SECTION_PAGES.find((pages) => pages.some((page) => matches(page.path))) ?? [])
+    .filter((page) => canView(page.module) && canOpen(page.path))
+  const subNavActive = [...subNav].sort((x, y) => y.path.length - x.path.length).find((page) => matches(page.path))?.path
+  const showSettingsCrumb =
+    (root === "settings" || root === "governance") &&
+    location.pathname !== "/settings" &&
+    activeId === "settings" &&
+    navItems.some((item) => item.id === "settings")
+
+  // Copy each column heading onto its cells, for the phone card layout in index.css.
+  const mainRef = React.useRef<HTMLElement>(null)
+  React.useEffect(() => {
+    const main: HTMLElement | null = mainRef.current
+    if (!main) return
+    const label = () =>
+      main.querySelectorAll("table").forEach((table: HTMLTableElement) => {
+        const heads = Array.from(table.querySelectorAll("thead th") as NodeListOf<HTMLElement>, (th: HTMLElement) => th.textContent?.trim() ?? "")
+        ;(table.querySelectorAll("tbody tr") as NodeListOf<HTMLTableRowElement>).forEach((row: HTMLTableRowElement) =>
+          (Array.from(row.cells) as HTMLTableCellElement[]).forEach((cell: HTMLTableCellElement, index: number) => {
+            const text = index > 0 && cell.colSpan === 1 ? heads[index] : ""
+            if (text && cell.dataset.label !== text) cell.dataset.label = text
+          })
+        )
+      })
+    label()
+    const observer = new MutationObserver(label)
+    observer.observe(main, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [Boolean(user)])
+
+  if (!user) return <>{children}</>
 
   const handleLogout = async () => {
     try {
@@ -134,29 +230,53 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 md:p-8">
+      <main ref={mainRef} className="flex-1 min-w-0 p-4 md:p-8">
+        {showSettingsCrumb && (
+          <Link to="/settings" className="mb-3 inline-flex min-h-11 md:min-h-8 items-center gap-1 text-sm font-semibold text-brand-muted hover:text-brand-navy">
+            <ChevronLeft size={16} />
+            Settings
+          </Link>
+        )}
+        {subNav.length > 1 && (
+          <nav aria-label="Section pages" className="mb-4 flex flex-wrap gap-2">
+            {subNav.map((page) => (
+              <Link
+                key={page.path}
+                to={page.path}
+                aria-current={page.path === subNavActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 md:min-h-9 items-center rounded-[8px] border px-3 text-sm font-semibold whitespace-nowrap transition-colors",
+                  page.path === subNavActive
+                    ? "border-brand-navy bg-brand-navy text-white"
+                    : "border-border bg-brand-surface text-brand-navy hover:bg-brand-navy/5"
+                )}
+              >
+                {page.label}
+              </Link>
+            ))}
+          </nav>
+        )}
         {children}
       </main>
 
       {/* Bottom Navigation (Mobile) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-brand-surface border-t border-border h-16 px-2 flex items-center justify-around z-50 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-brand-surface border-t border-border h-16 px-1 flex items-stretch z-50 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
         {navItems.slice(0, 5).map((item) => {
-          const isActive = location.pathname === item.path
+          const isActive = item.id === activeId
           return (
-            <Link 
-              key={item.id} 
+            <Link
+              key={item.id}
               to={item.path}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex items-center justify-center transition-all",
-                isActive ? "text-brand-gold" : "text-brand-muted"
+                "flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5",
+                isActive ? "text-brand-navy font-bold" : "text-brand-muted font-medium"
               )}
             >
-              <div className={cn(
-                "p-2 rounded-xl transition-all",
-                isActive ? "bg-brand-navy text-brand-gold shadow-md shadow-brand-navy/20" : "hover:bg-brand-navy/5"
-              )}>
+              <span className={cn("px-3 py-1 rounded-full", isActive && "bg-brand-navy text-brand-gold")}>
                 {item.icon}
-              </div>
+              </span>
+              <span className="max-w-full truncate text-xs">{item.label}</span>
             </Link>
           )
         })}
@@ -164,7 +284,7 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
 
       {/* Side Navigation (Desktop) */}
       <nav className="hidden md:flex flex-col fixed left-0 top-0 bottom-0 w-20 lg:w-64 bg-brand-navy z-50 transition-all">
-        <SidebarContent navItems={navItems} logout={handleLogout} location={location} />
+        <SidebarContent navItems={navItems} logout={handleLogout} activeId={activeId} />
       </nav>
 
       {/* Mobile Sidebar Drawer */}
@@ -198,7 +318,7 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
                 <SidebarContent 
                   navItems={navItems} 
                   logout={handleLogout} 
-                  location={location} 
+                  activeId={activeId}
                   onItemClick={() => setIsMobileMenuOpen(false)}
                   isMobile
                 />
@@ -223,7 +343,7 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
             <div>
               <h3 className="text-lg font-bold text-white">{user.name}</h3>
               <p className="text-sm text-white/60 mb-1">{user.email}</p>
-              <RoleBadge role={user.role} />
+              <RoleBadge role={user.role} className="border-white/20 bg-white/15 text-white" />
             </div>
           </div>
 
@@ -325,7 +445,7 @@ export function AdminScaffold({ children }: { children: React.ReactNode }) {
   )
 }
 
-function SidebarContent({ navItems, logout, location, onItemClick, isMobile }: any) {
+function SidebarContent({ navItems, logout, activeId, onItemClick, isMobile }: any) {
   return (
     <>
       {!isMobile && (
@@ -337,7 +457,7 @@ function SidebarContent({ navItems, logout, location, onItemClick, isMobile }: a
 
       <div className="flex-1 px-3 space-y-2">
         {navItems.map((item: any) => {
-          const isActive = location.pathname === item.path
+          const isActive = item.id === activeId
           return (
             <Link 
               key={item.id} 

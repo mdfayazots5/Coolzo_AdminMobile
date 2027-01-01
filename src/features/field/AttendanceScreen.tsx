@@ -12,7 +12,6 @@ import {
   Clock3,
   LogIn,
   LogOut,
-  MapPin,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminCard } from "@/components/shared/Cards";
@@ -25,6 +24,9 @@ import {
 } from "@/core/network/field-workflow-repository";
 import { UserRole, useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { plainLabel } from "@/features/team/labels";
+import { isFieldStaff } from "./fieldStaff";
+import { TeamAttendance } from "./TeamAttendance";
 
 const isTodayRecord = (attendance?: FieldAttendanceRecord | null) =>
   attendance?.attendanceDate === new Date().toISOString().slice(0, 10);
@@ -48,6 +50,11 @@ const captureLocation = async () =>
   });
 
 export default function AttendanceScreen() {
+  const { user } = useAuthStore();
+  return isFieldStaff(user?.role) ? <OwnAttendance /> : <TeamAttendance />;
+}
+
+function OwnAttendance() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const isHelper = user?.role === UserRole.HELPER;
@@ -143,8 +150,8 @@ export default function AttendanceScreen() {
           <h1 className="text-xl font-bold text-brand-navy">Attendance</h1>
           <p className="text-sm text-brand-muted">
             {isHelper
-              ? "Helper attendance uses the current helper attendance contract."
-              : "Technician attendance is captured through the Phase 10 field workflow endpoints."}
+              ? "Check in and out for your helper shift."
+              : "Check in and out for your shift."}
           </p>
         </div>
       </div>
@@ -158,8 +165,8 @@ export default function AttendanceScreen() {
             </h2>
             <p className="text-sm text-white/65">
               {attendance
-                ? `${attendance.attendanceStatus} • ${attendance.locationText || "Location captured"}`
-                : "Start the day with check-in to unlock live field workflow actions."}
+                ? `${plainLabel(attendance.attendanceStatus)} • ${attendance.locationText || "Location captured"}`
+                : "Check in when you start your day."}
             </p>
           </div>
 
@@ -205,7 +212,7 @@ export default function AttendanceScreen() {
           <div className="border-b border-border p-5">
             <h3 className="text-base font-bold text-brand-navy">Helper attendance history</h3>
             <p className="text-sm text-brand-muted">
-              Retrieved together with the active helper assignment and task checklist.
+              Your recent shifts.
             </p>
           </div>
           <div className="divide-y divide-border">
@@ -214,7 +221,7 @@ export default function AttendanceScreen() {
                 <div>
                   <p className="text-sm font-bold text-brand-navy">{item.attendanceDate}</p>
                   <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-muted">
-                    {item.attendanceStatus}
+                    {plainLabel(item.attendanceStatus)}
                   </p>
                 </div>
                 <div className="grid gap-3 text-sm text-brand-navy/75 md:grid-cols-3 md:text-right">
@@ -229,23 +236,7 @@ export default function AttendanceScreen() {
             )}
           </div>
         </AdminCard>
-      ) : (
-        <AdminCard className="rounded-[32px] border p-6">
-          <div className="flex items-start gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-brand-gold/15 text-brand-navy">
-              <MapPin size={18} />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-base font-bold text-brand-navy">Technician attendance note</h3>
-              <p className="text-sm text-brand-muted">
-                The current field API exposes check-in and check-out writes for technicians. This screen keeps today&apos;s
-                active attendance locally in sync with those calls so the field dashboard and job workflow can react
-                immediately even when some submissions are queued offline.
-              </p>
-            </div>
-          </div>
-        </AdminCard>
-      )}
+      ) : null}
     </div>
   );
 }

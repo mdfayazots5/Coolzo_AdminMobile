@@ -21,6 +21,7 @@ import {
 import { AdminButton } from "@/components/shared/AdminButton"
 import { cn } from "@/lib/utils"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import { money } from "@/features/billing/shared"
 
 export default function PartsCatalogList() {
   const navigate = useNavigate();
@@ -139,7 +140,7 @@ export default function PartsCatalogList() {
                       <span className="text-[10px] text-brand-muted uppercase tracking-widest">/ {part.minReorderLevel} min</span>
                     </div>
                   </td>
-                  <td className="p-6 text-sm font-bold text-brand-navy">₹{part.unitCost.toLocaleString()}</td>
+                  <td className="p-6 text-sm font-bold text-brand-navy">{money(part.unitCost)}</td>
                   <td className="p-6">
                     <StatusBadge status={part.status} />
                   </td>

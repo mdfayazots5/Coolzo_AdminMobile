@@ -15,11 +15,11 @@ import {
   Briefcase, 
   Star, 
   ShieldCheck, 
-  Clock, 
   Phone, 
   MapPin, 
   LogOut,
   KeyRound,
+  ChevronRight,
   AlertCircle
 } from "lucide-react"
 import { technicianRepository, Technician } from "@/core/network/technician-repository"
@@ -138,7 +138,7 @@ export default function MyProfileScreen() {
             <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest mb-1">Your Rating</p>
             <div className="flex items-center justify-center gap-1">
               <Star size={16} className="text-status-pending fill-status-pending" />
-              <h3 className="text-xl font-bold text-brand-navy">{techData?.performance.avgRating || '0.0'}</h3>
+              <h3 className="text-xl font-bold text-brand-navy">{techData?.performance.avgRating || 'Not rated'}</h3>
             </div>
             <p className="text-[10px] text-brand-muted font-bold mt-1">Based on feedback</p>
           </AdminCard>
@@ -146,30 +146,30 @@ export default function MyProfileScreen() {
       )}
 
       <AdminCard className="p-6 space-y-6">
+        {isFieldStaff && (
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-brand-navy/5 rounded-lg text-brand-navy">
               <MapPin size={18} />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Branch Location</p>
+              <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Home zone</p>
               <p className="text-sm font-bold text-brand-navy">{techData?.branch || 'Not assigned'}</p>
             </div>
           </div>
-          {isFieldStaff && (
             <div className="flex items-center gap-3">
               <div className="p-2 bg-brand-navy/5 rounded-lg text-brand-navy">
                 <ShieldCheck size={18} />
               </div>
               <div>
                 <p className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">SLA Compliance</p>
-                <p className="text-sm font-bold text-status-completed">{techData?.performance.slaCompliance || 0}%</p>
+                <p className="text-sm font-bold text-status-completed">{techData?.performance.slaCompliance ? `${techData.performance.slaCompliance}%` : "No data"}</p>
               </div>
             </div>
-          )}
         </div>
+        )}
 
-        <div className="pt-6 border-t border-border space-y-4">
+        <div className={cn("space-y-4", isFieldStaff && "pt-6 border-t border-border")}>
           <h4 className="text-xs font-bold text-brand-navy uppercase tracking-widest">Account Settings</h4>
           <button 
             onClick={() => setIsChangingPin(true)}
@@ -179,7 +179,7 @@ export default function MyProfileScreen() {
               <KeyRound size={18} className="text-brand-muted group-hover:text-brand-navy" />
               <span className="text-sm font-bold text-brand-navy">Change Access PIN</span>
             </div>
-            <Clock size={16} className="text-brand-muted" />
+            <ChevronRight size={16} className="text-brand-muted" />
           </button>
           <button 
             onClick={logout}
@@ -187,7 +187,7 @@ export default function MyProfileScreen() {
           >
             <div className="flex items-center gap-3">
               <LogOut size={18} className="text-status-emergency" />
-              <span className="text-sm font-bold text-status-emergency">Logout Session</span>
+              <span className="text-sm font-bold text-status-emergency">Log out</span>
             </div>
           </button>
         </div>
